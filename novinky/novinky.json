@@ -1,6 +1,64 @@
 {
- "updated": "2026-11-26",
+ "updated": "2026-11-30",
  "items": [
+  {
+   "date": "2026-11-30",
+   "section": "Pro tvoji práci",
+   "title": "4 Approaches to Keep Students from Offloading Their Thinking to AI",
+   "url": "https://www.the74million.org/article/4-approaches-to-keep-students-from-offloading-their-thinking-to-ai/",
+   "source": "",
+   "description": "Názorový text Dmytra Korchevskyiho (zakladatel STEP IT Academy), zveřejněný 25. 11. 2026. Zákaz AI podle něj nestačí, úkol lze postavit tak, aby studenti dělali většinu práce sami. Navrhuje čtyři postupy: zasadit studenta do příběhu zadání, přidat ústní obhajobu úvah, nechat studenty tvořit funkční prototyp místo jednoduchých cvičení a zadávat krátké úkoly v hodině, které vyžadují samostatné uvažování. Autor cituje průzkum Pew Research Center (jeden z deseti amerických teenagerů ve věku 13–17 let dělá všechny nebo většinu školních úkolů s chatboty) a studii téměř 300 učitelů, kteří rozpoznali eseje napsané AI jen v 37,8 % případů. Vlastní pozorování z výuky uvádí jako anekdotické.",
+   "why": "Proč tě to zajímá: Údaj o 37,8 % rozpoznaných esejí a návrh ústní obhajoby se dají přímo použít při rozhovoru s diplomantkami o prohlášení o použití AI a o tom, co lze v práci ověřit."
+  },
+  {
+   "date": "2026-11-30",
+   "section": "Pro tvoji práci",
+   "title": "AI Is Supercharging Your Top Students and Probably Harming the Rest",
+   "url": "https://www.edutopia.org/article/does-ai-help-students-learn/",
+   "source": "",
+   "description": "Edutopia, 20. 11. 2026, autorka Paige Tutt. Tvrdí, že AI pravděpodobně prohloubí rozdíl mezi motivovanými studenty, kteří ji využijí k hlubšímu učení, a nezaujatými, kteří jí práci přenechají. Opírá se mimo jiné o průzkum Common Sense Media (85 % uživatelů AI ve věku 9–17 let ji používá ke školním úkolům) a o studii téměř 27 000 čínských teenagerů, jejichž uživatelé AI dosáhli v testech bez pomůcek o 20 % horších výsledků. Text je převážně názorový a o metodách citovaných studií říká málo; zdůrazňuje to i jeho podmiňovací formulace („pravděpodobně“, „může“). Zaměřuje se na základní a střední školy.",
+   "why": "Proč tě to zajímá: Pro budoucí učitele angličtiny je to argument, proč s nimi probírat, kdy AI učení podporuje a kdy z něj práci jen odebírá, protože tuto otázku budou řešit se žáky."
+  },
+  {
+   "date": "2026-11-30",
+   "section": "Z oboru krátce",
+   "title": "The Artificial Straw Man",
+   "url": "https://theaienglishteacher.wordpress.com/2026/11/23/the-artificial-straw-man/",
+   "source": "The AI English Teacher, 23. 11. 2026; jen z e-mailového shrnutí",
+   "description": "polemika proti tomu, aby se „obrazovky“ a „AI“ v debatách o dětech házely do jednoho pytle; hlasová rozhraní podle autora obrazovku nepotřebují."
+  },
+  {
+   "date": "2026-11-30",
+   "section": "Z oboru krátce",
+   "title": "Students Don't Have Cell Phones. Or Screens. Or Jobs",
+   "url": "https://stefanbauschard.substack.com/p/students-dont-have-cell-phones-or",
+   "source": "Stefan Bauschard; jen z e-mailového shrnutí",
+   "description": "esej o tom, že školy řeší zákaz telefonů, zatímco se podle autora mění svět, na který žáky připravují."
+  },
+  {
+   "date": "2026-11-30",
+   "section": "Z oboru krátce",
+   "title": "VocabHang",
+   "url": "https://substack.com/redirect/4585bd68-4d78-4455-b306-ca1058a723e3?j=eyJ1IjoiNTN3eHR2In0.wgen9roCTIqKIorA3FyIvYm98c_GdQv9hhF0vBvcqmY",
+   "source": "Nik Peachey, Edtech & ELT Newsletter, 29. 11. 2026; jen z e-mailového shrnutí",
+   "description": "mluvený konverzační partner pro studenty angličtiny, který zjišťuje, jaká slova student zná, a další zařazuje do rozhovoru; deset minut denně zdarma, podle newsletteru. Odkaz vede přes přesměrování Substacku."
+  },
+  {
+   "date": "2026-11-30",
+   "section": "Z oboru krátce",
+   "title": "Free PPT to SCORM Converter (SimpliTrain)",
+   "url": "https://substack.com/redirect/8aaa50a5-077d-4a9e-b2e7-c232ce0b8575?j=eyJ1IjoiNTN3eHR2In0.wgen9roCTIqKIorA3FyIvYm98c_GdQv9hhF0vBvcqmY",
+   "source": "Nik Peachey, 29. 11. 2026; jen z e-mailového shrnutí",
+   "description": "nástroj, který podle newsletteru převede prezentaci do SCORM balíčku použitelného v Moodlu; funkčnost jsem neověřoval."
+  },
+  {
+   "date": "2026-11-30",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Edtech & ELT Newsletter, listopad 2026",
+   "url": "https://nikpeachey.substack.com/p/edtech-and-elt-newsletter-november",
+   "source": "",
+   "description": "měsíční výběr nástrojů a článků pro výuku angličtiny včetně AI; tentokrát dva texty o riziku, že studenti přenechají myšlení AI."
+  },
   {
    "date": "2026-11-26",
    "section": "Z oboru krátce",
