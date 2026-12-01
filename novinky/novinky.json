@@ -1,6 +1,30 @@
 {
- "updated": "2026-11-30",
+ "updated": "2026-12-01",
  "items": [
+  {
+   "date": "2026-12-01",
+   "section": "Z oboru krátce",
+   "title": "Digital Omnibus on AI: What the Provisional Agreement Really Changes",
+   "url": "https://cms.law/en/gbr/publication/The-EU-s-Digital-Omnibus-on-AI-What-the-Provisional-Agreement-Really-Changes",
+   "source": "CMS",
+   "description": "podle analýzy prozatímní dohody mají poskytovatelé generativní AI, kteří jsou na trhu k 2. 8. 2026, čtyřměsíční lhůtu do 2. 12. 2026 na splnění požadavků na označování obsahu vytvořeného AI (zvuk, obrázek, video, text); původní návrh počítal se šesti měsíci. Text se týká prozatímní dohody, konečné znění jsem nenačetl (jen z právní analýzy)."
+  },
+  {
+   "date": "2026-12-01",
+   "section": "Z oboru krátce",
+   "title": "Mistral AI",
+   "url": "https://aisecret.us/r/988f6c74?m=51431171-b005-4adb-af75-589cc2795427",
+   "source": "AI Secret, přes Readwise",
+   "description": "Mistral podle útržku varoval, že Evropa má jen krátké okno na vybudování vlastní AI infrastruktury, než se stane závislou na amerických platformách (jen z e-mailového shrnutí)."
+  },
+  {
+   "date": "2026-12-01",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Will We All Go Together When We Go?",
+   "url": "https://quillette.com/2026/11/23/will-we-all-go-together-when-we-go-ai-alignment-scott-alexander-doomerism/",
+   "source": "Quillette, přes Wisereads",
+   "description": "Steven Pinker kritizuje číselné odhady katastrofických scénářů AI bez termínu a podmínek; užitečné pro rozhovory s kolegy, kteří AI buď démonizují, nebo bagatelizují (jen z e-mailového shrnutí)."
+  },
   {
    "date": "2026-11-30",
    "section": "Pro tvoji práci",
