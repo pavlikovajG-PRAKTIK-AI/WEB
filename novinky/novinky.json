@@ -1,6 +1,55 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-03",
  "items": [
+  {
+   "date": "2026-12-03",
+   "section": "Pro tvoji práci",
+   "title": "ECML webinář: Advocating human agency in AI in language education",
+   "url": "https://us06web.zoom.us/webinar/register/WN_HCsmunCWTKOdZBifEqvrPQ",
+   "source": "",
+   "description": "Evropské centrum moderních jazyků Rady Evropy (ECML) pořádá ve čtvrtek 10. 12. 2026 od 16:00 do 17:00 (středoevropský čas) webinář v angličtině a francouzštině. Podle pozvánky se bude zabývat příležitostmi a problémy AI ve výuce jazyků, v profesním rozvoji a v hodnocení, včetně otázek spravedlnosti, etiky, integrity a lidské samostatnosti. Pozvánka zmiňuje i nedávno přijaté Doporučení Rady Evropy o AI gramotnosti (CM/Rec(2026)12). (jen z e-mailové pozvánky)",
+   "why": "Proč tě to zajímá: je to evropský rámec k AI gramotnosti a integritě ve výuce jazyků, na který se dá odkazovat při práci s budoucími učiteli angličtiny a s diplomantkami."
+  },
+  {
+   "date": "2026-12-03",
+   "section": "Z oboru krátce",
+   "title": "Anthropic: How researchers use Claude",
+   "url": "https://www.anthropic.com/research/how-researchers-use-claude",
+   "source": "Anthropic, 5. 11. 2026",
+   "description": "studie o použití Claude ve vědecké práci; analýza dat tvoří 33,7 % relací na Claude a 48,1 % na Claude Code, zatímco vědci jí věnují 27,6 % času. (Stránka se načetla jen zčásti.)"
+  },
+  {
+   "date": "2026-12-03",
+   "section": "Z oboru krátce",
+   "title": "OpenAI: People must remain in control of the future",
+   "url": "https://openai.com/index/people-must-remain-in-control-of-the-future/",
+   "source": "OpenAI, 30. 11. 2026",
+   "description": "text navrhuje dva principy pro společné standardy: postupné limity schopností superinteligence vůči lidem a požadavek prokázat dostatečné záruky před překročením dalšího schopnostního prahu."
+  },
+  {
+   "date": "2026-12-03",
+   "section": "Z oboru krátce",
+   "title": "Project Glasswing",
+   "url": "https://www.anthropic.com/glasswing",
+   "source": "Anthropic, přes zvýraznění Pavla Kasíka v Readwise",
+   "description": "nový model byl podle zvýrazněného textu spuštěn jen v chráněném režimu pro vybrané společnosti. (jen z e-mailového shrnutí)"
+  },
+  {
+   "date": "2026-12-03",
+   "section": "Z oboru krátce",
+   "title": "GPT-5.5 (The Batch, přes Readwise) — podle zvýraznění jde o uzavřený model určený pro programování agentů, ovládání počítače a znalostní práci. (jen z e-mailového shrnutí)",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-03",
+   "section": "Stojí za pořádné přečtení",
+   "title": "TechMIX: Chat vyletěl z elektriky",
+   "url": "https://www.seznamzpravy.cz/",
+   "source": "Seznam Zprávy, 2. 12. 2026",
+   "description": "Pavel Kasík v newsletteru uvažuje o tom, v čem si profesionálové mohou udržet přidanou hodnotu, když AI zvládá stále víc práce; cituje Ethana Mollicka. (Odkaz vede na úvodní stránku Seznam Zpráv, konkrétní článek nebyl k dispozici.)"
+  },
   {
    "date": "2026-12-01",
    "section": "Z oboru krátce",
