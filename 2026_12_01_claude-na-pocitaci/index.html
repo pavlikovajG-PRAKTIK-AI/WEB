@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Team na počítači: jak ho využít naplno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <p class="kicker">Informační list · PF UJEP · prosinec 2026</p>
+    <h1>Claude Team na počítači: jak ho využít naplno</h1>
+    <p class="standfirst">Pro ambasadory a kolegy, kteří s Claudem začínají: jak ho na počítači používat efektivně, bezpečně a s co nejmenší spotřebou tokenů. Stav k 4. 12. 2026.</p>
+    <p class="langs"><a href="2026_12_04_ClaudeTeamNaPocitaci.docx">verze k tisku (DOCX)</a></p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <div class="band"><span class="no">Přílohy</span><h2>Ke stažení</h2></div>
+    <ul class="plain">
+      <li><a href="2026_12_04_SrovnaniClaudeCodexGemini.docx"><b>Claude, Codex a Gemini na počítači: srovnání</b></a> (DOCX): k čemu je která aplikace dobrá a jak je to se zabezpečením dat.</li>
+      <li><a href="2026_12_04_SkillyNavod.docx"><b>Šest skillů pro práci s Claudem</b></a> (DOCX): uložení na vlastní počítač, přizpůsobení a sdílení.</li>
+      <li><a href="https://drive.google.com/drive/folders/1DDR6ILMTVk8CcAVLFKTT2Sw7RKIcfKvG?usp=sharing"><b>Šest skillů ke stažení</b></a> (složka na Disku Google): každý skill jako samostatná složka, v podsložce zip jako ZIP k nahrání do účtu.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="band"><span class="no">1</span><h2>Tři části aplikace</h2></div>
+    <ul class="plain">
+      <li><b>Chat:</b> otázky, texty, projekty se společnými podklady. Hlasový režim (mluvený rozhovor) je podle nápovědy jen zde.</li>
+      <li><b>Cowork:</b> delší samostatná práce, čte a zapisuje jen ve složkách, které připojíte; ovládání počítače (computer use) se na ně neomezuje.</li>
+      <li><b>Code:</b> práce přímo v pracovní složce na počítači (dokumenty, tabulky, celé složky). Pro začátek zvolte režim oprávnění „Manual“ (dříve „Ask permissions“), ve kterém každou změnu souborů schvalujete.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="band"><span class="no">2</span><h2>Co se ukládá na váš počítač</h2></div>
+    <ul class="plain">
+      <li>Ve složce <b>%USERPROFILE%\.claude</b> (Mac: ~/.claude): globální CLAUDE.md, nastavení, skilly, paměť a přepisy relací Code.</li>
+      <li>Přepisy relací jsou <b>prostý text, nešifrovaný</b>. Relace z desktopové aplikace (i z Coworku) se uchovávají bez časového omezení, pokud se lhůta nenastaví jinak. Na sdíleném počítači proto Code nepoužívejte.</li>
+      <li>V pracovní složce: <b>CLAUDE.md</b> (stálá pravidla projektu) a soubory, které Claude vytvoří.</li>
+      <li>Obsah se přitom zpracovává u společnosti Anthropic. Claude Team je schválený nástroj podle čl. 2.3 směrnice č. 7/2026; i do něj vkládejte důvěrné údaje (např. osobní údaje studentů, tedy i posudky, a nepublikovaná výzkumná data) jen v nezbytné míře (čl. 3.4).</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="band"><span class="no">3</span><h2>Sdílení složek a podkladů</h2></div>
+    <ul class="plain">
+      <li><b>Složka na Disku Google:</b> Disk pro počítač v režimu Zrcadlit, pracovní složka ve složce Můj disk; v Code ji otevřete přes Local. Složka jen ve „Sdíleno se mnou“ se do počítače nestáhne.</li>
+      <li><b>Společná složka týmu:</b> kolegové si ji přidají do složky Můj disk; společný CLAUDE.md v ní dá všem stejná pravidla.</li>
+      <li><b>Projekt v Chatu</b> s viditelností pro organizaci: kolegové projekt najdou a mohou ho používat, vaše chaty v projektu zůstávají soukromé.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="band"><span class="no">4</span><h2>Skilly: postup napsaný jednou</h2></div>
+    <p>Skill je složka se souborem SKILL.md, který popisuje, kdy se skill použije a jak postupovat. Claude ho načte sám, když úkol odpovídá jeho popisu. Hodí se na vše, co děláte opakovaně: korektura, zápis z porady, test do Moodlu.</p>
+    <ul class="plain">
+      <li><b>Vlastní:</b> vytvoříte větou „Vytvoř z tohoto postupu skill.“, nebo nahrajete ZIP; zapnete ho v Customize → Skills.</li>
+      <li><b>Sdílení:</b> u skillu volba Share (kolegům) nebo Publish to org (do knihovny organizace). Vlastník organizace může skill nasadit všem; zobrazí se i na kartě Code.</li>
+      <li>Šest hotových skillů ke stažení: <a href="https://drive.google.com/drive/folders/1DDR6ILMTVk8CcAVLFKTT2Sw7RKIcfKvG?usp=sharing">https://drive.google.com/drive/folders/1DDR6ILMTVk8CcAVLFKTT2Sw7RKIcfKvG?usp=sharing</a>. Jak je uložit a upravit, popisuje samostatný návod (4. 12. 2026).</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="band"><span class="no">5</span><h2>Jak zadat složitý úkol</h2></div>
+    <ul class="plain">
+      <li><b>Role a cíl:</b> „Jsi editor odborného textu. Potřebuji…“</li>
+      <li><b>Čtenář a forma:</b> pro koho, rozsah, formát (DOCX, tabulka), jazyk.</li>
+      <li><b>Podklady:</b> konkrétní soubory, ne „podívej se do složky“.</li>
+      <li><b>Kdy je úkol hotový:</b> co musí výstup splnit a co nesmí obsahovat.</li>
+      <li><b>Nejdřív plán:</b> „Nejdřív navrhni postup a zeptej se na nejasnosti, pak pracuj.“ U velkých úkolů plán schvalte, teprve potom nechte Clauda pracovat.</li>
+      <li><b>Ověření:</b> „Na konci vypiš, co jsi zkontroloval a co ne.“</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="band"><span class="no">6</span><h2>Hlasem</h2></div>
+    <ul class="plain">
+      <li><b>Chat:</b> hlasový režim pro mluvený rozhovor. Čeština mezi výslovně jmenovanými jazyky není; vyzkoušejte.</li>
+      <li><b>Code a Cowork:</b> jen diktování zadání. Diktování v Claude Code češtinu podporuje (dokumentace uvádí terminál a VS Code; v aplikaci vyzkoušejte).</li>
+      <li>Diktovat můžete rychle a bez oprav; do CLAUDE.md napište „Zadání často diktuji, chyby přepisu vykládej podle smyslu.“</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="band"><span class="no">7</span><h2>Méně tokenů, víc času</h2></div>
+    <ul class="plain">
+      <li><b>Jedno téma = jedna složka, jeden úkol = nová konverzace.</b> Dlouhá konverzace obvykle spotřebuje víc kapacity.</li>
+      <li>Opakované pokyny nepište znovu: patří do CLAUDE.md nebo do skillu.</li>
+      <li>Odkazujte na konkrétní soubory a strany, nežádejte, aby Claude četl celou složku.</li>
+      <li>Žádejte stručný výstup: „Nejdřív výsledek, bez rekapitulace.“</li>
+      <li>Rutinní úkoly zadávejte rychlejšímu modelu (Sonnet, Haiku), náročné analýzy Opusu.</li>
+      <li>Když ruční krok zabere minutu, udělejte ho sami. Když stejný postup dvakrát selže, změňte zadání, neopakujte ho.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="band"><span class="no">8</span><h2>Eticky a bezpečně</h2></div>
+    <ul class="plain">
+      <li>Za výsledek odpovídáte vy (čl. 3.1 směrnice č. 7/2026). Fakta, citace a reference ověřte ve zdroji (čl. 3.3).</li>
+      <li><b>Palec nahoru či dolů = zpětná vazba:</b> konverzace pak může být použita k trénování a uchována až 5 let. Citlivé chaty nehodnoťte.</li>
+      <li>Nenechte Clauda nic odesílat za vás: e-maily jen jako koncept; schvalujte jen akce, kterým rozumíte.</li>
+      <li>Studentům a kolegům uvádějte využití AI tam, kde to směrnice vyžaduje.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="band"><span class="no">9</span><h2>Osvědčené postupy z naší praxe</h2></div>
+    <ul class="plain">
+      <li><b>Zapisujte výtky:</b> „Zapiš toto pravidlo do CLAUDE.md.“ Pravidlo se pak načte v každé relaci a chyba se opakuje méně.</li>
+      <li><b>Předávka:</b> na konci práce „Zapiš do souboru PREDAVKA.md, co je hotové, co ne a další krok.“ Nová relace začne jeho přečtením, bez opakování zadání.</li>
+      <li><b>Zeptej se, nedomýšlej:</b> „Když si nejsi jistý, přeruš práci a zeptej se.“</li>
+      <li><b>Nic nepřidávejte:</b> „Uváděj jen to, co je ve zdroji, u každého tvrzení soubor a stranu.“</li>
+      <li><b>Nezávislá kontrola:</b> u důležitých textů nechte druhou relaci zkontrolovat text proti zdrojům, aniž zná vaše úvahy (skill kontrola-vernosti).</li>
+      <li><b>Nic nemažte:</b> „Původní soubory nepřepisuj, nové verze ukládej vedle.“</li>
+      <li><b>Výsledek vždy ověřte:</b> otevřete soubor a přečtěte ho, než ho pošlete dál.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>jana.pavlikova@ujep.cz</p>
+  </footer>
+</div>
+
+</body>
+</html>
