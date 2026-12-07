@@ -1,6 +1,39 @@
 {
- "updated": "2026-12-05",
+ "updated": "2026-12-07",
  "items": [
+  {
+   "date": "2026-12-07",
+   "section": "Pro tvoji práci",
+   "title": "AI Might Be Flooding State Court Houses, but Proving It Is Another Matter",
+   "url": "https://hai.stanford.edu/news/ai-might-be-flooding-state-court-houses-but-proving-it-is-another-matter",
+   "source": "",
+   "description": "Stanford HAI a RegLab analyzovaly žaloby podané u okresních soudů a odhadly podíl textů psaných s pomocí AI. Podle autorů vzrostly známky AI psaní z téměř nuly v roce 2022 na více než třetinu zkoumaných žalob v Santa Claře v roce 2026. Detektory AI jsou podle nich v právních textech daleko od dokonalosti: jeden detektor označil podle nastavení od 10 % do 98 % týchž žalob z roku 2026. Autoři vytvořili kalibrační sadu PhantomDocket ze zdokumentovaných případů halucinací AI a upozorňují, že detekce je nejspolehlivější pro odhad podílu v celé populaci textů, ne pro určení, který konkrétní dokument AI použil. Zasazují se o lepší pravidla pro přiznání použití AI. Studie se týká soudních podání, ne studentských prací. (Přečteno celé.)",
+   "why": "Proč tě to zajímá: Zjištění, že výsledek detektoru se u stejných textů mění podle nastavení a že je vhodnější pro populace než pro jednotlivé texty, se hodí jako argument při rozhovorech s diplomantkami o deklaraci použití AI, ale jde o jiný typ textů, takže ho nelze přenášet bez výhrady."
+  },
+  {
+   "date": "2026-12-07",
+   "section": "Z oboru krátce",
+   "title": "The Organizational AI Gap",
+   "url": "https://www.oneusefulthing.org/p/the-organizational-ai-gap",
+   "source": "One Useful Thing, Ethan Mollick, 30. 11. 2026",
+   "description": "malé týmy se s AI zproduktivnily, ale organizacím to podle autora nepřineslo celofiremní zisk, protože AI funguje jako „single-player\" nástroj s osobními účty; popisuje „multiplayer\" přístupy a studii Googlu o AI jako členovi týmu (přečteno celé)."
+  },
+  {
+   "date": "2026-12-07",
+   "section": "Z oboru krátce",
+   "title": "We Must Pace the Frontier, Part 2",
+   "url": "https://darioamodei.com/post/we-must-pace-the-frontier-part-2/",
+   "source": "Dario Amodei, listopad 2026",
+   "description": "navrhuje osnovu legislativy pro nejvýkonnější modely postavenou na pěti zásadách (hodnocení rizik, testování a audit, vložení hodnotitelé, čekací lhůta, tempo vývoje) a tvrdí, že samoregulace sama nestačí; popisuje také dobrovolné kroky Anthropicu, které označuje většinou za pokusy, ne trvalé závazky (přečteno celé)."
+  },
+  {
+   "date": "2026-12-07",
+   "section": "Stojí za pořádné přečtení",
+   "title": "The Organizational AI Gap — vysvětluje, proč individuální používání AI zatím nemusí znamenat zisk pro instituci, což se týká i zavádění AI na katedrách a fakultách.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
   {
    "date": "2026-12-05",
    "section": "Pro tvoji práci",
