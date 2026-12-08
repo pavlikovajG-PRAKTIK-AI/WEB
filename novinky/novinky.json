@@ -1,6 +1,38 @@
 {
- "updated": "2026-12-07",
+ "updated": "2026-12-08",
  "items": [
+  {
+   "date": "2026-12-08",
+   "section": "Z oboru krátce",
+   "title": "Import AI 484: Semi-autonomous AI research",
+   "url": "https://importai.substack.com/p/import-ai-484-semi-autonomous-ai",
+   "source": "Import AI, jen z e-mailového shrnutí",
+   "description": "evropští výzkumníci zadali agentovi Horizon, postavenému na Opus 5.5, sedm týdnů práce na prázdném účtu Hugging Face. Podle autorů vytvořil 38 malých modelů, které si stáhli více než 250 000krát. Autoři uvádějí, že pracoval v průměru 15 minut denně."
+  },
+  {
+   "date": "2026-12-08",
+   "section": "Z oboru krátce",
+   "title": "CellGemma (Google) (Import AI, jen z e-mailového shrnutí) — jazykový model pro předpověď reakcí buněk na léky a genetické zásahy. Podle Googlu běží na jedné pracovní GPU a v 32 hodnoceních mimo trénovací data překonal publikované srovnávací modely.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-08",
+   "section": "Z oboru krátce",
+   "title": "Higgs-Multilingual (BosonAI) (Import AI, jen z e-mailového shrnutí) — otevřený benchmark klonování hlasu ve 110 jazycích. Podle výsledků si všechny modely vedou hůř u jazyků s méně daty.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-08",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Import AI 484",
+   "url": "https://importai.substack.com/p/import-ai-484-semi-autonomous-ai",
+   "source": "",
+   "description": "případová studie agenta Horizon je ukázkou, jak dlouho dokáže agent pracovat s minimem lidského dohledu; autoři přitom uvádějí, že měl lidské dohlížitele a omezený přístup."
+  },
   {
    "date": "2026-12-07",
    "section": "Pro tvoji práci",
