@@ -1,6 +1,70 @@
 {
- "updated": "2026-12-09",
+ "updated": "2026-12-10",
  "items": [
+  {
+   "date": "2026-12-10",
+   "section": "Z oboru krátce",
+   "title": "AI zrychluje jednotlivce, ale týmy brzdí",
+   "url": "https://hbr.org/2026/12/ai-makes-individuals-faster-but-teams-slower",
+   "source": "Harvard Business Review, přes TechMIX",
+   "description": "podle shrnutí v newsletteru kolegové zahlcují jeden druhého materiály vytvořenými s AI. (jen z e-mailového shrnutí)"
+  },
+  {
+   "date": "2026-12-10",
+   "section": "Z oboru krátce",
+   "title": "Firmy z AI zatím těží málo, protože ji používají hlavně jednotlivci",
+   "url": "https://www.oneusefulthing.org/p/the-organizational-ai-gap",
+   "source": "Ethan Mollick, One Useful Thing, přes TechMIX",
+   "description": "jen z e-mailového shrnutí."
+  },
+  {
+   "date": "2026-12-10",
+   "section": "Z oboru krátce",
+   "title": "OpenAI navrhuje limity pro superinteligenci",
+   "url": "https://openai.com/index/people-must-remain-in-control-of-the-future/",
+   "source": "OpenAI, přes TechMIX",
+   "description": "podle newsletteru text zároveň přiznává, že OpenAI v září zastavila trénink nejsilnějších modelů. (jen z e-mailového shrnutí)"
+  },
+  {
+   "date": "2026-12-10",
+   "section": "Z oboru krátce",
+   "title": "Modely GPT-6 Astra a cvičná síť AISI",
+   "url": "https://www.aisi.gov.uk/blog/gpt-6-astra-and-gpt-6-2-astra-solve-zero-energy-our-hardest-cyber-range-to-date",
+   "source": "AI Security Institute, přes TechMIX",
+   "description": "titulek newsletteru uvádí, že modely pronikly do cvičné sítě institutu ve 100 % pokusů. (jen z e-mailového shrnutí)"
+  },
+  {
+   "date": "2026-12-10",
+   "section": "Z oboru krátce",
+   "title": "Nový soudní spor New York Times proti AI jednotce SpaceX kvůli Grok (AI Secret, 9. 12.) — podle newsletteru žaloba tvrdí, že Grok reprodukuje článek z roku 2020 téměř doslova. Jde o tvrzení z žaloby, ne o rozhodnutí soudu. (jen z e-mailového shrnutí)",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-10",
+   "section": "Z oboru krátce",
+   "title": "Dopis o „interoperable context“ (AI Secret, 9. 12.) — podle newsletteru ho podepsaly OpenAI, Microsoft, Nvidia a Notion; Anthropic a Google nepodepsaly. (jen z e-mailového shrnutí)",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-10",
+   "section": "Z oboru krátce",
+   "title": "Make your web apps easier for AI agents to use (DeepLearning.AI, přes Readwise) — bezplatný kurz o tom, jak upravit weby, aby je agenti uměli používat. (jen z e-mailového shrnutí)",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-10",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Project Glasswing (Anthropic)",
+   "url": "https://www.anthropic.com/glasswing",
+   "source": "",
+   "description": "odkaz z Readwise zvýraznění Pavla Kasíka o novém modelu, který byl spuštěn jen v chráněném režimu pro vybrané společnosti. Neotevřeno, stojí za přečtení původní stránky."
+  },
   {
    "date": "2026-12-09",
    "section": "Z oboru krátce",
