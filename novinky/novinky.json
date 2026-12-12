@@ -1,6 +1,30 @@
 {
- "updated": "2026-12-11",
+ "updated": "2026-12-12",
  "items": [
+  {
+   "date": "2026-12-12",
+   "section": "Z oboru krátce",
+   "title": "Time names Anthropic's Dario Amodei its 2026 Person of the Year",
+   "url": "https://thenextweb.com/news/dario-amodei-time-person-of-the-year-2026",
+   "source": "The Next Web, 10. 12. 2026",
+   "description": "TIME vybral ředitele společnosti Anthropic, která vyvíjí Claude, jako samostatnou osobnost roku 2026. Profil Billyho Perriga stojí na rozhovorech s více než 40 lidmi; článek připomíná i jeho odmítnutí vypustit ze smlouvy s Pentagonem dvě omezení (masové sledování Američanů, autonomní zbraně)."
+  },
+  {
+   "date": "2026-12-12",
+   "section": "Z oboru krátce",
+   "title": "Downloading Open-Source AI Models Would Require Real-Name ID Checks Under New Bipartisan US Bill",
+   "url": "https://www.androidheadlines.com/2026/12/open-source-ai-models-real-name-id-checks-bill.html",
+   "source": "Android Headlines, 10. 12. 2026",
+   "description": "návrh zákona TRACE Act (poslanci Gottheimer a Moolenaar) by uložil platformám jako Hugging Face a GitHub ověřovat a registrovat každého, kdo nahrává nebo stahuje vymezené AI modely, agenty a kybernetické nástroje (software ze zemí jako Čína, Írán a Severní Korea a hraniční modely nad limity ministerstva obchodu). Pokuty až 50 000 USD pro platformy a 10 000 USD pro uživatele; návrh teprve čeká na projednání ve výboru."
+  },
+  {
+   "date": "2026-12-12",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Time names Anthropic's Dario Amodei its 2026 Person of the Year",
+   "url": "https://thenextweb.com/news/dario-amodei-time-person-of-the-year-2026",
+   "source": "",
+   "description": "stručné shrnutí profilu, který podle newsletteru AI Secret popisuje hlavně spory kolem Anthropicu: o tempo vývoje, o vojenské využití Clauda a o tvrzení raných investorů, že Anthropic měl zůstat o krok za špičkou (Anthropic to popírá). Užitečné jako kontext k nástroji, který UJEP používá."
+  },
   {
    "date": "2026-12-11",
    "section": "Z oboru krátce",
