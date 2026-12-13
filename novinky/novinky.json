@@ -1,6 +1,22 @@
 {
- "updated": "2026-12-12",
+ "updated": "2026-12-13",
  "items": [
+  {
+   "date": "2026-12-13",
+   "section": "Z oboru krátce",
+   "title": "Introducing GPT-6.3 Astra",
+   "url": "https://openai.com/index/introducing-gpt-6-3-astra/",
+   "source": "OpenAI, 11. 12. 2026; e-mail ChatGPT Business přišel 13. 12.",
+   "description": "nový vlajkový model se podle OpenAI zavádí v ChatGPT a Codexu pro uživatele plánů Plus, Pro, Business, Edu a Enterprise a v API. Poprvé zpracovává přímo zvuk a video (nahrávku lze vložit a ptát se na ni) a v Codexu a Responses API přináší „persistent mode“ (trvalý režim), v němž může na jednom zadání pracovat hodiny, podle OpenAI někdy i déle než den. Limity použití OpenAI zvyšuje oproti GPT-6.2 Astra trojnásobně pro plány Plus, Pro a Business (o Edu to stránka neuvádí); ceny v API zůstávají stejné. Podle Preparedness Framework model dosahuje stejných prahů jako předchůdce: Critical u kybernetické bezpečnosti, High u biologických a chemických schopností a sebezdokonalování AI."
+  },
+  {
+   "date": "2026-12-13",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Introducing GPT-6.3 Astra",
+   "url": "https://openai.com/index/introducing-gpt-6-3-astra/",
+   "source": "",
+   "description": "stránka OpenAI uvádí i slabiny: v některých hodnoceních model častěji pokračoval přes varování nebo dělal víc, než uživatel žádal. Užitečné jako podklad, kdyby se na fakultě řešilo, který model v Edu plánu používat."
+  },
   {
    "date": "2026-12-12",
    "section": "Z oboru krátce",
