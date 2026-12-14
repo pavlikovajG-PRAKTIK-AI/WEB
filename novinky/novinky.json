@@ -1,6 +1,65 @@
 {
- "updated": "2026-12-13",
+ "updated": "2026-12-14",
  "items": [
+  {
+   "date": "2026-12-14",
+   "section": "Pro tvoji práci",
+   "title": "Google DeepMind adds a citation checker for research papers and theses",
+   "url": "https://www.edtechinnovationhub.com/news/google-deepmind-adds-a-citation-checker-for-research-papers-and-theses",
+   "source": "",
+   "description": "Google DeepMind přidal do aplikace Google Antigravity (v rámci pluginu Scientific Literature, ohlášeného 1. 12.) nástroj Citation Checker. Ten porovnává položky bibliografie se záznamy v Crossref a OpenAlex a u dostupných plných textů zkoumá, zda zdroj podporuje tvrzení, ke kterému je citován; při nedostatku podkladů označí tvrzení jako „inconclusive“ (neprůkazné). Podle vlastního hodnocení Googlu měla kontrola existence referencí na 969 referencích ze 17 článků přesnost 90,2 % a záchyt 70,1 %, tedy zhruba tři z deseti známých problémů minula. Za placenou bránu ani přihlášení se nedostane a Google sám uvádí, že výsledky musí výzkumníci dál kontrolovat.",
+   "why": "Proč tě to zajímá: diplomantkám lze takový nástroj doporučit jen jako první síto pro vymyšlené či chybně citované zdroje, ne jako náhradu vlastní kontroly literatury."
+  },
+  {
+   "date": "2026-12-14",
+   "section": "Pro tvoji práci",
+   "title": "UMass Dartmouth funds 16 courses to teach students how to evaluate AI",
+   "url": "https://www.edtechinnovationhub.com/news/umass-dartmouth-funds-16-courses-to-teach-students-how-to-evaluate-ai",
+   "source": "",
+   "description": "University of Massachusetts Dartmouth financovala úpravu 16 předmětů s cílem, aby ročník 2028 absolvoval s AI gramotností. Doprovodný rámec po studentech chce, aby ukázali, jak výstupy AI ověřují, nikoli jen že umějí nástroj ovládat. Pracovní skupina navrhuje úvodní moduly o AI v prvním ročníku; větší změny předmětů ale ještě musí schválit katedry. Na podzim 2025 napočítala nejméně 55 předmětů s nějakým obsahem o AI, s velkými rozdíly mezi katedrami.",
+   "why": "Proč tě to zajímá: požadavek „ukaž, jak jsi výstup AI ověřila“ je konkrétní model pro zadání a hodnocení v předmětech KAJ i pro AI deklarace v kvalifikačních pracích."
+  },
+  {
+   "date": "2026-12-14",
+   "section": "Pro tvoji práci",
+   "title": "Edtech & ELT Newsletter December 2026",
+   "url": "https://nikpeachey.substack.com/p/edtech-and-elt-newsletter-december",
+   "source": "",
+   "description": "Prosincové číslo newsletteru Nika Peacheyho (14. 12.) přináší mimo jiné Teachoo, nástroj, který podle autora místo hotové odpovědi vede studenta k vlastnímu objevování (studenti k tomu podle něj potřebují zácvik), a DreamSlop pro rychlé interaktivní třídní hry, do nichž lze zapojit vlastního AI asistenta. Dál odkazuje na dva texty o Bloomově taxonomii v době generativní AI, na prosincovou aktualizaci zprávy UNESCO o AI a ICT pro inkluzi dětí s autismem, ADHD a poruchami učení a na publikaci Cambridge Elements Pedagogic Tasks for The Language Classroom (úlohy z pohledu TBLT; podle newsletteru ke stažení zdarma, neověřeno). Číslo obsahuje i sponzorovanou položku (LingoLesson) a reklamu na autorovu knihu.",
+   "why": "Proč tě to zajímá: Teachoo a DreamSlop jsou kandidáti na ukázku v ICT in ELT a odkaz na Pedagogic Tasks se hodí jako zdroj k TBLT pro diplomantky."
+  },
+  {
+   "date": "2026-12-14",
+   "section": "Z oboru krátce",
+   "title": "Only six national AI strategies address equity in higher education, WAHEN review finds",
+   "url": "https://www.edtechinnovationhub.com/news/only-six-national-ai-strategies-address-equity-in-higher-education-wahen-review-finds",
+   "source": "EdTech Innovation Hub, 14. 12. 2026",
+   "description": "přehled sítě WAHEN zjistil, že ze 41 národních strategií AI, které výslovně zmiňují vysoké školství, se jen šest týká i spravedlivého přístupu a studijní úspěšnosti; 73 % respondentů průzkumu označilo za hlavní riziko cenu AI nástrojů. Článek upozorňuje, že průzkum neměřil výsledky studentů."
+  },
+  {
+   "date": "2026-12-14",
+   "section": "Z oboru krátce",
+   "title": "Iowa takes proposed K-12 AI and data science standards to the public",
+   "url": "https://www.edtechinnovationhub.com/news/iowa-takes-proposed-k12-ai-and-data-science-standards-to-the-public",
+   "source": "EdTech Innovation Hub, 11. 12. 2026",
+   "description": "americký stát Iowa předložil k veřejné diskusi návrh standardů AI a datové vědy pro základní a střední školy; návrh zatím není přijatý, nepředepisuje konkrétní nástroj a připomínky se sbírají do 23. 12."
+  },
+  {
+   "date": "2026-12-14",
+   "section": "Stojí za pořádné přečtení",
+   "title": "The great AI risk for universities is institutional paralysis",
+   "url": "https://www.universityworldnews.com/post.php?story=202612041205520",
+   "source": "University World News, 4. 12. 2026, komentář Bruna S. Sergiho",
+   "description": "tvrdí, že největším rizikem pro univerzity není podvádění, ale institucionální ochromení, a že bez autentického hodnocení a investic do rozvoje vyučujících chatbot v LMS výuku nezmění; argumentace se hodí do debat pracovní skupiny pro AI."
+  },
+  {
+   "date": "2026-12-14",
+   "section": "Stojí za pořádné přečtení",
+   "title": "The Pyramid Bloom Never Drew",
+   "url": "https://www.theaugmentededucator.com/p/the-pyramid-bloom-never-drew",
+   "source": "The Augmented Educator, 19. 11. 2026, Michael G. Wagner",
+   "description": "rozebírá návrhy „obrátit“ Bloomovu taxonomii kvůli AI a připomíná, že pyramida v původní knize není; užitečné pro přípravu budoucích učitelů na tvorbu výukových cílů."
+  },
   {
    "date": "2026-12-13",
    "section": "Z oboru krátce",
