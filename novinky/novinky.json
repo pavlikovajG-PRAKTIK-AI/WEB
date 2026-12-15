@@ -1,6 +1,88 @@
 {
- "updated": "2026-12-14",
+ "updated": "2026-12-15",
  "items": [
+  {
+   "date": "2026-12-15",
+   "section": "Pro tvoji práci",
+   "title": "Students praise their own AI use more often than their classmates', Anthropic finds",
+   "url": "https://www.edtechinnovationhub.com/news/students-praise-their-own-ai-use-more-often-than-their-classmates-anthropic-finds",
+   "source": "",
+   "description": "EdTech Innovation Hub (15. 12.) popisuje studii Anthropic Institute, podle článku zveřejněnou 10. 12., založenou na 490 074 rozhovorech ze 180 zemí: uživatelé Clauda a Claude Code se dobrovolně zapojili do asi patnáctiminutových rozhovorů o tom, kde jim AI pomohla nebo uškodila, a výpovědi třídil Claude. Studenti hodnotili vlastní používání AI pozitivně v 74 % výpovědí, používání spolužáků jen ve 34 %; rodiče byli pozitivní ve 62 % výpovědí o svých dětech, učitelé ve 14 % výpovědí o svých žácích. Učitelé popisovali domácí úkoly, které vypadají lépe než porozumění za nimi. Jde o samovýběr uživatelů jednoho nástroje a o podíly kódovaných výpovědí, ne o reprezentativní vzorek studentů; článek neodkazuje na původní zprávu a tu se nepodařilo dohledat (jen ze zprávy EdTech Innovation Hub).",
+   "why": "Proč tě to zajímá: rozdíl 74 % proti 34 % je dobrý podnět do semináře o AI deklaracích (jak studentky posuzují vlastní a cizí používání), ale citovat ho lze až po ověření v původní zprávě Anthropicu."
+  },
+  {
+   "date": "2026-12-15",
+   "section": "Pro tvoji práci",
+   "title": "Dutch school IT cooperative advises keeping Google Search off on student accounts",
+   "url": "https://www.edtechinnovationhub.com/news/dutch-school-it-cooperative-advises-keeping-google-search-off-on-student-accounts",
+   "source": "",
+   "description": "SIVON, IT družstvo nizozemských základních a středních škol, obnovilo doporučení nechat žákům ve spravovaných účtech Google Workspace for Education vypnuté Vyhledávání Google a používat jiný vyhledávač (např. DuckDuckGo, Brave). Důvodem je menší kontrola škol nad nakládáním s daty u volitelných služeb (Search, Maps, YouTube) oproti hlavním službám (Docs, Classroom, Meet). Gemini ve Workspace SIVON posuzuje zvlášť, v samostatném posouzení vlivu na ochranu osobních údajů.",
+   "why": "Proč tě to zajímá: rozlišení mezi hlavními a volitelnými službami Workspace je praktický argument pro budoucí učitele, kteří budou na školách s Google účty žáků pracovat, i pro debatu o Gemini ve Workspace na UJEP."
+  },
+  {
+   "date": "2026-12-15",
+   "section": "Z oboru krátce",
+   "title": "Meet the new Gemini agent",
+   "url": "https://gemini.google/release-notes/",
+   "source": "Gemini release notes, 14. 12.",
+   "description": "nový agent Gemini pracuje v jedné souvislé konverzaci psaním i hlasem, zvládá více úkolů najednou, po propojení pracuje s Gmailem a Kalendářem a před akcí se ptá; zatím zdarma jen v angličtině v USA, Kanadě a Austrálii (a francouzsky v Kanadě, korejsky v Jižní Koreji), pro osobní účty 18+."
+  },
+  {
+   "date": "2026-12-15",
+   "section": "Z oboru krátce",
+   "title": "Talk it out, and watch Gemini get to work",
+   "url": "https://gemini.google/release-notes/",
+   "source": "Gemini release notes, 14. 12.",
+   "description": "nová generace Gemini Live: během hovoru lze zadávat úkoly, sdílet kameru či obrazovku a úkoly běží i po skončení hovoru; zavádí se na Androidu a iOS mimo EHP, Spojené království, Švýcarsko a Nigérii."
+  },
+  {
+   "date": "2026-12-15",
+   "section": "Z oboru krátce",
+   "title": "Meet Skydive",
+   "url": "https://openai.com/index/meet-skydive",
+   "source": "OpenAI, 14. 12.",
+   "description": "nové rozhraní v desktopové aplikaci ChatGPT pro macOS, které ovládá počítač na hlasový nebo psaný pokyn; podle OpenAI více než 10× rychlejší než dosavadní ovládání počítače v ChatGPT, pro Pro uživatele mimo EHP, Spojené království a Švýcarsko a pro Business Premium, Windows „brzy“."
+  },
+  {
+   "date": "2026-12-15",
+   "section": "Z oboru krátce",
+   "title": "OpenAI rolls out GPT-6.3 Astra to ChatGPT Edu",
+   "url": "https://www.edtechinnovationhub.com/news/openai-rolls-out-gpt-63-astra-to-chatgpt-edu",
+   "source": "EdTech Innovation Hub, 14. 12.",
+   "description": "model GPT-6.3 Astra se od 11. 12. zavádí i do univerzitních účtů ChatGPT Edu; nové funkce analýzy zvuku a videa u Edu účtů uvedeny nejsou."
+  },
+  {
+   "date": "2026-12-15",
+   "section": "Z oboru krátce",
+   "title": "Four US business schools will test what students learn when they use AI",
+   "url": "https://www.edtechinnovationhub.com/news/four-us-business-schools-will-test-what-students-learn-when-they-use-ai",
+   "source": "EdTech Innovation Hub, 15. 12.",
+   "description": "American University, Arizona State, UC Berkeley a Elon zakládají s podporou Googlu AI in Education Observatory pro výzkum dopadu AI na učení; výsledky zatím nejsou, první zjištění a příručky se čekají do léta 2027."
+  },
+  {
+   "date": "2026-12-15",
+   "section": "Z oboru krátce",
+   "title": "UK taskforce to examine how AI labels can stay with videos and images",
+   "url": "https://www.edtechinnovationhub.com/news/uk-taskforce-to-examine-how-ai-labels-can-stay-with-videos-and-images-when-theyre-shared",
+   "source": "EdTech Innovation Hub, 15. 12.",
+   "description": "britská vládní pracovní skupina pod vedením prof. Johna Collomosse (University of Surrey) navrhne, jak zachovat označení obrázků a videí vytvořených či upravených AI při sdílení; první zjištění v lednu, doporučení v březnu 2027."
+  },
+  {
+   "date": "2026-12-15",
+   "section": "Z oboru krátce",
+   "title": "Small model edits can remove AI refusal behavior, but a training-based defense persists",
+   "url": "https://www.microsoft.com/en-us/research/blog/small-model-edits-can-remove-ai-refusal-behavior-but-a-training-based-defense-persists/",
+   "source": "Microsoft Research, 14. 12.",
+   "description": "Claude Opus 5.5 s přístupem k vahám otevřených modelů Qwen dokázal úpravou 0,04–0,39 % vah odstranit odmítání škodlivých požadavků bez měřitelné ztráty výkonu; obranná metoda „Fool's Gold“ zanechala chybu v 53–96 % zdánlivě užitečných škodlivých odpovědí, autoři ji považují za výzkumnou, ne hotovou pro praxi."
+  },
+  {
+   "date": "2026-12-15",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Preserving human understanding in the age of superintelligence",
+   "url": "https://openai.com/index/preserving-human-understanding",
+   "source": "OpenAI, 14. 12., Kai Chen",
+   "description": "text o tom, že delegování na AI může přejít v závislost a že lidské porozumění má být výslovným cílem; o vzdělávání přímo nemluví, ale otázka „jak udržet odbornost“ nových výzkumníků je blízká debatě o učení s AI."
+  },
   {
    "date": "2026-12-14",
    "section": "Pro tvoji práci",
