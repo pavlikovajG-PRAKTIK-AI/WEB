@@ -1,6 +1,97 @@
 {
- "updated": "2026-12-15",
+ "updated": "2026-12-16",
  "items": [
+  {
+   "date": "2026-12-16",
+   "section": "Pro tvoji práci",
+   "title": "Marná cesta českých škol vstříc technofašismu",
+   "url": "https://digideti.cz/marna-cesta-ceskych-skol-vstric-technofasismu/",
+   "source": "",
+   "description": "Blog Digiděti (článek nejpozději z 8. 12., přišel v Readwise 15. 12.) tvrdí, že české školy zavádějí AI dřív, než rozumíme jejím dopadům na děti a učení, a že za tím stojí obchodní zájmy velkých technologických firem. Kritizuje konkrétně spolupráci Microsoftu se školami v Ústeckém kraji, spolek AI dětem, aplikaci Tiny, materiály NPI a MŠMT a závislost škol na Microsoft 365 a Google Classroom. Navrhuje omezit AI hlavně na 1. stupni, učit digitální gramotnost na otevřeném softwaru a zachovat školu jako prostor pro živý, nedigitální kontakt. Text je silně rétorický a podle shrnutí obsahuje i osobní výpady; autora se z načtené části stránky nepodařilo spolehlivě ověřit.",
+   "why": "Proč tě to zajímá: je to nejvyhrocenější podoba české kritiky AI ve školách, s níž se tvoji studenti na praxích a budoucí kolegové setkají, a týká se i škol v regionu UJEP."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Pro tvoji práci",
+   "title": "3 things we learned from 60 million AI interactions",
+   "url": "https://blog.google/innovation-and-ai/technology/ai/ai-economy-atlas-december-2026/",
+   "source": "",
+   "description": "Google shrnuje zprávu AI & Economy ATLAS 2.0, založenou na 60 milionech anonymizovaných interakcí s Gemini ve 151 zemích. Učení tvoří podle zprávy téměř 17 % konverzací dospělých s AI, víc než práce, a mladí dospělí AI používají dvakrát častěji než lidé ve věku 45–64 let. U dospělých v USA je 70 % konverzací o učení vedeno osobním zájmem a nejčastějším tématem jsou cizí jazyky (17 %).",
+   "why": "Proč tě to zajímá: data od velkého poskytovatele ukazují, že samostudium cizích jazyků patří k hlavním způsobům, jak lidé AI používají, což je argument pro CALL a pro práci s AI v hodinách angličtiny."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Pro tvoji práci",
+   "title": "How scientists really use AI, according to new data",
+   "url": "https://blog.google/innovation-and-ai/technology/ai/ai-science-research-december-2026/",
+   "source": "",
+   "description": "Google, Google DeepMind a MIT FutureTech analyzovali přes milion vědeckých interakcí s Gemini a dotazník od více než 1 600 vědců. Téměř čtyři z pěti vědců, kteří AI používají, uvádějí úsporu času, v průměru 8 hodin týdně; polovina ale tráví přes čtvrtinu ušetřeného času ověřováním výstupů. 36 % uvádí, že se jejich úzké místo přesunulo k experimentům, ověřování a psaní, a 49 % se domnívá, že přibývá nekvalitních článků. Jde o data a výklad samotného Googlu.",
+   "why": "Proč tě to zajímá: číslo o čase stráveném ověřováním výstupů se hodí diplomantkám a diplomantům jako konkrétní doklad, že kontrola AI je součást práce, ne volitelný krok."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Z oboru krátce",
+   "title": "Policy principles for embedding independent evaluators in frontier AI companies",
+   "url": "https://www.anthropic.com/news/policy-principles-embedded-evaluators",
+   "source": "Anthropic, 15. 12.",
+   "description": "sedm zásad pro zákony, které by do firem vyvíjejících nejvýkonnější modely umístily nezávislé ověřovací organizace s přístupem srovnatelným s interními bezpečnostními týmy a s veřejnými zprávami; Anthropic vyzývá k přijetí takových zákonů v roce 2027."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Z oboru krátce",
+   "title": "Disrupting the use of Claude in a deceptive recruitment operation for Russia's war in Ukraine",
+   "url": "https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia",
+   "source": "Anthropic, 15. 12.",
+   "description": "Anthropic popisuje síť, která Clauda používala jako administrativní podporu při náboru cizinců do ruské armády; účty zablokoval a indikátory sdílel s dalšími platformami."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Z oboru krátce",
+   "title": "Gemini app for Mac: Computer Use bez poplatku, propojení s aplikacemi Apple, tvorba souborů",
+   "url": "https://gemini.google/release-notes/",
+   "source": "Gemini release notes, 15. 12.",
+   "description": "ovládání počítače v aplikaci Gemini pro Mac je nově zdarma (anglicky, osobní účty 18+ v USA, Indii, Japonsku a Koreji); aplikace umí vytvářet dokumenty, prezentace, tabulky a PDF z připojených složek, tvorba ze složek ale není dostupná v EHP, Švýcarsku a Spojeném království."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Z oboru krátce",
+   "title": "Mini chat, connected local folders, and screen sharing come to the Gemini app for Windows",
+   "url": "https://gemini.google/release-notes/",
+   "source": "Gemini release notes, 15. 12.",
+   "description": "plovoucí okno Mini chat (Alt+G) a sdílení okna se zavádějí globálně včetně účtů Workspace; připojené lokální složky mají stejné regionální výjimky jako na Macu."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Z oboru krátce",
+   "title": "How Gemini 4 is helping scientists accelerate their research",
+   "url": "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/",
+   "source": "Google DeepMind, 15. 12.",
+   "description": "příklady využití Gemini 4 ve vědeckém výzkumu (jen z titulku RSS)."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Z oboru krátce",
+   "title": "Lyria 4: Evolving music generation into co-production",
+   "url": "https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/",
+   "source": "Google DeepMind, 15. 12.",
+   "description": "nová verze modelu pro generování hudby, představená jako nástroj ke spolupráci na skladbě (jen z titulku RSS)."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Stojí za pořádné přečtení",
+   "title": "The judgement bubble",
+   "url": "https://openai.com/index/the-judgement-bubble",
+   "source": "OpenAI, 15. 12., Hemanth Asirvatham a Elliott Mokski",
+   "description": "esej o tom, kde si lidé i vedle velmi schopné AI ponechají vlastní úsudek; autoři výslovně hájí široké vzdělání a učení „ručně“, a to jako svůj názor, ne postoj OpenAI."
+  },
+  {
+   "date": "2026-12-16",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Marná cesta českých škol vstříc technofašismu",
+   "url": "https://digideti.cz/marna-cesta-ceskych-skol-vstric-technofasismu/",
+   "source": "Digiděti",
+   "description": "celý text, protože shrnutí nezachytí, jak konkrétně se argumentuje proti projektům v českých školách."
+  },
   {
    "date": "2026-12-15",
    "section": "Pro tvoji práci",
