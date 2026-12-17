@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pandanus Shore: a botanical island survival game</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="game-root">
+  <!-- OFFLINE THREE.JS SETUP BANNER -->
+  <div id="offlineBanner">
+    <div class="offline-card">
+      <h2>🌴 Offline Setup: Local Three.js Needed</h2>
+      <p class="offline-lead">
+        This game runs 100% offline, but neither <code>./lib/three.min.js</code>, <code>./three.min.js</code>, nor an internet CDN connection could be reached.
+      </p>
+      <p class="offline-steps">
+        <strong>Permanent Offline Setup:</strong><br>
+        1. Download <code>three.min.js</code> (Three.js r128) once from cdnjs or GitHub.<br>
+        2. Save it inside <code>lib/three.min.js</code> (next to index.html).<br>
+        3. Optional: place custom transparent PNGs in <code>./assets/&lt;id&gt;.png</code> or upload them in Settings.<br>
+        4. Reopen <code>index.html</code> — local files always load first with zero internet needed.
+      </p>
+      <button class="btn btn-gold" onclick="location.reload()">Retry Loading</button>
+    </div>
+  </div>
+
+  <!-- 3D VIEWPORT -->
+  <div id="viewport"></div>
+  <div id="crosshair"></div>
+
+  <!-- ACTION PREVIEW TARGET CARD -->
+  <div id="targetCard">
+    <div class="tc-ic" id="tcIc"></div>
+    <div class="tc-text">
+      <div class="tc-name" id="tcName"></div>
+      <div class="tc-meta" id="tcMeta"></div>
+      <div class="tc-action" id="tcAction"></div>
+      <div class="tc-hint" id="tcHint"></div>
+    </div>
+  </div>
+
+  <!-- 3D GHOST PLACEMENT BANNER -->
+  <div id="buildBanner">
+    <div class="bb-title" id="bbTitle">Placing Structure</div>
+    <div class="bb-status" id="bbStatus">Position clear</div>
+    <div class="bb-keys"><strong>LMB</strong> Build • <strong>R</strong> Rotate • <strong>RMB / Esc</strong> Cancel</div>
+  </div>
+
+  <!-- COMPASS BAR -->
+  <div id="compassWrap">
+    <div id="compassTrack"></div>
+    <div id="compassCenterTick"></div>
+  </div>
+
+  <!-- SURVIVAL ADVISOR & ALERTS -->
+  <div id="advisorStrip">
+    <div class="alert-row" id="alertsRow"></div>
+    <div id="advisorBox"></div>
+  </div>
+
+  <!-- COMPACT TOP HUD (NON-OVERLAPPING) -->
+  <div class="hud-top">
+    <div class="hud-pill hud-interactive">
+      <span class="brand-title">🌴 Pandanus Shore</span>
+      <span id="diffBadge" class="badge badge-hard">Hard</span>
+      <span id="clockTxt" class="clock-txt">Day 1 • 08:00</span>
+      <span id="weatherTxt">☀️ 28°C</span>
+      <span id="weightBadge" class="badge badge-weight" title="Backpack Carry Weight (limit: Easy 50 kg, Hard 40 kg, Extremely Hard 30 kg)">⚖️ 0.0 kg</span>
+    </div>
+
+    <div class="hud-pill hud-interactive hud-controls">
+      <div class="btn-group">
+        <button class="btn btn-xs" id="spd0" onclick="PS.ui.setSpeed(0)" title="Pause Clock">⏸</button>
+        <button class="btn btn-xs" id="spd1" onclick="PS.ui.setSpeed(1)" title="Real Time (1x)">1x</button>
+        <button class="btn btn-xs" id="spd60" onclick="PS.ui.setSpeed(60)" title="1 min = 1 hr">60x</button>
+        <button class="btn btn-xs" id="spd360" onclick="PS.ui.setSpeed(360)" title="4 min = 1 day">360x</button>
+        <button class="btn btn-xs" id="spd1440" onclick="PS.ui.setSpeed(1440)" title="1 min = 1 day (Auto-Pauses on danger)">1440x</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-xs" onclick="PS.ui.jumpTimeHours(1)" title="Advance 1 Hour">+1h</button>
+        <button class="btn btn-xs" onclick="PS.ui.jumpTimeHours(6)" title="Advance 6 Hours">+6h</button>
+        <button class="btn btn-xs btn-gold" onclick="PS.ui.advanceOneDayStep()" title="Advance 1 Full Day Unit">+1d</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-xs" id="btnSound" onclick="PS.audio.toggle()" title="Procedural Tropical Audio">🔇</button>
+        <button class="btn btn-xs" id="btnMouseLook" onclick="PS.input.togglePointerLock()" title="360° Pointer Lock (P or Double-Click)">🖱️ P</button>
+        <button class="btn btn-xs btn-gold" id="btnFs" onclick="PS.input.toggleFullscreen()" title="Fullscreen (F)">⛶ F</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-xs" id="btnHints" onclick="PS.ui.toggleHints()" title="Survival hints on / off">💡</button>
+        <button class="btn btn-xs" onclick="PS.ui.toggleHudPart('all')" title="Clear view: hide all panels (V)">👁 V</button>
+      </div>
+    </div>
+    <button class="btn btn-xs min-toggle hud-interactive" id="ctrlMinBtn" onpointerdown="PS.ui.toggleHudPart('controls')" title="Hide / show the time &amp; view controls">⏱ ▸</button>
+  </div>
+
+  <!-- DAY-ONE GOALS -->
+  <div id="questPanel" class="hud-interactive"></div>
+
+  <!-- BOTTOM LEFT PHYSIOLOGY HUD -->
+  <div class="hud-bottom-left hud-interactive" id="vitalsHud"></div>
+
+  <!-- MINI LOG -->
+  <div id="miniLog"></div>
+
+  <!-- BOTTOM CENTER TOOLBELT (1-8) & MENU BAR -->
+  <div class="hud-bottom-center">
+    <div class="menu-bar hud-interactive" id="menuBar">
+      <button class="btn btn-sm" onclick="PS.ui.openModal('invModal','pack')" title="Backpack &amp; Storage (B)">🎒<span class="mb-l"> Pack (B)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.openModal('invModal','tools')" title="Craft &amp; Cook (C)">🛠️<span class="mb-l"> Craft (C)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.openModal('homesteadModal','ecology')" title="Homestead, 3D Building &amp; Pest Ecology (H)">🏡<span class="mb-l"> Homestead (H)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.openModal('guideModal')" title="Botanical Field Guide (G)">📖<span class="mb-l"> Guide (G)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.openModal('mapModal')" title="Island Minimap (M)">🗺️<span class="mb-l"> Map (M)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.whereAmI()" title="Lost? Where you are, and the way to camp, fresh water and the sea (O)">📍<span class="mb-l"> Where am I? (O)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.requestNewGame()" title="Start a new game: the current one is saved first (N)">✨<span class="mb-l"> New (N)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.showIntro()" title="About Pandanus Shore: the idea and the aims of the game (U)">🌴<span class="mb-l"> About (U)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.openModal('sleepModal')" title="Rest &amp; Sleep">😴<span class="mb-l"> Rest</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.openModal('settingsModal')" title="Offline Saves, Controls &amp; Sprites">⚙️<span class="mb-l"> Save</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.loadFromDisk()" title="Load a saved game from disk (.json file exported with Save to disk). You can also drag the file onto the game window.">📂<span class="mb-l"> Load</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.openModal('adviceModal')" title="What could I do now? Options with pros, cons and consequences (F1)">🧭<span class="mb-l"> Advice (F1)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.openModal('helpModal')" title="Controls &amp; Survival Guide (F2)">❓</button>
+      <button class="btn btn-sm min-toggle" id="menuMinBtn" onpointerdown="PS.ui.toggleHudPart('menu')" title="Hide / show the menu">▾</button>
+    </div>
+  </div>
+
+  <!-- FIRST-PERSON HELD TOOL OVERLAY -->
+  <!-- TOUCH CONTROLS (shown on touch screens / tablets) -->
+  <div id="touchUI">
+    <div id="joyBase"><div id="joyKnob"></div></div>
+    <div id="touchBtns">
+      <button class="tbtn tbtn-main" data-act="e" title="Collect / use what is in sight">E</button>
+      <button class="tbtn" data-act="r" title="Rest: sleep right here (until dawn at night, a 2-hour nap by day)">😴</button>
+      <button class="tbtn" data-act="t" title="Break dead branches / cut large leaves from the tree or bush in sight">🪵</button>
+      <button class="tbtn" data-act="run" title="Run on/off">🏃</button>
+      <button class="tbtn" data-act="study" title="Study what is in sight">🔍</button>
+      <button class="tbtn" data-act="tool" title="Next tool">🔄</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM RIGHT TOOLBELT (1-8) -->
+  <div class="hud-bottom-right"><div class="toolbelt hud-interactive" id="toolbeltBar"></div></div>
+
+  <div id="handOverlay"><canvas id="handCanvas" width="160" height="150"></canvas></div>
+
+  <div id="toastContainer"></div>
+  <button id="hudRestore" class="btn btn-sm" onpointerdown="PS.ui.toggleHudPart('all')" title="Show panels again (V)">👁 Show panels (V)</button>
+
+  <!-- INTRO / ABOUT: shown at every start, and any time with U -->
+  <div class="modal-backdrop" id="introModal">
+    <div class="modal-box modal-md intro-box">
+      <div class="modal-body intro-body">
+        <svg class="intro-icon" viewBox="0 0 160 160" width="132" height="132" role="img" aria-label="Pandanus tree on a shore">
+          <defs>
+            <linearGradient id="icoSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#e3f0f3"/></linearGradient>
+            <path id="icoLeaf" d="M0 0 Q16 -24 36 -16 Q16 -17 0 0Z"/>
+            <g id="icoRosette"><use href="#icoLeaf"/><use href="#icoLeaf" transform="rotate(45)"/><use href="#icoLeaf" transform="rotate(90)"/><use href="#icoLeaf" transform="rotate(135)"/><use href="#icoLeaf" transform="rotate(180)"/><use href="#icoLeaf" transform="rotate(225)"/><use href="#icoLeaf" transform="rotate(270)"/><use href="#icoLeaf" transform="rotate(315)"/></g>
+          </defs>
+          <rect x="3" y="3" width="154" height="154" rx="28" fill="url(#icoSky)" stroke="#1e2720" stroke-width="3"/>
+          <circle cx="122" cy="40" r="14" fill="#ebba62" stroke="#1e2720" stroke-width="2.5"/>
+          <path d="M3 104 Q30 96 55 104 T105 104 T157 102 V129 H3Z" fill="#a9cfe2" stroke="#1e2720" stroke-width="2.5"/>
+          <path d="M18 112 q8 -5 16 0 M66 116 q8 -5 16 0 M112 111 q8 -5 16 0" fill="none" stroke="#1b6a9e" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M3 128 Q55 112 100 124 T157 120 V135 Q157 157 135 157 H25 Q3 157 3 135Z" fill="#ecd9a6" stroke="#1e2720" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M80 122 Q76 96 84 76 Q90 62 78 48" fill="none" stroke="#5b4630" stroke-width="7" stroke-linecap="round"/>
+          <path d="M84 76 Q100 70 108 56" fill="none" stroke="#5b4630" stroke-width="5" stroke-linecap="round"/>
+          <path d="M80 124 L64 133 M80 124 L72 135 M80 124 L90 135 M80 124 L98 131" fill="none" stroke="#5b4630" stroke-width="3.5" stroke-linecap="round"/>
+          <g fill="#2e7a42" stroke="#1e2720" stroke-width="1.6" stroke-linejoin="round">
+            <use href="#icoRosette" transform="translate(78 48) scale(0.95)"/>
+            <use href="#icoRosette" transform="translate(108 56) scale(0.7) rotate(20)"/>
+          </g>
+        </svg>
+        <h1 class="intro-title">Pandanus Shore</h1>
+        <div class="intro-sub">A survival and learning game</div>
+        <p class="intro-text">You are stranded on an unfamiliar shore in the Indian Ocean with nothing but your hands, your wits and whatever the land provides. Find water, food and shelter, learn which plants can be eaten, used or avoided, and build, step by step, an environment you can live in comfortably, not merely survive in.</p>
+        <p class="intro-text">Beyond staying alive, the game has two aims. It develops your English at C1 level, because every plant, tool and decision is described in authentic, unsimplified language. It also teaches the botany of the region together with survival strategies that work in reality. Plants, their properties, uses and dangers are presented exactly as they are in nature, with no invented facts; the only thing the game bends is time, which the easier levels compress, and says so openly.</p>
+        <button class="btn btn-active intro-go" onclick="PS.ui.closeModal('introModal')">Start playing</button>
+        <div class="intro-keys">U shows this page again &nbsp;•&nbsp; N starts a new game &nbsp;•&nbsp; F1 advice &nbsp;•&nbsp; F2 controls</div>
+        <div class="intro-copy-line">© Jana Pavlíková 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW GAME CONFIRMATION (N) -->
+  <div class="modal-backdrop" id="confirmNewModal">
+    <div class="modal-box modal-sm">
+      <div class="modal-head"><h2>✨ Start a new game?</h2><button class="btn btn-sm" onclick="PS.ui.closeModal('confirmNewModal')">✕</button></div>
+      <div class="modal-body" id="confirmNewBody"></div>
+    </div>
+  </div>
+
+  <!-- NEW GAME MODAL -->
+  <div class="modal-backdrop" id="newGameModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>🌴 Pandanus Shore</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('newGameModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="card-desc intro-copy">
+          You are washed ashore on a lonely island in the Indian Ocean, once a colonial plantation. Survive by knowing your plants: study them with the magnifier, learn their English names and features, tell food from deadly look-alikes, and build a self-sustaining homestead.
+          Walk with <strong>W / S / Z / A / D</strong> or <strong>Arrows</strong> (<code>Z</code> = backward for IBM/QWERTZ).
+          Look fluently with your mouse or press <strong>P / Double-Click</strong> for 360° Pointer Lock.
+          <strong>Left-Click</strong> collects/uses tool • <strong>Right-Click</strong> shows what you can do with the object • <strong>Wheel / 1–8</strong> switch tools • <strong>Tab</strong> takes an item from the Backpack in hand • <strong>I</strong> studies specimens • <strong>F1</strong> what to do now? • <strong>F2</strong> controls &amp; guide • <strong>F</strong> Fullscreen.
+        </p>
+        <div class="diff-card" data-d="easy" onclick="PS.ui.selectDiff('easy')">
+          <div class="card-title"><span>🌿 Easy (Balanced — Forgiving)</span><span class="badge badge-easy">Relaxed</span></div>
+          <div class="card-desc">Calories, hydration, sleep, body temp, stamina, morale &amp; basic macros. Slower decay, generous lighter fuel (2%/strike), mild spoilage, and gentle pest pressure.<br>⏳ Time strongly compressed: a mango tree bears after ~6 weeks (in reality ~5 years).</div>
+        </div>
+        <div class="diff-card selected" data-d="hard" onclick="PS.ui.selectDiff('hard')">
+          <div class="card-title"><span>☀️ Hard (Balanced — Standard)</span><span class="badge badge-hard">Recommended</span></div>
+          <div class="card-desc">Full caloric/hydration/macro impact on stamina &amp; speed, circadian sleep, evaporating garden moisture, raw food safety, 5% lighter fuel/strike, and active ecological pests.<br>⏳ Time compressed: a mango tree bears after ~4 months (in reality ~5 years).</div>
+        </div>
+        <div class="diff-card" data-d="extreme" onclick="PS.ui.selectDiff('extreme')">
+          <div class="card-title"><span>🔥 Extremely Hard (Deep Physiology &amp; Logistics)</span><span class="badge badge-extreme">Expert</span></div>
+          <div class="card-desc">Adds Vitamin C (scurvy), Electrolytes (midday sweat loss), finite lighter gas (10%/strike — then strike flint on the knife, carry fire from the volcano, or bank embers in the Basalt Fire Pit), rain-extinguished open fires, mandatory water purification, and food preservation.<br>⏳ Close to real time: crops grow in real time, trees at a third of it (mango ~2.3 years). You live by foraging: never fell a food tree.</div>
+        </div>
+        <div class="row space-between" style="margin-top:12px;">
+          <button class="btn" onclick="PS.ui.loadFromDisk()">📂 Load game from disk</button>
+          <button class="btn btn-active" onclick="PS.ui.startNewGame()">Begin Survival</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2-STAGE BOTANICAL INSPECTION MODAL ('I') -->
+  <div class="modal-backdrop" id="inspectModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="inspectTitle">Specimen Inspection</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('inspectModal')">✕</button>
+      </div>
+      <div class="modal-body" id="inspectBody"></div>
+    </div>
+  </div>
+
+  <!-- BACKPACK, STORAGE TRANSFER, CRAFTING & COOKING MODAL ('B' / 'C') -->
+  <div class="modal-backdrop" id="invModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>🎒 Backpack, Storage, Cooking &amp; Crafting</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('invModal')">✕</button>
+      </div>
+      <div class="modal-body" id="invBody"></div>
+    </div>
+  </div>
+
+  <!-- HOMESTEAD, 3D GHOST BUILDING & PEST ECOLOGY MODAL ('H') -->
+  <div class="modal-backdrop" id="homesteadModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>🏡 Homestead, 3D Building, Farming &amp; Pest Ecology</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('homesteadModal')">✕</button>
+      </div>
+      <div class="modal-body" id="homesteadBody"></div>
+    </div>
+  </div>
+
+  <!-- FIELD GUIDE MODAL ('G') -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>📖 Botanical &amp; Fauna Field Guide</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('guideModal')">✕</button>
+      </div>
+      <div class="modal-body" id="guideBody"></div>
+    </div>
+  </div>
+
+  <!-- ISLAND MINIMAP MODAL ('M') -->
+  <div class="modal-backdrop" id="mapModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>🗺️ Island Ecological Minimap</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('mapModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="mapCanvasWrap">
+          <canvas id="mapCanvas" width="460" height="460"></canvas>
+          <div class="row center-row" style="font-size:0.73rem;">
+            <span class="tag tag-gold">▲ You</span>
+            <span class="tag"><b style="color:#ffae42">■</b> Camp Structures</span>
+            <span class="tag"><b style="color:#c9a66b">▲</b> Ground Piles</span>
+            <span class="tag"><b style="color:#56b9ec">━</b> Freshwater Stream</span>
+            <span class="tag tag-good">● Mastered Flora</span>
+            <span class="tag tag-gold">● Observed Flora</span>
+            <span class="tag">● Unknown Flora</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REST & SLEEP MODAL -->
+  <div class="modal-backdrop" id="sleepModal">
+    <div class="modal-box modal-sm">
+      <div class="modal-head">
+        <h2>😴 Rest, Circadian Sleep &amp; Recovery</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('sleepModal')">✕</button>
+      </div>
+      <div class="modal-body" id="sleepBody"></div>
+    </div>
+  </div>
+
+  <!-- STRUCTURE INTERACTION MODAL -->
+  <div class="modal-backdrop" id="structModal">
+    <div class="modal-box modal-md">
+      <div class="modal-head">
+        <h2 id="structTitle">Homestead Structure</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('structModal')">✕</button>
+      </div>
+      <div class="modal-body" id="structBody"></div>
+    </div>
+  </div>
+
+  <!-- TORTOISE NAMING MODAL -->
+  <div class="modal-backdrop" id="petModal">
+    <div class="modal-box modal-xs">
+      <div class="modal-head">
+        <h2>🐢 Befriended Island Tortoise!</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('petModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="card-desc intro-copy">
+          Your gentle tortoise companion now trusts you completely and will relocate to roam peacefully near your homestead camp, lifting your morale each day. Choose a name:
+        </p>
+        <div class="row">
+          <input type="text" id="petNameInput" class="field-input" maxlength="20" value="Shelly" style="flex:1">
+          <button class="btn btn-active" onclick="PS.ui.saveTortoiseName()">Save Name</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AWAY / AUTO-PAUSE SUMMARY MODAL -->
+  <div class="modal-backdrop" id="awayModal">
+    <div class="modal-box modal-sm">
+      <div class="modal-head">
+        <h2 id="awayTitle">⏱️ Time Progression Summary</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('awayModal')">✕</button>
+      </div>
+      <div class="modal-body" id="awayBody"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS, BACKUPS & CUSTOM SPRITES MODAL -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>⚙️ Offline Backups, Controls &amp; Custom PNG Sprites</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('settingsModal')">✕</button>
+      </div>
+      <div class="modal-body" id="settingsBody"></div>
+    </div>
+  </div>
+
+  <!-- FIELD NOTEBOOK REVIEW -->
+  <div class="modal-backdrop" id="reviewModal">
+    <div class="modal-box modal-md">
+      <div class="modal-head">
+        <h2>📖 Word review</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('reviewModal')">✕</button>
+      </div>
+      <div class="modal-body" id="reviewBody"></div>
+    </div>
+  </div>
+
+  <!-- F1 ADVISOR: WHAT TO DO NOW -->
+  <div class="modal-backdrop" id="adviceModal">
+    <div class="modal-box modal-md">
+      <div class="modal-head">
+        <h2>🧭 What could you do now? (F1)</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('adviceModal')">✕</button>
+      </div>
+      <div class="modal-body" id="adviceBody"></div>
+    </div>
+  </div>
+
+  <!-- HELP & CONTROLS MODAL -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-box modal-md">
+      <div class="modal-head">
+        <h2>❓ Controls &amp; Ecological Survival Guide</h2>
+        <button class="btn btn-sm" onclick="PS.ui.closeModal('helpModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title">⌨️ Movement &amp; Camera</div>
+            <div class="card-desc">
+              <strong>W / ↑</strong> Walk Forward • <strong>S / Z / ↓</strong> Walk Backward (IBM/QWERTZ)<br>
+              <strong>A / D</strong> Strafe • <strong>← / →</strong> Smooth Turn<br>              <strong>Space:</strong> Run (hold; drains stamina faster)<br>
+              <strong>Mouse Look:</strong> Hold-drag, wide-deadzone Free-Mouse, or <strong>P / Double-Click</strong> for 360° Pointer Lock • <strong>Touchpad:</strong> a two-finger sideways swipe turns the view<br>
+              <strong>+ / −:</strong> time speed (⏸, 1x, 60x, 360x, 1440x)<br>
+              <strong>L (log):</strong> the Basalt Axe fells any tree, palm or shrub; then L with the knife strips the leaves and L with the machete cuts the branches (the clean trunk gives Timber Logs) • <strong>T:</strong> break dead branches / cut large leaves • <strong>K:</strong> pick hardened resin drops off an Elemi tree by hand, without wounding it<br><strong>Low water:</strong> walk onto the wet reef flat and press E to glean shellfish (mind the stonefish) • <strong>Seasons:</strong> 20 days of wet monsoon, 20 dry (60/60 on Extremely Hard); in the dry season dig a well • <strong>Level 2:</strong> somewhere on the island lies the settlers' crate (a tame rat can sniff it out). Its map and gnawed diary lead you, by raft or dugout canoe, to the neighbouring island, and maybe home.<br>
+              <strong>F:</strong> Fullscreen • <strong>N:</strong> New game (the current one is saved under its name first) • <strong>F2:</strong> this controls &amp; guide page • <strong>U:</strong> About Pandanus Shore • <strong>O:</strong> Where am I? • <strong>R:</strong> Rest: sleep right here (while placing a structure: Rotate)<br>
+              <strong>V:</strong> Clear view (hide all panels; V again shows them) • panels have <strong>▾ / –</strong> buttons to minimise them
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🖱️ Interaction &amp; Tools</div>
+            <div class="card-desc">
+              <strong>Left-Click:</strong> Harvest, hunt, drink, place structure, or use held tool<br>
+              <strong>Right-Click:</strong> menu of everything you can do with the object (offer food to tame an animal, harvest, fell…) • <strong>Mouse wheel / 1–8:</strong> switch tool • <strong>Tab:</strong> take a plant to sow or a branch from the Backpack in hand • <strong>F1:</strong> advisor: what to do now, with pros, cons and consequences<br>
+              <strong>I:</strong> 2-Stage Botanical Study on object in sight<br>
+              <strong>E:</strong> Collect / use only what is in sight (same as Left-Click). Harvest always goes to the Backpack first; eat from the Backpack (B)<br>
+              <strong>Sowing:</strong> Backpack (B) → <strong>🌱 Take in hand to sow</strong> on a mastered plant → aim at an empty garden bed → <strong>E</strong>. <strong>Q / Esc</strong> puts the plant back<br>
+              <strong>Volcano fire:</strong> Backpack (B) → <strong>✋ Take branch in hand</strong> (Dry Wood) → stand over a volcano vent (🌋 on the compass, orange dots on the map) → <strong>E</strong>. The branch burns 30 min (15 in rain), lights your way at night and lights a cold fire place: <strong>E</strong> on it with 1× Dry Wood in the Backpack<br>
+              <strong>Walking:</strong> normal pace 1.4 m/s, Space runs; heavy load, poor condition and uphill slopes slow you, very steep slopes cannot be climbed straight up<br>
+              <strong>T:</strong> Break dead branches (fruit trees) or dry twigs (cassava, calamansi, sea hibiscus) → Dry Wood; cut leaves from coconut palms &amp; bananas → Palm &amp; Banana Leaves. Knife 2×, Machete 3×; each plant gives again after 3 days. Fruit stays for E<br>
+              <strong>R:</strong> Rest: lie down and sleep right where you stand, at night until dawn, by day a 2-hour nap (other lengths: 😴 Rest). A lit fire beside you warms you; under the fire's rain cover you also stay dry. Eat and drink from the Backpack (B)<br>
+              <strong>B / C / H / G / M:</strong> Pack/Storage, Craft, Homestead, Guide, Minimap
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">🌿 2-Stage Botany &amp; Perennials</div>
+            <div class="card-desc">
+              Press <strong>I</strong> once to observe morphological clues (sap, crystals, scent) and spot raw toxicity risks like <strong>Taro</strong> and <strong>Cassava</strong>. Complete a second study or safe culinary trial to master the species. Trees like Mango, Coconut &amp; Papaya regrow recurring harvests!
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">⬇️ Drop &amp; Ground Piles</div>
+            <div class="card-desc">
+              Press <strong>⬇ Drop</strong> on any Backpack item (B) to heap it on the ground in front of you — no storage needed. Drops close together form one pile. Left-Click a pile to take items back. Piles weigh nothing on you but are <strong>unprotected</strong>: normal spoilage and overnight crab/rodent raids on food.
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">⚖️ Weight, Storage &amp; Ecology</div>
+            <div class="card-desc">
+              Carrying more than your limit (<strong>Easy 50 kg, Hard 40 kg, Extremely Hard 30 kg</strong>) slows movement and increases stamina burn. Transfer surplus rations into an <strong>Elevated Storage Rack</strong> to stay agile, cut spoilage by 45%, and stop crab/rodent raids. Never harm Tortoises or Camp Geckos!
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="importJsonInput" accept=".json,application/json,text/plain" style="display:none" onchange="PS.state.importSaveFile(event)">
+</div>
+
+<!-- MODULAR GAME SCRIPTS (file:// OFFLINE-SAFE LOAD ORDER) -->
+<!-- Biome pack: the living world (plants, animals, key, close-ups). Swap these for another region's pack. -->
+<script src="js/biomes/indian-ocean/species.js"></script>
+<script src="js/guidekit.js"></script>
+<script src="js/biomes/indian-ocean/guide.js"></script>
+<script src="js/biomes/select.js"></script>
+<!-- Engine: rules, simulation, 3D and UI -->
+<script src="js/data.js"></script>
+<script src="js/fieldguide.js"></script>
+<script src="js/photos.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/state.js"></script>
+<script src="js/simulation.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/models.js"></script>
+<script src="js/structures3d.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/water.js"></script>
+<script src="js/world3d.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/notebook.js"></script>
+<script src="js/story.js"></script>
+<script src="js/ship.js"></script>
+<script src="js/ui-inventory.js"></script>
+<script src="js/ui-homestead.js"></script>
+<script src="js/ui-panels.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+
+<!-- OFFLINE-FIRST THREE.JS LOADER: ./lib/three.min.js -> ./three.min.js -> CDN -->
+<script>
+(function loadThreeOfflineFirst() {
+  const sources = [
+    './lib/three.min.js',
+    './three.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
+  ];
+  function bootWhenReady() {
+    if (!window.THREE) return;
+    const run = () => {
+      if (window.PS && window.PS.main && typeof window.PS.main.boot === 'function') {
+        window.PS.main.boot();
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
+  }
+  function tryNext(idx) {
+    if (idx >= sources.length) {
+      document.getElementById('offlineBanner').classList.add('open');
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = sources[idx];
+    s.onload = bootWhenReady;
+    s.onerror = () => tryNext(idx + 1);
+    document.head.appendChild(s);
+  }
+  tryNext(0);
+})();
+</script>
+</body>
+</html>

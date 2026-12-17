@@ -1,0 +1,113 @@
+/* ============================================================================
+   js/main.js — Boot Sequence, Offline Sprite Restore & 60 FPS Simulation Loop
+   ============================================================================ */
+window.PS = window.PS || {};
+
+PS.main = (function () {
+  let animTime = 0, lastFrameMs = 0, walkBob = 0, lastStepPhase = 0, hudTickAcc = 0, saveTickAcc = 0, booted = false;
+
+  async function boot() {
+    if (booted) return;
+    booted = true;
+    // Autosave whenever the tab is hidden, closed or reloaded (the regular autosave runs every 12 s).
+    const saveNow = () => { if (PS.state.get()) PS.state.saveGame(); };
+    window.addEventListener('pagehide', saveNow);
+    window.addEventListener('beforeunload', saveNow);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+
+    const loaded = PS.state.loadGame();
+    let awaySummary = null;
+    if (!loaded) {
+      PS.state.set(PS.state.createInitial('hard'));
+    } else {
+      const s = PS.state.get();
+      if (s.offlineAdvance && s.lastSavedEpoch) {
+        const mins = Math.min(1440 * 3, (Date.now() - s.lastSavedEpoch) / 60000);
+        if (mins > 10) {
+          const beforeDay = s.day, beforeWater = Math.round(s.vitals.water), beforeKcal = Math.round(s.vitals.kcal);
+          const res = PS.sim.advanceMinutes(mins, { exertion: 0.05 });
+          awaySummary = { mins, beforeDay, beforeWater, beforeKcal, res };
+        }
+      }
+    }
+
+    PS.world.init();
+    PS.input.init();
+    PS.input.syncCameraTargets();
+    PS.ui.updateHUD();
+
+    try {
+      const entries = await PS.state.loadAllCustomSprites();
+      entries.forEach(([id, dataUrl]) => PS.tex.applyCustomDataUrl(id, dataUrl));
+    } catch (e) {}
+    PS.tex.probeLocalAssetsFolder();
+
+    // Every start opens with the intro page; the new-game choice or the 'while you were away' report follows it
+    const afterIntro = () => {
+    if (!loaded) {
+      PS.ui.openModal('newGameModal');
+    } else if (awaySummary) {
+      const s = PS.state.get();
+      document.getElementById('awayTitle').textContent = '⏱️ While You Were Away';
+      document.getElementById('awayBody').innerHTML = `
+        <p class="card-desc" style="color:var(--text);margin-bottom:10px;">
+          Real-time island progression ran while your tab was closed for <strong>${(awaySummary.mins / 60).toFixed(1)} hours</strong> (Day ${awaySummary.beforeDay} → Day ${s.day}).
+        </p>
+        <div class="card"><div class="card-desc">
+          Calories: ${awaySummary.beforeKcal} → <strong>${Math.round(s.vitals.kcal)} kcal</strong><br>
+          Hydration: ${awaySummary.beforeWater}% → <strong>${Math.round(s.vitals.water)}%</strong><br>
+          Rain collected: <strong>+${awaySummary.res.rainAdded.toFixed(1)} flasks</strong> • Spoiled: <strong>${awaySummary.res.spoiledPack + awaySummary.res.spoiledStorage}</strong> • Raids: <strong>${awaySummary.res.raids}</strong>
+        </div></div>`;
+      PS.ui.openModal('awayModal');
+    }
+    };
+    PS.ui.showIntro(afterIntro);
+
+    lastFrameMs = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function loop(nowMs) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.08, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
+    lastFrameMs = nowMs;
+    animTime += dt;
+
+    const s = PS.state.get(); if (!s) return;
+    const modalOpen = !!document.querySelector('.modal-backdrop.open');
+    const phys = PS.sim.getPhysiologyMods();
+    let moved = false, sprinting = false;
+
+    if (!modalOpen) {
+      PS.input.updateCamera(dt);
+      // Space = run: 1.7× speed while stamina lasts, costs much more exertion
+      sprinting = PS.input.isSprinting() && s.vitals.stamina > 8;
+      const movePhys = sprinting ? Object.assign({}, phys, { walkSpeedMult: phys.walkSpeedMult * 2.3 }) : phys;
+      moved = PS.world.movePlayer(dt, PS.input.getKeys(), movePhys);
+      if (moved) {
+        walkBob += dt * 6.2 * movePhys.walkSpeedMult * PS.world.getSlopeFactor();
+        const stepPhase = Math.floor(walkBob / Math.PI);
+        if (stepPhase !== lastStepPhase) { lastStepPhase = stepPhase; PS.audio.playStep(PS.world.getSurfaceAt(s.player.x, s.player.z), PS.world.waterDepthAt(s.player.x, s.player.z)); }
+      }
+    }
+
+    if (!modalOpen && s.speed > 0) {
+      const res = PS.sim.advanceMinutes((dt / 60) * s.speed, { exertion: moved ? (sprinting ? 0.45 : 0.16) + Math.max(0, Math.min(0.4, PS.world.getLastGrade() * 0.5)) : 0.05, allowAutoPause: s.speed >= 60 });
+      if (res.autoPausedReason) {
+        PS.audio.play('warn'); PS.ui.showAutoPauseNotice(res.autoPausedReason, res.minutesElapsed); PS.ui.updateHUD();
+      }
+    }
+
+    PS.world.update(dt, animTime, walkBob);
+    if (PS.ship) PS.ship.update(dt);
+    PS.audio.updateAmbient(animTime);
+    PS.ui.updateCompass();
+    PS.ui.updateTargetCard();
+    PS.ui.drawHandItem(animTime, walkBob);
+
+    hudTickAcc += dt; if (hudTickAcc >= 0.35) { hudTickAcc = 0; PS.ui.updateHUD(); }
+    saveTickAcc += dt; if (saveTickAcc >= 12) { saveTickAcc = 0; PS.state.saveGame(); }
+  }
+
+  return { boot };
+})();
