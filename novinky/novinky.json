@@ -1,6 +1,63 @@
 {
- "updated": "2026-12-16",
+ "updated": "2026-12-17",
  "items": [
+  {
+   "date": "2026-12-17",
+   "section": "Pro tvoji práci",
+   "title": "12,000 Chalmers students to get AI tools for their studies",
+   "url": "https://www.chalmers.se/en/current/news/12-000-chalmers-students-to-get-ai-tools-for-their-studies/",
+   "source": "",
+   "description": "Chalmers University of Technology (zveřejněno 15. 12. odpoledne, aktualizováno 16. 12.) zpřístupní asi 12 000 studentům studijních programů sdílené AI nástroje, a to se školením a podporou. Jako zásadu univerzita uvádí, že možnosti studentů používat AI ve studiu nemají záviset na jejich finanční situaci. Pro studenty zvolila Microsoft 365 Copilot Premium a GitHub Copilot. Pravidla pro používání AI ve výuce a u zkoušek zůstávají stejná, jak je určuje každý předmět.",
+   "why": "Proč tě to zajímá: je to konkrétní evropský příklad, kdy univerzita zpřístupňuje AI všem studentům kvůli rovnému přístupu a pravidla pro zkoušky přitom ponechává na jednotlivých předmětech, což je srovnatelné s debatou o schválených nástrojích na UJEP."
+  },
+  {
+   "date": "2026-12-17",
+   "section": "Z oboru krátce",
+   "title": "Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1",
+   "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-live-duplex-1/",
+   "source": "Google DeepMind, 16. 12.",
+   "description": "Gemini Live Duplex 1 je model, který podle Googlu zároveň vidí, poslouchá a mluví; Gemini Live 1 je vylepšený hlasový model pro víc než 70 jazyků, dostupný v Google AI Studiu a Gemini API a postupně v Gemini Live v mobilní aplikaci."
+  },
+  {
+   "date": "2026-12-17",
+   "section": "Z oboru krátce",
+   "title": "Advancing frontier cyber defense with Gemini Titanium",
+   "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/",
+   "source": "Google, 16. 12.",
+   "description": "model pro kybernetickou obranu, dostupný jen prověřeným organizacím (provozovatelé kritické infrastruktury, spojenecké vlády, bezpečnostní výzkum); Google uvádí mimo jiné 140 dříve neznámých zranitelností nalezených v Chromu."
+  },
+  {
+   "date": "2026-12-17",
+   "section": "Z oboru krátce",
+   "title": "Advancing the Model Hardware Standard with Arm",
+   "url": "https://www.anthropic.com/news/model-hardware-standard-arm",
+   "source": "Anthropic, 16. 12.",
+   "description": "Anthropic s Arm a HHMI Janelia rozšiřuje specifikaci Model Hardware Standard, která má AI agentům umožnit bezpečně ovládat fyzická zařízení; standard je ve fázi research preview a partneři se chystají uvolnit ho jako open source."
+  },
+  {
+   "date": "2026-12-17",
+   "section": "Z oboru krátce",
+   "title": "AI flags university students at risk of dropping out by week eight",
+   "url": "https://phys.org/news/2026-12-ai-flags-university-students-week.html",
+   "source": "Phys.org, 15. 12.",
+   "description": "rámec EduPath-Stack z výsledků hodnocení, zápisů a práce s e-learningem odhaduje riziko neúspěchu či odchodu studenta; na datové sadě Open University dosáhl podle článku téměř 90% přesnosti v 8. týdnu a nejisté případy může předat k posouzení vyučujícím (studie v International Journal of Reasoning-based Intelligent Systems)."
+  },
+  {
+   "date": "2026-12-17",
+   "section": "Z oboru krátce",
+   "title": "Where Is AI Already Changing Everyday Practice? The First NCUI AI Forum Presented Specific Solutions",
+   "url": "https://www.ciirc.cvut.cz/en/kde-uz-ai-meni-kazdodenni-praxi-prvni-ai-forum-ncui-predstavilo-konkretni-reseni/",
+   "source": "CIIRC ČVUT, 16. 12.",
+   "description": "zpráva z prvního AI Fóra Národního centra umělé inteligence (3. 12., Praha): 12 prezentací o AI v robotice, výrobě, zdravotnictví, energetice a stavebnictví, vzdělávání mezi tématy nebylo."
+  },
+  {
+   "date": "2026-12-17",
+   "section": "Stojí za pořádné přečtení",
+   "title": "AI & the Demand for College Professors",
+   "url": "https://dailynous.com/2026/12/15/ai-the-demand-for-college-professors/",
+   "source": "Daily Nous, Justin Weinberg, 15. 12.",
+   "description": "úvaha, proč růst počtu vysokoškolských učitelů v USA podle autora pravděpodobně nebude pokračovat (klesající počty studentů, možné nahrazování AI, oslabení signální hodnoty diplomu), s příkladem Rutgers, která odmítla odborový požadavek, aby všechny kurzy učili lidé."
+  },
   {
    "date": "2026-12-16",
    "section": "Pro tvoji práci",
