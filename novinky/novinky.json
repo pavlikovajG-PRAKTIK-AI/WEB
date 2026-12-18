@@ -1,6 +1,47 @@
 {
- "updated": "2026-12-17",
+ "updated": "2026-12-18",
  "items": [
+  {
+   "date": "2026-12-18",
+   "section": "Pro tvoji práci",
+   "title": "Google will let schools switch off AI in Search after $1B FTC settlement",
+   "url": "https://techcrunch.com/2026/12/16/google-will-let-schools-switch-off-ai-in-search-after-1b-ftc-settlement/",
+   "source": "",
+   "description": "Google podle TechCrunch (16. 12.) zaplatí 1 miliardu dolarů na urovnání obvinění americké FTC, že zpřístupnil Gemini dětem mladším 13 let bez souhlasu rodičů a porušil zákon COPPA. Správci škol K-12 si budou moci zvolit verzi Google Search bez AI funkcí (AI Overviews, AI Mode, Google Lens) a podobnou kontrolu dostanou i rodiče. Změny se mají zavádět v příštích měsících. V listopadu přitom Google tvrdil, že vyhledávání a AI jsou „deeply integrated“ a bez AI je školám nabídnout nelze; článek neuvádí, zda změna platí i mimo USA.",
+   "why": "Proč tě to zajímá: budoucí učitelé angličtiny přijdou do škol, kde bude o dostupnosti AI ve vyhledávání rozhodovat správce, a to je konkrétní případ pro diskusi o tom, kdo a jak má mít ve škole AI pod kontrolou."
+  },
+  {
+   "date": "2026-12-18",
+   "section": "Z oboru krátce",
+   "title": "Mistral 5. Nano and Flash",
+   "url": "https://mistral.ai/news/mistral-5/",
+   "source": "Mistral AI, 17. 12.",
+   "description": "náhled dvou multimodálních modelů s otevřenými vahami vyvinutých s NVIDIA: Nano (95 mld. parametrů, 7 mld. aktivních, běží na jedné GPU) a Flash (422 mld., 24 mld. aktivních); dostupné přes API, OpenRouter a Hugging Face, licence je podle Mistralu upravená MIT."
+  },
+  {
+   "date": "2026-12-18",
+   "section": "Z oboru krátce",
+   "title": "Introducing Claude Conjectures",
+   "url": "https://www.anthropic.com/conjectures",
+   "source": "Anthropic, 17. 12.",
+   "description": "Claude prohledal veřejná vědecká data a navrhl desítky tisíc kandidátních objevů v biologii; Anthropic zveřejnil katalog několika set vybraných a grantový program až do 100 mil. dolarů (120 000 dolarů na projekt plus kredity)."
+  },
+  {
+   "date": "2026-12-18",
+   "section": "Z oboru krátce",
+   "title": "Government Approves Funding for AIRIS",
+   "url": "https://www.ciirc.cvut.cz/en/vlada-schvalila-financovani-nove-vyzkumne-infrastruktury-airis-pro-fyzickou-umelou-inteligenci-koordinovat-ji-bude-ciirc-cvut/",
+   "source": "CIIRC ČVUT, 17. 12.",
+   "description": "vláda 15. 12. zařadila AIRIS mezi nové velké výzkumné infrastruktury na roky 2027–2034; propojí pracoviště CIIRC ČVUT, FNUSA-ICRC a VŠB-TUO pro testování AI na robotech a výrobních linkách."
+  },
+  {
+   "date": "2026-12-18",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Global post-election report",
+   "url": "https://openai.com/index/global-post-election-report",
+   "source": "OpenAI, 17. 12.",
+   "description": "vedle čísel o volebních dotazech v ChatGPT zmiňuje opatření k původu obsahu (SynthID, C2PA) a neviditelný vodoznak u textových výstupů v EU, což se týká debaty o rozpoznávání AI textu."
+  },
   {
    "date": "2026-12-17",
    "section": "Pro tvoji práci",
