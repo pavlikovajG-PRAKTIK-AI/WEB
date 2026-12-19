@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa Station: one Earth year alone on Mars</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="viewport"></div>
+<div id="crosshair"></div>
+<div id="visor" aria-hidden="true"><div id="visor-glass"></div><div id="visor-top"></div><div id="visor-left" class="vz-col"></div><div id="visor-right" class="vz-col"></div></div>
+<div id="hud-left" class="hud"></div>
+<div id="hud-right" class="hud"></div>
+<div id="hud-badges"></div>
+<div id="target"></div>
+<canvas id="hand" width="200" height="200"></canvas>
+<div id="toolbelt"></div>
+<div id="toasts"></div>
+<div id="taskbar"></div>
+<div id="keys">WASD move · cursor to the edge turns · E / click use · I study · B backpack · H base · M map · 1–5 tools · X rover · Y visor · F2 all keys</div>
+<div id="help-bar"><button data-act="advice" title="What could I do now? Options with pros, cons and consequences (F1)">🧭 Decisions (F1)</button><button data-act="help">❓ Controls (F2)</button><button data-act="sound" title="Sound on or off (volume in ⚙️ Settings)">🔊 Sound</button><button data-act="settings">⚙️ Mouse, touchpad &amp; sound</button></div>
+
+<div id="intro" class="modal">
+  <div class="panel narrow">
+    <h1>Mesa Station</h1>
+    <p class="sub">One Earth year alone on Mars</p>
+    <p>You are the engineer sent ahead of the Meridian-2 crew to the old Meridian-1 base in Deuteronilus Mensae, 42° north: a plain of rust-red regolith between flat-topped mesas, where glaciers lie hidden under rock and dust.</p>
+    <p>Your cargo lander, with your way home, broke up on landing. Meridian-2 will arrive in one Earth year, on <b>sol 355</b>. Until then you must stay alive and get the base ready:</p>
+    <ul>
+      <li>make <b>500 kg of liquid methane</b> and <b>1,800 kg of liquid oxygen</b> for their ascent stage,</li>
+      <li>clear the <b>landing pad</b> of rocks and set up the <b>landing beacon</b>.</li>
+    </ul>
+    <p>Everything runs on physics: sunlight and dust, heat and cold, gas pressure, water, electrolysis and the Sabatier reaction. Each new situation unlocks a page in your <b>physics notebook</b> (G).</p>
+    <p class="muted">Controls as in Pandanus Shore: W/S and A/D to move, Space to lope, move the cursor towards the edge of the view to turn (or drag, or swipe sideways with two fingers on a touchpad), E or a click to use, I to study a rock, B Backpack (drop things there), H base console, G physics notes, J messages, M map, R sleep, + / − time speed, F1 decisions with pros and cons, U this page, N new game. Mars only: X gets into and out of the rover. The game saves itself in this browser.</p>
+    <div id="intro-first"></div>
+    <button id="intro-start" class="primary">Start</button>
+  </div>
+</div>
+
+<div id="console" class="modal">
+  <div class="panel wide">
+    <div id="console-head"></div>
+    <div id="console-tabs"></div>
+    <div id="console-body"></div>
+  </div>
+</div>
+
+<div id="salvage" class="modal">
+  <div class="panel">
+    <div class="row"><h2>Cargo lander wreck</h2><span class="spacer"></span><button data-close="salvage">Close (Esc)</button></div>
+    <div id="salvage-body"></div>
+  </div>
+</div>
+
+<div id="mineral" class="modal">
+  <div class="panel narrow">
+    <div class="row"><b>Spectrometer</b><span class="spacer"></span><button data-close="mineral">Close (Esc)</button></div>
+    <div id="mineral-body"></div>
+  </div>
+</div>
+
+<div id="map" class="modal">
+  <div class="panel map-panel">
+    <div class="row"><button class="tab" data-mapview="base">Around the base (1.8 × 1.8 km)</button><button class="tab" data-mapview="region">The region from orbit</button><span class="spacer"></span><button data-close="map">Close (M)</button></div>
+    <canvas id="map-canvas" width="620" height="620"></canvas>
+    <div id="map-region" class="map-region"></div>
+  </div>
+</div>
+
+<div id="advice" class="modal">
+  <div class="panel">
+    <div class="row"><h2>🧭 Decisions (F1)</h2><span class="spacer"></span><button data-close="advice">Close (F1)</button></div>
+    <div id="advice-body"></div>
+  </div>
+</div>
+
+<div id="report" class="modal">
+  <div class="panel">
+    <div class="row"><h2>📡 Status report to Earth</h2><span class="spacer"></span><button data-close="report">Close</button></div>
+    <div id="report-body"></div>
+  </div>
+</div>
+<div id="study" class="modal">
+  <div class="panel">
+    <div class="row"><h2 id="study-title"></h2><span class="spacer"></span><button data-close="study">Close (Esc)</button></div>
+    <div id="study-body"></div>
+  </div>
+</div>
+
+<div id="pack" class="modal">
+  <div class="panel narrow">
+    <div class="row"><h2>Backpack (B)</h2><span class="spacer"></span><button data-close="pack">Close (B)</button></div>
+    <div id="pack-body"></div>
+  </div>
+</div>
+
+<div id="settings" class="modal">
+  <div class="panel narrow">
+    <div class="row"><h2>⚙️ Mouse, touchpad &amp; sound</h2><span class="spacer"></span><button data-close="settings">Close (Esc)</button></div>
+    <div id="settings-body"></div>
+  </div>
+</div>
+
+<div id="help" class="modal">
+  <div class="panel">
+    <div class="row"><h2>❓ Controls (F2)</h2><span class="spacer"></span><button data-close="help">Close (Esc)</button></div>
+    <p class="muted">The keys are the same as in Pandanus Shore. Keys for things Mars does not have (Tab, Q, C, L, T, K) do nothing here; the rover has its own key, X, which Pandanus Shore does not use.</p>
+    <p class="muted">Images: horizon NASA/JPL-Caltech/MSSS, Curiosity Mastcam 360° view of boxwork patterns PIA26559 (Mount Sharp, 2025); ground detail NASA/JPL-Caltech/MSSS, Curiosity Mastcam PIA20840 (Murray Buttes, 2016); rock surface NASA/JPL-Caltech/ASU/MSSS, Perseverance Mastcam-Z PIA26481 (“Observation Rock”, Jezero Crater, 2024). Map, region from orbit: CTX mosaic NASA/JPL/MSSS/The Murray Lab (via Wikimedia Commons); HiRISE ESP_016959_2240 NASA/JPL-Caltech/University of Arizona; HiRISE ESP_058180_2245 NASA/JPL-Caltech/UArizona.</p>
+    <div class="card"><b>Moving and looking</b><br>
+      <b>W / ↑</b> forward · <b>S / Z / ↓</b> back · <b>A / D</b> sideways · <b>← / →</b> turn · <b>Space</b> lope (hold; tires you faster)<br>
+      <b>Free mouse</b> (default, good for a touchpad): move the cursor towards the edge of the view to turn, the further out the faster; the middle is a calm zone<br>
+      <b>Drag</b> with the button held, a <b>two-finger sideways swipe</b> on a touchpad, or a finger on a touchscreen also turns the view<br>
+      <b>Double-click / P</b> locks the pointer for classic mouse look (Esc releases it) · <b>⚙️ Mouse &amp; touchpad</b> sets sensitivity and the calm zone</div>
+    <div class="card"><b>Doing things</b><br>
+      <b>E</b> or <b>Left-Click</b>: use what is in sight (its name shows in the middle of the screen) · <b>I</b> study: how something works (panels, habitat, ice, rocks, shield wall, plant) with questions to answer, or a rock's spectrum<br>
+      <b>B</b> Backpack: what you carry; <b>⬇ Drop</b> puts a thing on the ground in front of you, <b>E</b> picks it up again<br>
+      <b>Inside HAB-01</b> you walk round the room: E at the console desk opens the base console, at the galley you eat and drink, at the bunk you sleep (R too), at the suit rack you put the suit on or take it off (the visor view comes on with the helmet) · <b>Going out:</b> suit on → into the airlock → E on its panel pumps it down to Mars pressure → walk out through the outer door. <b>Coming in:</b> E on the airlock outside → E on the panel pressurises it → inner door opens → take off the suit at the rack<br>
+      <b>1–5</b> or the <b>mouse wheel</b>: tool in hand (hands, dust brush, shovel, rock hammer, wrench), as in Pandanus Shore; work outside needs the right one · <b>Dust shields:</b> four kits in the cargo lander; carry one to a solar row, take the wrench (5) and press E; the console (H, Power) pulses them once a sol or with ⚡ Pulse now · Work longer than a few minutes runs as a task: the clock runs fast, you wait, and a line says what it cost · <b>R</b> rest: sleep (only inside the habitat, suit off) · <b>+ / −</b> time speed (outside 0.5, 1, 2 min per second; inside 1, 10, 60)<br>
+      <b>X</b> (Mars only) get into the rover when it is beside you, get out while driving (E on the rover also gets you in) · <b>In the rover:</b> W throttle, S brake and reverse, A / D steer, Space faster; the mouse only turns your head. Hitting something faster than about 7 km/h damages the rover, above 11 km/h also what you hit: aim at it and press E to repair · <b>B</b> next to the parked rover moves things between your back and its bed · <b>Eat and drink</b> inside the habitat (console buttons 🍽 and 💧); outside you sip from the suit drink bag</div>
+    <div class="card"><b>Panels</b><br>
+      <b>F1</b> decisions: the most urgent options now, then step by step for each activity (going out, propellant, water, power, food, radiation, rover, reactor, dust storm, landing): the game checks the conditions in order and shows the first thing to do, how and why · <b>F2</b> this list of keys · <b>H</b> base console · <b>G</b> guide: physics notes · <b>J</b> journal: messages from Earth and, once a sol, your status report to Mission Control in technical English · <b>Glossary</b> tab in the console: the terms of the physics notes you have found · <b>M</b> map: around the base, or the region seen from orbit · <b>O</b> where am I<br>
+      <b>🔊 Sound</b> on or off; volume under ⚙️ · <b>U</b> about the game · <b>N</b> new game · <b>F</b> fullscreen · <b>Y</b> suit visor view with indicator lights, on by itself when you put on the suit (Mars only) · <b>V</b> clear view (hide the panels) · <b>Esc</b> closes a window</div>
+  </div>
+</div>
+
+<div id="end" class="modal">
+  <div class="panel narrow">
+    <div id="end-body"></div>
+    <button data-act="restart" class="primary">New game</button>
+  </div>
+</div>
+
+<script src="../lib/three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/imgdata.js"></script>
+<script src="js/mapimg.js"></script>
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/faults.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/world.js"></script>
+<script src="js/interior.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/study.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/report.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
