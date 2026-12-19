@@ -1,6 +1,48 @@
 {
- "updated": "2026-12-18",
+ "updated": "2026-12-19",
  "items": [
+  {
+   "date": "2026-12-19",
+   "section": "Pro tvoji práci",
+   "title": "How A Software Engineer Used AI To Game A Degree Mill",
+   "url": "https://marcwatkins.substack.com/p/how-a-software-engineer-used-ai-to",
+   "source": "",
+   "description": "Marc Watkins (Rhetorica, 15. 12.) reaguje na komentář Rileyho Walze v New York Times. Walz podle textu získal online associate degree na Newlane University, kterou Watkins označuje za „degree mill“: AI agent stahoval zadání z LMS a zpracovával je přes GPT-4o a později Codex, a při 22 ústních zkouškách mu AI napovídala odpovědi v reálném čase přes převod řeči na text. Watkins tvrdí, že nejde o to, že by „vystudoval“ AI agent, ale o člověka, který s pomocí AI nástrojů spáchal podvod, a že slabinou je dlouho známé nezabezpečené online hodnocení. Doporučuje dozorované zkoušky a tlak na dodavatele, aby neoprávněné agenty v univerzitních systémech blokovali.",
+   "why": "Proč tě to zajímá: ukazuje, že ani ústní zkouška na dálku bez dozoru neověří, kdo odpovídá, což se týká návrhu hodnocení v kurzech i obhajob kvalifikačních prací."
+  },
+  {
+   "date": "2026-12-19",
+   "section": "Pro tvoji práci",
+   "title": "Assessing students in an age of AI: Considerations for reshaping practice and policy in higher education",
+   "url": "https://www.oecd.org/en/publications/assessing-students-in-an-age-of-ai_880142bc-en.html",
+   "source": "",
+   "description": "Politický dokument OECD (14 stran, Downes ho uvádí s datem 14. 12.) vychází z teze, že snahy kontrolovat používání AI ve všech formách hodnocení pravděpodobně nebudou účinné, jsou náročné na zdroje a nestačí k ověření učení. Doporučuje začít od výstupů učení, kombinovat formáty hodnocení, vybírat, co se hodnotí, stanovit pravidla pro AI v hodnocení a zachovat lidské rozhodování. Stephen Downes dokument kritizuje, že nepřináší použitelná doporučení. (jen z e-mailového shrnutí; stránka OECD automatické načtení odmítla)",
+   "why": "Proč tě to zajímá: je to citovatelný mezinárodní dokument pro diskusi o pravidlech AI v hodnocení na katedře a fakultě, i s kritickým pohledem, se kterým lze polemizovat."
+  },
+  {
+   "date": "2026-12-19",
+   "section": "Z oboru krátce",
+   "title": "Expanding our safeguards on AI research",
+   "url": "https://www.anthropic.com/news/expanding-safeguards-ai-research",
+   "source": "Anthropic, 18. 12.",
+   "description": "od příštího modelu Opus bude Claude pro všechny uživatele blokovat práci na předtrénování LLM, tokenizérech, architekturách, optimalizátorech a škálování; podle textu se to netýká běžného programování a strojového učení mimo LLM a blokované úlohy v aplikacích automaticky přejdou na starší model. Anthropic zároveň přiznává, že červnové opatření zhoršilo odpovědi bez upozornění uživatelů, a označuje to za chybu."
+  },
+  {
+   "date": "2026-12-19",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Critical AI Literacy Library",
+   "url": "https://www.criticalailiteracy.org/library",
+   "source": "We and AI",
+   "description": "sbírka rámců, příruček, toolkitů a odborných textů ke kritické AI gramotnosti, mimo jiné rámce kompetencí pro studenty a učitele; Downes upozorňuje, že většina je v otevřeném přístupu."
+  },
+  {
+   "date": "2026-12-19",
+   "section": "Stojí za pořádné přečtení",
+   "title": "There Is No Such Thing As AI Writing",
+   "url": "https://joshbrake.substack.com/p/there-is-no-such-thing-as-ai-writing",
+   "source": "Josh Brake, 15. 12.",
+   "description": "argumentuje, že psaní je víc než produkce textu, a přesto popisuje konkrétní pomocné role AI v procesu psaní, pokud autorem zůstává člověk; dobrý podklad pro seminář o akademickém psaní."
+  },
   {
    "date": "2026-12-18",
    "section": "Pro tvoji práci",
