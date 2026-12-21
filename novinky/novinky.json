@@ -1,6 +1,38 @@
 {
- "updated": "2026-12-19",
+ "updated": "2026-12-21",
  "items": [
+  {
+   "date": "2026-12-21",
+   "section": "Z oboru krátce",
+   "title": "Introducing GPT-Live-1.2 with full-duplex video",
+   "url": "https://openai.com/index/introducing-gpt-live-1-2",
+   "source": "OpenAI, 18. 12.",
+   "description": "nový hlasový model, který současně poslouchá, mluví a vidí obraz z kamery nebo sdílenou obrazovku telefonu; umí mimo jiné vést krok za krokem a překládat psaný text. Je výchozím hlasovým modelem pro ChatGPT Plus, Pro, Business a Enterprise, uživatelé Free a Go dostávají variantu GPT-Live-1.2 Quip; živé video a sdílení obrazovky jsou v aplikacích pro iOS a Android pro placené tarify, vývojáři ho mají v API."
+  },
+  {
+   "date": "2026-12-21",
+   "section": "Z oboru krátce",
+   "title": "Staying in the loop: Measuring human oversight of agent-mediated AI research",
+   "url": "https://openai.com/index/human-oversight-of-ai-research",
+   "source": "OpenAI, 18. 12.",
+   "description": "OpenAI měřil, jak agenti (hlavně Codex) rozhodují o návrhu výzkumu v jeho vlastních projektech a nakolik tomu výzkumníci rozumějí. Počet rozhodnutí Codexu vzrostl od dubna do listopadu šestnáctkrát a výzkumníci správně odpověděli na 45 % kontrolních otázek, na které se pokusili odpovědět."
+  },
+  {
+   "date": "2026-12-21",
+   "section": "Z oboru krátce",
+   "title": "Doložky zakazující benchmarky (zpráva The Register)",
+   "url": "https://www.theregister.com/a/5315175",
+   "source": "The Register o studii The Rise of Benchmark Gag Clauses; článek Stanford HAI z 8. 12. připomněl víkendový newsletter HAI",
+   "description": "autoři ze Stanfordu, American Bar Foundation, Drexel University a University of Chicago prošli téměř 100 000 obchodních podmínek a ve více než 1 500 našli doložky, které zakazují nebo omezují testování výkonu (benchmarking); podle souhrnu jejich podíl v letech 2019–2026 vzrostl o 70 %. Navrhují rozšířit ochranu spotřebitele tak, aby se nezávislé testování týkalo i výzkumníků. (jen ze shrnutí ve vyhledávání)"
+  },
+  {
+   "date": "2026-12-21",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Staying in the loop",
+   "url": "https://openai.com/index/human-oversight-of-ai-research",
+   "source": "OpenAI",
+   "description": "konkrétní čísla o tom, jak rychle ubývá lidského porozumění práci, kterou dělá agent; užitečné pro diskusi o autorství a odpovědnosti, když studenti nebo výzkumníci delegují části práce na AI."
+  },
   {
    "date": "2026-12-19",
    "section": "Pro tvoji práci",
