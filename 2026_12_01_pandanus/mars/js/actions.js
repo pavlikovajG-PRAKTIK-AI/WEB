@@ -13,6 +13,11 @@ MS.items = {
     return it.type;
   },
   mass(list) { return list.reduce((a, it) => a + it.kg, 0); },
+  // where a part is after it has left the wreck, or '' when nobody has it
+  where(s, p) {
+    const is = it => it && it.type === 'part' && it.part === p;
+    return s.carry.some(is) ? 'you are carrying it' : s.rover.cargo.some(is) ? 'it is on the rover bed' : s.ground.some(is) ? 'it lies outside where you put it down' : '';
+  },
 };
 
 MS.act = (function () {

@@ -15,6 +15,7 @@ MS.guide = (function () {
   const reactorOn = s => s.sw.reactor && MS.sim.reactorReady(s);
   const sunDeg = e => U.deg(Math.asin(U.clamp(e.sinEl, -1, 1)));
   const keepOf = s => s.base.keep ?? 0.3, keepPc = s => `${f(keepOf(s) * 100)} %`;
+  const prodOff = s => !s.sw.elec && !s.sw.ext;           // what “save electricity” asks for: once done, the check is met
   const spare = (s, e) => reactorOn(s) || (e.sinEl > 0.1 && s.base.battery > s.base.batCap * keepOf(s));
   const carrying = (s, types) => s.carry.some(it => types.includes(it.type));
   const hasPart = (s, p) => s.carry.some(it => it.type === 'part' && it.part === p);
@@ -22,6 +23,7 @@ MS.guide = (function () {
   // how to fetch a part from the wreck and fit it
   const fetchPart = (s, p, where) => hasPart(s, p)
     ? `You are carrying it. ${where}: take the wrench (${TOOL.wrench}) and press E.`
+    : !s.lander[p] && MS.items.where(s, p) ? `You have already taken it from the wreck (${MS.items.where(s, p)}). Carry it over. ${where}: wrench (${TOOL.wrench}), E.`
     : `Walk or drive to the wreck (${far(s, 'lander')}), E → take the ${D.parts[p].name} (${D.parts[p].kg} kg). ${where}: wrench (${TOOL.wrench}), E.`;
 
   const activities = [
@@ -91,11 +93,11 @@ MS.guide = (function () {
       steps: [
         { q: 'Are the panels clean?', ok: s => dirt(s) <= 0.12, yes: s => `Dust dims them by about ${f(dirt(s) * 100)} %.`,
           act: 'Brush the panels', how: `Outside, dust brush (${TOOL.brush}): E on each row west of the habitat.`, why: s => `Dust dims the array by about ${f(dirt(s) * 100)} %; each clean row gives more power at once.` },
-        { q: s => `Is the battery above the night reserve (${keepPc(s)})?`, ok: s => s.base.battery >= s.base.batCap * keepOf(s), yes: s => `${f(s.base.battery / s.base.batCap * 100)} %.`,
+        { q: s => `Is the battery above the night reserve (${keepPc(s)})?`, ok: s => s.base.battery >= s.base.batCap * keepOf(s) || prodOff(s), yes: s => s.base.battery >= s.base.batCap * keepOf(s) ? `${f(s.base.battery / s.base.batCap * 100)} %.` : `Not yet (${f(s.base.battery / s.base.batCap * 100)} %), but the electrolyser and the extractor are off: you have done what you can, and the panels will recharge it. Switch them on again once it is well above the reserve.`,
           act: 'Save electricity', how: 'Base console (H) → Power: switch off the electrolyser and the extractor for now (keep the liquefier on).', why: 'Below the reserve production stops anyway; the rest is for the night.' },
-        { q: 'Do dust shields keep rows clean?', tip: true, ok: s => (s.base.eds || []).filter(Boolean).length >= Math.min(4, s.base.rows) || (!s.lander.eds && !hasPart(s, 'eds')), yes: s => `${(s.base.eds || []).filter(Boolean).length} row(s) shielded.`,
+        { q: 'Do dust shields keep rows clean?', tip: true, ok: s => (s.base.eds || []).filter(Boolean).length >= Math.min(4, s.base.rows) || (!s.lander.eds && !MS.items.where(s, 'eds')), yes: s => `${(s.base.eds || []).filter(Boolean).length} row(s) shielded.`,
           act: 'Fit dust shields', how: s => fetchPart(s, 'eds', 'At a panel row'), why: 'Once a sol an automatic pulse lifts most of the dust off.' },
-        { q: 'Are all 10 rows installed?', tip: true, ok: s => s.base.rows >= 10 || (!s.lander.panel && !hasPart(s, 'panel')), yes: s => `${s.base.rows} rows.`,
+        { q: 'Are all 10 rows installed?', tip: true, ok: s => s.base.rows >= 10 || (!s.lander.panel && !MS.items.where(s, 'panel')), yes: s => `${s.base.rows} rows.`,
           act: 'Install spare panels', how: s => fetchPart(s, 'panel', `The next empty frame (row ${s.base.rows + 1})`), why: 'More power on every sunny day.' },
         { q: 'Does the reactor run?', tip: true, ok: reactorOn, yes: 'Yes: 10 kW day and night.', act: 'Repair the reactor (see “Repair the reactor”)' },
       ],
@@ -160,7 +162,7 @@ MS.guide = (function () {
       goal: (s, e) => MS.sim.inStorm(s) ? `Storm now: optical depth τ ${f(e.tau, 1)}` : s.weather.storm ? `A dust front is on its way: it arrives at about ${MS.sim.hhmm(s.weather.storm.at)}.` : `No storm now (τ ${f(e.tau, 2)}). Prepare before the season.`,
       steps: [
         { q: 'Does the reactor run?', tip: true, ok: reactorOn, yes: 'Yes: the storm hardly matters.', act: 'Repair the reactor before the season', why: 'It is the only power source a storm does not touch.' },
-        { q: 'Is the battery above half?', when: s => s.weather.storm, ok: s => s.base.battery >= s.base.batCap * 0.5, yes: 'Yes.', act: 'Cut the loads', how: 'Base console (H) → Power: electrolyser and extractor off; keep the liquefier and life support on.', why: 'The battery alone must last through the night.' },
+        { q: 'Is the battery above half?', when: s => s.weather.storm, ok: s => s.base.battery >= s.base.batCap * 0.5 || prodOff(s), yes: s => s.base.battery >= s.base.batCap * 0.5 ? 'Yes.' : 'No, but production is off: the rest goes to life support and heating.', act: 'Cut the loads', how: 'Base console (H) → Power: electrolyser and extractor off; keep the liquefier and life support on.', why: 'The battery alone must last through the night.' },
         { q: 'Is production off?', when: s => s.weather.storm && !reactorOn(s), ok: s => !s.sw.elec && !s.sw.ext, yes: 'Yes.', act: 'Switch off production', how: 'Base console (H) → Power: Electrolyser OFF, Water extractor OFF.' },
         { q: 'Are you inside?', when: s => s.weather.storm, ok: s => !out(s), yes: 'Yes.', act: 'Go inside', how: 'Airlock, E.', why: 'Going outside gains you nothing while so little light reaches the panels.' },
         { q: 'Are the panels clean after the storm?', tip: true, ok: s => MS.sim.inStorm(s) || dirt(s) <= 0.12, yes: 'Nothing to do now.', act: 'Brush the panels', how: `Dust brush (${TOOL.brush}), E on each row; the dust shields pulse once a sol.` },

@@ -149,24 +149,30 @@ MS.handbook = (function () {
   let card = null;
   function closeCard() { if (card) { card.remove(); card = null; return true; } return false; }
   function openCard(id, x, y) {
-    closeCard(); const q = byId[id], s = S(); if (!q || !s) return;
-    card = document.createElement('div'); card.id = 'term-card';
-    card.innerHTML = `<div class="row"><b>${q.sym}</b> <span>${q.name}</span><span class="spacer"></span>${cz(q.cz)}</div><p>${q.mean}</p><p><b>Unit:</b> ${q.unit}</p>${q.now ? `<p><b>Now:</b> ${q.now(s, MS.sim.env(s))}</p>` : ''}<div class="row"><button data-hbopen="${id}">Open in the handbook (K)</button><span class="spacer"></span><button data-termclose="1">Close</button></div>`;
+    const q = byId[id], s = S(); if (!q || !s) return closeCard();
+    popCard(`<div class="row"><b>${q.sym}</b> <span>${q.name}</span><span class="spacer"></span>${cz(q.cz)}</div><p>${q.mean}</p><p><b>Unit:</b> ${q.unit}</p>${q.now ? `<p><b>Now:</b> ${q.now(s, MS.sim.env(s))}</p>` : ''}<div class="row"><button data-hbopen="${id}">Open in the handbook (K)</button><span class="spacer"></span><button data-termclose="1">Close</button></div>`, x, y);
+  }
+  function popCard(content, x, y, kind) {
+    closeCard(); if (!content) return;
+    card = document.createElement('div'); card.id = 'term-card'; card.className = kind || ''; card.innerHTML = content;
     document.body.appendChild(card);
     const w = card.offsetWidth, h = card.offsetHeight;
-    card.style.left = Math.max(8, Math.min(x + 12, innerWidth - w - 8)) + 'px'; card.style.top = Math.max(8, Math.min(y + 12, innerHeight - h - 8)) + 'px';
+    const left = kind === 'device' && x - w - 10 >= 8 ? x - w - 10 : x + 130;      // the help of a device stands to the left of the list, so that the other names stay in reach
+    card.style.left = Math.max(8, Math.min(left, innerWidth - w - 8)) + 'px'; card.style.top = Math.max(8, Math.min(y + 12, innerHeight - h - 8)) + 'px';
   }
   // pointerdown, not click: the panels are redrawn twice a second and a click could fall between two drawings
   document.addEventListener('pointerdown', ev => {
     const t = ev.target.closest && ev.target.closest('[data-term]');
     if (t) { ev.preventDefault(); openCard(t.dataset.term, ev.clientX, ev.clientY); return; }
+    const d = ev.target.closest && ev.target.closest('[data-device]');
+    if (d) { ev.preventDefault(); popCard(MS.devices.cardHTML(d.dataset.device), d.getBoundingClientRect().left, ev.clientY, 'device'); return; }
     if (card && !card.contains(ev.target)) closeCard();
   }, true);
   document.addEventListener('click', ev => {
     const c = ev.target.closest && ev.target.closest('[data-cz]');
     if (c) { const on = c.classList.toggle('open'); c.textContent = on ? c.dataset.cz : 'Czech?'; c.lang = on ? 'cs' : 'en'; return; }
     const o = ev.target.closest && ev.target.closest('[data-hbopen]'); if (o) { show(o.dataset.hbopen); closeCard(); MS.ui.openConsole('handbook'); return; }
-    if (ev.target.closest && ev.target.closest('[data-termclose]')) closeCard();
+    if (ev.target.closest && ev.target.closest('[data-termclose], #term-card [data-read]')) closeCard();
   });
   const term = (id, t) => `<span class="term" data-term="${id}" title="What is this?">${t}</span>`;
   return { GROUPS, ABBR, CZ, byId, html, show, term, cz, openCard, closeCard };

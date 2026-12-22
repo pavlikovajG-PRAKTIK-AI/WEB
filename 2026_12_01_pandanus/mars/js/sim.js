@@ -201,7 +201,7 @@ MS.sim = (function () {
     // Greenhouse heat: insulating curtains close at night
     let ghNeed = 0;
     const sunUp = e.sinEl > 0;
-    if (b.gh.active && s.sw.gh) {
+    if (b.gh.active) {                                            // the culture needs the heat whether or not the heating is on
       const gain = e.horiz * P.GH_AREA * P.GH_GLAZE * 0.8;
       ghNeed = U.clamp(((sunUp ? P.GH_UA_DAY : P.GH_UA_NIGHT) * (20 - e.tOut) - gain) / 1000, 0, P.GH_MAX);
     }
@@ -219,7 +219,7 @@ MS.sim = (function () {
       ['heat', heatNeed],
       ['suit', suitCharge ? 0.4 : 0],
       ['hold', s.sw.liq && liquids ? P.HOLD_KW : 0],
-      ['gh', ghNeed],
+      ['gh', s.sw.gh ? ghNeed : 0],
       ['ext', s.sw.ext && hasMat ? P.EXT_KW : 0],
       ['elec', s.sw.elec && canElec ? P.ELEC_KW : 0],
       ['sab', s.sw.sab && canSab ? P.SAB_KW : 0],

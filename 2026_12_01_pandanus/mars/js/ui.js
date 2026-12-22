@@ -149,12 +149,13 @@ MS.ui = (function () {
 
   function openConsole(t) { if (t) tab = t; renderConsole(); open('console'); }
 
-  function toggleRow(label, key, kw, extra) {
+  const dev = id => MS.devices.name(id);             // the name of a device: a click opens its help (devices.js)
+  function toggleRow(key, kw, extra) {
     const s = S(), L = MS.sim.last();
     const on = s.sw[key];
     const got = L.kw ? L.kw[{ elec: 'elec', sab: 'sab', liq: 'liq', ext: 'ext', gh: 'gh' }[key]] : 0;
     const cur = key === 'elec' && MS.mission.current(s), hl = cur && (cur.id === 'elec' || cur.id === 'reserve');
-    return `<tr class="${hl ? 'mc-hl' : ''}"><td>${label}</td><td class="num">${kw}</td><td class="num">${f(got || 0, 2)} kW</td>
+    return `<tr class="${hl ? 'mc-hl' : ''}"><td>${dev(key)}</td><td class="num">${kw}</td><td class="num">${f(got || 0, 2)} kW</td>
       <td><button class="sw ${on ? 'on' : ''}" data-sw="${key}">${on ? 'ON' : 'OFF'}</button></td><td class="muted">${extra || ''}</td></tr>`;
   }
 
@@ -185,28 +186,28 @@ MS.ui = (function () {
       const ready = MS.sim.reactorReady(s);
       h = `<div class="cols">
         <div class="card"><h3>Generation</h3>
-          <div>Solar array ${b.rows * 10} m²: <b>${f(L.solar || 0, 2)} kW</b></div>
+          <div>${dev('solar')} ${b.rows * 10} m²: <b>${f(L.solar || 0, 2)} kW</b></div>
           <div class="muted">Sunlight on the panels ${f(e.panelG)} W/m², average dust ${f(b.dust.slice(0, b.rows).reduce((a, c) => a + c, 0) / b.rows * 100)} %</div>
-          <div>Reactor KRP-1: <b>${f(L.reactor || 0, 1)} kW</b>
+          <div>${dev('reactor')}: <b>${f(L.reactor || 0, 1)} kW</b>
             ${ready ? `<button class="sw ${s.sw.reactor ? 'on' : ''}" data-sw="reactor">${s.sw.reactor ? 'ON' : 'OFF'}</button>` : '<span class="muted">not connected</span>'}</div>
-          <h3>Battery</h3>
+          <h3>${dev('battery')}</h3>
           <div>${bar(b.battery / b.batCap)} ${f(b.battery, 1)} / ${b.batCap} kWh · ${L.net >= 0 ? 'charging' : 'discharging'} ${f(Math.abs(L.net || 0), 2)} kW</div>
           <div class="muted">Production (extractor, electrolyser, Sabatier reactor, liquefier) and rover charging stop at the night reserve. The reserve is there to be used: at night life support, heating, the greenhouse and the cooling of the tanks draw on it, so in the morning the battery is <b>lower</b> than the reserve.</div>
           <div class="${(MS.mission.current(s) || {}).id === 'reserve' ? 'mc-hl' : ''}">Night reserve <button data-act="keepdown" aria-label="Lower the night reserve">−</button> <b>${f((b.keep ?? 0.3) * 100)} %</b> <button data-act="keepup" aria-label="Raise the night reserve">+</button> <span class="muted">= ${f((b.keep ?? 0.3) * b.batCap)} kWh; one night takes about ${f(MS.mission.night(s).kwh)} kWh${b.gh.active && s.sw.gh ? ' with the greenhouse heating' : ''}</span>${MS.mission.night(s).kwh > (b.keep ?? 0.3) * b.batCap ? '<div><b>The reserve is smaller than one night needs:</b> raise it, brush the panels or lower the thermostat.</div>' : ''}</div>
         </div>
-        <div class="card"><h3>Loads</h3><table>
+        <div class="card"><h3>Loads</h3><div class="muted">Click the name of a device to see what it does.</div><table>
           <tr><th>Load</th><th>Needs</th><th>Gets</th><th></th><th></th></tr>
-          <tr><td>Life support</td><td class="num">0.9 kW</td><td class="num">${f(kw.life || 0, 2)} kW</td><td></td><td></td></tr>
-          <tr><td>Habitat heater</td><td class="num">≤ 4 kW</td><td class="num">${f(kw.heat || 0, 2)} kW</td><td colspan="2">
+          <tr><td>${dev('life')}</td><td class="num">0.9 kW</td><td class="num">${f(kw.life || 0, 2)} kW</td><td></td><td></td></tr>
+          <tr><td>${dev('heat')}</td><td class="num">≤ 4 kW</td><td class="num">${f(kw.heat || 0, 2)} kW</td><td colspan="2">
             Thermostat <button data-act="tdown">−</button> <b>${b.setT} °C</b> <button data-act="tup">+</button></td></tr>
-          ${toggleRow('Greenhouse heating', 'gh', '≤ 3 kW', b.gh.active ? '' : 'culture not running')}
-          ${toggleRow('Water extractor', 'ext', '2 kW', `hopper ${f(b.hopper.ice + b.hopper.gyp)} kg`)}
-          ${toggleRow('Electrolyser', 'elec', '3 kW', `keeps ${b.reserve} kg water`)}
-          ${toggleRow('Sabatier reactor', 'sab', '0.6 kW', s.plant.catalyst ? '' : 'no catalyst')}
-          ${toggleRow('Liquefier and cryocooler', 'liq', '0.8 kW', 'off → boil-off')}
-          <tr><td>Dust shields (EDS)</td><td class="num">${f(MS.sim.P.EDS_KWH * 1000)} Wh per row per pulse</td><td class="num">${(b.eds || []).filter(Boolean).length} of ${b.rows} rows</td>
+          ${toggleRow('gh', '≤ 3 kW', b.gh.active ? '' : 'culture not running')}
+          ${toggleRow('ext', '2 kW', `hopper ${f(b.hopper.ice + b.hopper.gyp)} kg`)}
+          ${toggleRow('elec', '3 kW', `keeps ${b.reserve} kg water`)}
+          ${toggleRow('sab', '0.6 kW', s.plant.catalyst ? '' : 'no catalyst')}
+          ${toggleRow('liq', '0.8 kW', 'off → boil-off')}
+          <tr><td>${dev('eds')}</td><td class="num">${f(MS.sim.P.EDS_KWH * 1000)} Wh per row per pulse</td><td class="num">${(b.eds || []).filter(Boolean).length} of ${b.rows} rows</td>
             <td><button class="sw ${s.sw.eds ? 'on' : ''}" data-sw="eds">${s.sw.eds ? 'AUTO' : 'OFF'}</button></td><td><button data-act="eds" title="Lift the dust off the shielded rows now">⚡ Pulse now</button> <span class="muted">auto: once a sol</span></td></tr>
-          <tr><td>Rover charger</td><td class="num">1.5 kW</td><td class="num">${f(kw.rover || 0, 2)} kW</td><td></td><td></td></tr>
+          <tr><td>${dev('rover')}</td><td class="num">1.5 kW</td><td class="num">${f(kw.rover || 0, 2)} kW</td><td></td><td></td></tr>
         </table></div></div>`;
     } else if (tab === 'life') {
       const solsFood = b.food / b.ration;
@@ -401,6 +402,10 @@ MS.ui = (function () {
     const dirt = b.dust.slice(0, b.rows).reduce((a, x) => a + x, 0) / Math.max(1, b.rows);
     const reactorOn = s.sw.reactor && MS.sim.reactorReady(s);
     const missing = ['radiator', 'cable', 'controller'].filter(p => !s.reactor[p]);
+    const production = s.sw.elec || s.sw.ext;             // the loads the player is asked to switch off: once they are off, the advice is done
+    // a part stays on the list until it is fitted, not only until it has left the wreck
+    const from = (p, rest) => s.lander[p] ? `Wreck (E) → ${rest}` : `You have already taken it from the wreck (${MS.items.where(s, p)}): ${rest}`;
+    const got = p => s.lander[p] || MS.items.where(s, p);
     const foodSols = b.food / Math.max(1, b.ration);
     if (out && o2h < 3) opt(100 - o2h * 10, '🫁', 'Head back to the airlock', ['The suit refills from the habitat oxygen tank', 'The habitat walls also cut your radiation dose'], [`Suit oxygen: about ${f(o2h, 1)} h left`, 'Work out here stops'], 'Safe now; plan the next walk so that you come back with oxygen to spare.', `Walk to the airlock (${far('airlock')}) and press E.`);
     const vf = s.vit.food ?? 75, vd = s.vit.drink ?? 70;
@@ -412,20 +417,20 @@ MS.ui = (function () {
     if (bkn.length) opt(70, '🔧', 'Repair what the rover hit', [bkn.map(k => k === 'hab' ? 'Habitat hull: more heat loss' : k === 'gh' ? 'Greenhouse: no algae growth' : k === 'plant' ? 'Propellant plant: stopped' : `Solar row ${+k.slice(3) + 1}: no power`).join('; ')], ['Takes 1 to 1.5 hours'], 'Everything works again.', 'Take the wrench (5), aim at the damaged object (the airlock for the habitat) and press E.');
     if (s.vit.fatigue > 70) opt(60 + s.vit.fatigue / 4, '😴', 'Sleep', ['Fatigue drops; you walk more slowly when you are tired', 'The base keeps running while you sleep'], ['Time passes', out ? 'You can only sleep inside the habitat' : 'Alarms may wake you'], 'You start the next sol rested.', out ? 'Go in through the airlock, take off the suit at the rack, then E at the bunk.' : 'Take off the suit, then E at the bunk (or R).');
     if (s.weather.storm && !MS.sim.inStorm(s)) opt(74, '🌪️', 'Get ready for the dust front', [`It arrives at about ${MS.sim.hhmm(s.weather.storm.at)}; until then the panels work normally`, 'A full battery will see you through the first dark hours'], ['Work far from the base must be finished before it comes'], 'The storm finds you inside, with a charged battery.', 'Watch the western horizon, finish the work outside and be back at the airlock in time.');
-    if (MS.sim.inStorm(s)) opt(75, '🌪️', 'Sit out the dust storm', ['Little sunlight reaches the panels: going outside gains you nothing', 'Less risk out on the plain'], ['Solar power drops steeply: switch off what you can spare', reactorOn ? 'The reactor keeps running' : 'Without the reactor the battery must last through the night'], 'The base survives if the battery and the heater hold out.', 'Base console (H) → Power: switch off the electrolyser and the water extractor; keep the liquefier on.');
-    if (b.battery < 20 && !reactorOn) opt(80 - b.battery, '🔋', 'Save electricity', ['The heater and life support get the battery', 'Production loads already stop at the night reserve'], ['Propellant and water production slow down'], 'You get through the night; tomorrow the panels recharge the battery.', 'Base console (H) → Power: switch off the electrolyser and the water extractor for now; keep the liquefier on.');
+    if (MS.sim.inStorm(s)) opt(out || (production && !reactorOn) ? 75 : 23, '🌪️', 'Sit out the dust storm', ['Little sunlight reaches the panels: going outside gains you nothing', 'Less risk out on the plain'], [production && !reactorOn ? 'Solar power drops steeply: switch off what you can spare' : 'Solar power drops steeply', reactorOn ? 'The reactor keeps running' : 'Without the reactor the battery must last through the night'], 'The base survives if the battery and the heater hold out.', (out ? 'Go inside (airlock, E). ' : '') + (reactorOn ? 'The reactor carries the base: production can go on.' : production ? 'Base console (H) → Power: switch off the electrolyser and the water extractor; keep the liquefier on.' : 'Production is off, as it should be. Keep the liquefier on and wait for the sky to clear.'));
+    if (b.battery < 20 && !reactorOn && production) opt(80 - b.battery, '🔋', 'Save electricity', ['The heater and life support get the battery', 'Production loads already stop at the night reserve'], ['Propellant and water production slow down'], 'You get through the night; tomorrow the panels recharge the battery.', 'Base console (H) → Power: switch off the electrolyser and the water extractor for now; keep the liquefier on.');
     if (dirt > 0.12 && !s.weather.storm) opt(40 + dirt * 120, '🧹', 'Brush the dust off the panels', [`Dust dims the array by about ${f(dirt * 100)} %`, 'Each clean row gives more power at once'], ['A few minutes per row outside', 'The dust comes back, sooner in storms'], 'More power for the heater, the extractor and the plant.', 'Take the dust brush (2), walk along the panel rows west of the habitat and press E on each.');
-    if (!s.rover.hasBattery && s.lander.roverBattery) opt(58, '🚙', 'Fetch the rover battery from the wreck', ['The rover carries 250 kg instead of 60 kg', 'Faster trips to the ice crater and the reactor'], [`The pack weighs ${D.parts.roverBattery.kg} kg: a long walk with a heavy load`, `The wreck is ${far('lander')}`], 'Every later trip is quicker and carries more.', 'Wreck (E) → take the pack → walk to the rover by the charging post → E.');
-    if (!s.plant.catalyst && s.lander.catalyst) opt(52, '⚗️', 'Install the Sabatier catalyst', ['The plant starts making methane: half of your goal', 'The reaction also gives back water'], [`A walk to the wreck, ${far('lander')}`], 'From now on methane builds up every sunny day.', 'Wreck (E) → catalyst cartridge → Sabatier reactor at the base → E.');
+    if (!s.rover.hasBattery && got('roverBattery')) opt(58, '🚙', s.lander.roverBattery ? 'Fetch the rover battery from the wreck' : 'Fit the battery pack in the rover', ['The rover carries 250 kg instead of 60 kg', 'Faster trips to the ice crater and the reactor'], [`The pack weighs ${D.parts.roverBattery.kg} kg: a long walk with a heavy load`, ...(s.lander.roverBattery ? [`The wreck is ${far('lander')}`] : [])], 'Every later trip is quicker and carries more.', from('roverBattery', 'the pack → rover by the charging post → wrench (5), E.'));
+    if (!s.plant.catalyst && got('catalyst')) opt(52, '⚗️', 'Install the Sabatier catalyst', ['The plant starts making methane: half of your goal', 'The reaction also gives back water'], [s.lander.catalyst ? `A walk to the wreck, ${far('lander')}` : 'Half an hour of work'], 'From now on methane builds up every sunny day.', from('catalyst', 'catalyst cartridge → Sabatier reactor at the base → wrench (5), E.'));
     if (b.water < 150) opt(70 - b.water / 5, '🧊', 'Bring ice from the crater', ['Water for drinking, the electrolyser and the algae', 'Ice needs far less energy per kg of water than gypsum'], [`The crater is ${far('scarp')}`, 'Ice bags are heavy: 25 kg each'], 'The extractor melts it; more water means more oxygen and propellant.', 'Crater (E) → bags to the hopper by the habitat → E.');
     if (!b.gh.active && b.gh.vials > 0) opt(55, '🦠', 'Start the algae culture', ['Food and some oxygen from sunlight', foodSols < sols ? `Stored food lasts about ${f(foodSols)} sols, but ${f(sols)} sols remain` : 'More food in reserve'], ['Fills its tubes with 40 kg of water', 'The culture needs warmth and light: it can die'], 'Over the months the culture makes up the food the stores lack.', 'Habitat → tunnel in the east wall (by the galley) → greenhouse → photobioreactor, E.');
     if (b.berm < 30) opt(24, '🧱', 'Build the storm shelter above your bunk', ['A solar particle event reaches you with about a third less dose at the bunk once all 30 bags are up'], ['40 kg per bag: slow work', 'No help against the steady cosmic radiation: that would take metres of regolith'], `${b.berm} of 30 bags are on the roof.`, 'Shovel, regolith pit (E fills a bag) → striped ring with the sign “Bunk shelter” beside the habitat (E). The rover carries six bags at a time.');
-    if (missing.length && (s.lander.radiator || s.lander.cable || s.lander.controller)) opt(MS.sim.inStorm(s) ? 90 : s.sol > 100 ? 72 : 45, '⚛️', 'Repair the fission reactor', ['10 kW day and night, dust storm or not', 'The plant can run at night'], [`Missing: ${missing.map(p => D.parts[p].name).join(', ')}`, `Heavy parts: the wreck is ${far('lander')}, the reactor ${far('reactor')}`], 'Power stops depending on the weather; the propellant goal becomes much easier.', 'Wreck (E) → parts (rover helps) → reactor → E; then switch it on in the console.');
+    if (missing.some(got)) opt(MS.sim.inStorm(s) ? 90 : s.sol > 100 ? 72 : 45, '⚛️', 'Repair the fission reactor', ['10 kW day and night, dust storm or not', 'The plant can run at night'], [`Missing: ${missing.map(p => D.parts[p].name).join(', ')}`, `Heavy parts: ${missing.some(p => s.lander[p]) ? `the wreck is ${far('lander')}, ` : ''}the reactor is ${far('reactor')}`], 'Power stops depending on the weather; the propellant goal becomes much easier.', (missing.some(p => s.lander[p]) ? 'Wreck (E) → parts (rover helps) → reactor → E' : `You have taken all the parts (${[...new Set(missing.map(p => MS.items.where(s, p)))].join('; ')}): bring them to the reactor and press E`) + '; then switch it on in the console.');
     if (MS.sim.reactorReady(s) && !s.sw.reactor) opt(85, '⚛️', 'Switch the reactor on', ['10 kW at once'], ['Waste heat must be rejected by the radiator'], 'Electricity day and night.', 'Base console (H) → Power → reactor switch.');
     const rocks = MS.sim.rocksOnPad(s);
     if (rocks && s.sol > 30) opt(25 + s.sol / 10, '🪨', 'Clear rocks off the landing pad', [`${U.n(rocks, 'rock')} still ${rocks === 1 ? 'lies' : 'lie'} within 25 m of the pad centre`, 'On Mars a rock weighs only 38 % of its Earth weight'], ['Its mass and inertia are the same as on Earth', 'Slow work'], 'Meridian-2 needs a clear pad to land beside the base.', 'Pad east of the base: lift a rock (E), carry it out of the circle, then Backpack (B) → ⬇ Drop.');
-    if (!s.pad.beacon && s.lander.beacon && s.sol > 60) opt(30 + s.sol / 10, '📡', 'Set up the landing beacon', ['The crew lands precisely beside you'], [`It is in the wreck, ${far('lander')}`], 'One of the three conditions for a full success.', 'Wreck (E) → landing beacon → pad centre → E.');
-    if (b.rows < 10 && s.lander.panel) opt(38, '☀️', 'Install spare solar panels', ['More power on every sunny day'], ['25 kg per crate, one row at a time', 'Panels need cleaning too'], 'More production; still nothing at night.', 'Wreck (E) → panel crate → next empty frame in the array → E.');
+    if (!s.pad.beacon && got('beacon') && s.sol > 60) opt(30 + s.sol / 10, '📡', 'Set up the landing beacon', ['The crew lands precisely beside you'], [s.lander.beacon ? `It is in the wreck, ${far('lander')}` : 'Half an hour of work'], 'One of the three conditions for a full success.', from('beacon', 'landing beacon → pad centre → E.'));
+    if (b.rows < 10 && got('panel')) opt(38, '☀️', 'Install spare solar panels', ['More power on every sunny day'], ['25 kg per crate, one row at a time', 'Panels need cleaning too'], 'More production; still nothing at night.', from('panel', 'panel crate → next empty frame in the array → wrench (5), E.'));
     const unstudied = MS.study.topics.filter(T => !MS.study.mastered(s, T.id));
     if (unstudied.length && O.length < 4) opt(22, '🎓', 'Study how something works (I)', [`${U.n(unstudied.length, 'topic')} still to master: ${unstudied.slice(0, 3).map(T => T.title.toLowerCase().replace(/\?$/, '')).join('; ')}`, 'Each mastered topic adds an instrument to the console'], ['Measuring takes 5 minutes, each answer 2'], 'You understand the base better and see more on the console.', `Aim at ${unstudied[0].kinds.map(k => ({ row: 'a panel row', airlock: 'the habitat airlock', greenhouse: 'the greenhouse', scarp: 'the ice crater', hopper: 'the hopper', rock: 'a rock on the pad', pit: 'the regolith pit', padcentre: 'the pad centre', berm: 'the shield wall', plant: 'the propellant plant' })[k]).join(' or ')} and press I.`);
     if (out && O.length < 2) opt(20, '🔬', 'Explore and scan minerals', ['New physics notes and samples for Earth'], ['Time outside uses oxygen and adds to your dose'], 'You learn where water and useful rock lie.', 'Look for unusual rocks out on the plain, aim at one and press E.');

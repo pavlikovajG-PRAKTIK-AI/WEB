@@ -252,3 +252,4 @@ body.clear :is(#hud-left, #hud-right, #hud-badges, #keys, #help-bar, #mission-ca
 #term-card p { margin: 6px 0; }
 body.clear #term-card { display: none; }
 .note-body:has(.hb-t) p { font-size: 16.5px; }
+#term-card.device { width: min(520px, 94vw); font-size: 16px; }
