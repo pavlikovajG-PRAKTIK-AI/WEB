@@ -103,6 +103,56 @@ MS.devices = (function () {
       ${line('Power', d.power)}${line('Without it', d.off)}${line('What you can do', d.tip)}${line('Now', d.now)}
       <div class="row">${read}<span class="spacer"></span><button data-termclose="1">Close</button></div>`;
   }
+  // ---- I at a panel or a rack: what it is and what it shows now. Only a short summary; the controls stay in the console.
+  const sols = s => s.base.food / Math.max(1, s.base.ration), left = s => D.TOTAL_SOLS - s.sol;
+  function partState(s, p) {
+    const n = s.lander[p] || 0, at = MS.items.where(s, p), more = [n ? `${n > 1 ? n + ' ' : ''}in the wreck of the cargo lander` : '', at].filter(Boolean);
+    const done = { catalyst: s.plant.catalyst, radiator: s.reactor.radiator, cable: s.reactor.cable, controller: s.reactor.controller, roverBattery: s.rover.hasBattery, beacon: s.pad.beacon }[p];
+    const fitted = p === 'panel' ? s.base.rows - 6 : p === 'eds' ? (s.base.eds || []).filter(Boolean).length : 0;
+    if (done) return 'installed'; return [fitted > 0 ? `${fitted} installed` : '', ...more].filter(Boolean).join('; ') || '–';
+  }
+  const PANELS = {
+    eclss: { name: 'Air: life-support rack (ECLSS)', what: 'It takes carbon dioxide out of the air, adds oxygen and buffer gas (nitrogen and argon) and blows the air through the scrubber. The dials show the values of the cabin.', more: 'Life support',
+      rows: s => [['Carbon dioxide', `${f(s.base.pCO2, 2)} kPa (limit 0.53)`], ['Oxygen', `${f(s.base.pO2, 1)} kPa (at least 16)`], ['Cabin pressure', `${f(s.base.habP, 1)} kPa`], ['Oxygen gas in the tank', `${f(s.base.o2gas)} kg`], ['Buffer gas', `${f(s.base.buffer, 1)} kg`], ['Power', `${f(kw('life'), 2)} of ${P.LIFE_KW} kW`]] },
+    waterrack: { name: 'Water recovery', what: `It cleans the water from your breath, the washing and the toilet, so that you can drink it again. About ${f(P.RECYCLE * 100)} % comes back; the rest is lost.`, more: 'Life support',
+      rows: s => [['Water in the tank', `${f(s.base.water)} kg`], ['Kept from the electrolyser', `${s.base.reserve} kg`], ['Waiting in the hopper', `${f(s.base.hopper.ice)} kg of icy regolith, ${f(s.base.hopper.gyp)} kg of gypsum`], ['Water extractor', kw('ext') > 0.01 ? 'running' : 'not running']] },
+    stowrack: { name: 'Stowage', what: 'Small spares for the habitat are kept here: a fan motor, heater relays and patches for leaks. You take them when you repair a fault. The large parts for the base are too big for this rack; the list says where each one is.', more: 'Mission',
+      rows: s => [...Object.keys(D.parts).map(p => [D.parts[p].name, partState(s, p)]), ['Meteorite samples for Earth', `${s.samples}`], ['Algae starter vials', `${s.base.gh.vials}`]] },
+    galley: { name: 'Galley: food and water', what: s => `Dried and packed meals, warmed with hot water. One meal is a third of the daily ration, ${f(s.base.ration / 3)} kcal.`, more: 'Life support',
+      rows: s => [['Food left', `${Math.round(s.base.food).toLocaleString('en-GB')} kcal`], [`At ${s.base.ration.toLocaleString('en-GB')} kcal a sol`, `enough for ${f(sols(s))} sols`], ['Until Meridian-2 lands', `${left(s)} sols: ${sols(s) >= left(s) ? 'the food is enough' : `${f(left(s) - sols(s))} sols short`}`], ['From the algae so far', `${f(s.base.gh.made)} kcal`], ['Water in the tank', `${f(s.base.water)} kg`]] },
+    medrack: { name: 'Medical and emergency rack', what: 'First aid, breathing apparatus and dosimeters. In this game you do not use it yourself: your health comes back when you eat, drink, sleep and breathe good air.', more: 'Life support',
+      rows: s => [['Health', `${f(s.vit.health)} %`], ['Fatigue', `${f(s.vit.fatigue)} %`], ['Radiation today', `${f(s.dose.today, 2)} mSv`], ['Radiation in all', `${f(s.dose.total, 1)} mSv (NASA career limit 600)`]] },
+    glovebox: { name: 'Glovebox', what: 'A sealed chamber for two optional experiments with Martian soil: you reach in through the gloves, and filtered air is drawn in, so that nothing gets out. E opens the experiments.', more: 'Physics notes', rows: s => MS.lab.status(s) },
+    airpanel: { name: 'Airlock panel', what: 'A pump moves the air between the airlock and the habitat. It recovers 90 % of the air; the rest is lost to Mars each time. The outer door opens only at Mars pressure, the inner one only at habitat pressure. Press the panel with free hands (1).', more: 'Physics notes',
+      rows: s => [['Pressure in the airlock', `${f(MS.interior.airlockPressure(s), 1)} kPa`], ['Habitat', `${f(s.base.habP, 1)} kPa`], ['Outside', `${f(MS.sim.env(s).pres, 2)} kPa`], ['Gas lost so far', `${f(s.base.gasLost || 0, 1)} kg`]] },
+    suitrack: { name: 'Suit rack', what: 'Here the suit charges and refills with oxygen, water and liquid food when you hang it up.', more: 'Life support',
+      rows: s => [['Oxygen', `${f(s.suit.o2 / P.EVA_O2, 1)} hours at average work`], ['Battery', `${f(s.suit.bat, 1)} of ${P.SUIT_BAT} kWh`], ['Drink bag', `${f(s.suit.water ?? 0, 1)} L`], ['Liquid food', `${f(s.suit.food ?? 0)} kcal`]] },
+    toolboard: { name: 'Tool board', what: 'Spare tools and the ultrasonic leak detector, which you take when the habitat has a leak. Your own tools hang on the suit belt.', more: 'Faults',
+      rows: () => MS.ui.TOOLS.map((t, i) => [`${i + 1} · ${t.name}`, t.use]) },
+    console: { name: 'Base console', what: 'It controls the whole base: power, life support, faults, the propellant plant, the mission and messages from Earth. E opens it here; H opens it anywhere.', more: 'all tabs',
+      rows: s => [['Battery', `${f(s.base.battery)} of ${s.base.batCap} kWh`], ['Faults', MS.faults.act(s) ? 'one reported' : 'none'], ['Unread messages', `${s.inbox.filter(x => x.unread).length}`]] },
+    bunk: { name: 'Bunk', what: 'E: you rest until evening if it is still day, then sleep until 6:30. Alarms wake you.', more: '',
+      rows: s => [['Fatigue', `${f(s.vit.fatigue)} % (sleep takes away 12 % an hour)`], ['Habitat temperature', `${f(s.base.habT, 1)} °C`]] },
+    innerdoor: { name: 'Inner airlock door', what: 'A sliding pressure door. It stays locked until both sides have the same pressure.', more: '', rows: s => [['Airlock', `${f(MS.interior.airlockPressure(s), 1)} kPa`], ['Habitat', `${f(s.base.habP, 1)} kPa`]] },
+    bioreactor: { name: 'Algae photobioreactor', what: 'Algae in the tubes use light and carbon dioxide to make food and oxygen. They need warmth.', more: 'Life support',
+      rows: s => [['Culture', s.base.gh.active ? `${f(s.base.gh.health * 100)} % healthy` : 'not started'], ['Harvested so far', `${f(s.base.gh.made)} kcal`], ['Starter vials', `${s.base.gh.vials}`], ['Heat needed now', `${f(last().ghNeed || 0, 2)} kW`]] },
+    lander: { name: 'Wreck of the cargo lander', what: 'E: choose a part and take it. This is what is still inside.', more: 'Mission',
+      rows: s => { const r = Object.keys(D.parts).filter(p => s.lander[p]).map(p => [D.parts[p].name, `${s.lander[p]} × ${D.parts[p].kg} kg`]); return r.length ? r : [['Nothing left', '']]; } },
+  };
+  const DEVICE = { reactor: 'reactor', charger: 'rover', rover: 'rover' };       // outside: the same help as in the console
+  const has = kind => !!(PANELS[kind] || DEVICE[kind]);
+  function panelHTML(kind) {
+    const s = MS.state.get(); if (!s) return ''; if (DEVICE[kind]) return cardHTML(DEVICE[kind]);
+    const p = PANELS[kind]; if (!p) return '';
+    return `<div class="row"><b>${p.name}</b></div><p>${val(p.what, s)}</p><table class="panel-now">${p.rows(s).map(([a, b]) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('')}</table>
+      <p class="muted">${p.more ? `Details and controls: console (H) → ${p.more}. ` : ''}I closes this card; so does walking away.</p>`;
+  }
+  let openKind = null;
+  function toggle(kind) {
+    if (openKind === kind && MS.handbook.closeCard()) { openKind = null; return; }
+    openKind = kind; MS.handbook.popCard(panelHTML(kind), innerWidth / 2 + 40, innerHeight * 0.24, 'panelcard');
+  }
+  function watch(t) { if (openKind && (!t || t.kind !== openKind)) { openKind = null; MS.handbook.closeCard(); } }        // you have turned or walked away
   const name = (id, t) => `<span class="term" data-device="${id}" title="What is this?">${t || LIST[id].name}</span>`;
-  return { LIST, name, cardHTML };
+  return { LIST, name, cardHTML, has, toggle, watch };
 })();

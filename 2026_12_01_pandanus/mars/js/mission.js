@@ -68,7 +68,7 @@ MS.mission = (function () {
     return { t: 'Walk out through the open outer door.', at: IN.outer };
   }
   function goIn(s) {
-    if (!s.player.indoor) return { t: 'Walk to the airlock: E.', at: D.AIRLOCK };
+    if (!s.player.indoor) return { t: `${MS.items.staysOut(s).length ? 'Put down what you carry (B → ⬇ Drop): you can go in only with an empty backpack. Then walk' : 'Walk'} to the airlock: E.`, at: D.AIRLOCK };
     if (s.airlock === 'mars') return { t: 'Press E on the airlock panel and wait until the inner door opens.', at: IN.panel };
     return s.player.suit ? { t: 'Take off the suit: suit rack, E.', at: IN.rack } : null;
   }

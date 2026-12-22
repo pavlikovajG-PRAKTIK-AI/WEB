@@ -26,8 +26,21 @@ MS.sim = (function () {
     O2_SOL: 0.84, CO2_SOL: 1.0, WATER_SOL: 1.1, RECYCLE: 0.92,   // ✓ O2 0.84, CO2 1.01 kg/day (NASA BVAD Rev 2, Table 3-23); washing water and recycling ~ game values
     DOSE_DAY: 0.67,                        // ✓ mSv per Earth day on the surface from cosmic rays (Curiosity RAD, Hassler 2014; SwRI release)
   };
-  // kcal an hour outside: ~ standing 150, driving 170, loping 400; ✓ walking and working 254
-  const outBurn = (pl, ctx) => pl.driving ? 170 : ctx.running ? 400 : ctx.still ? 150 : P.EVA_KCAL;
+  // Effort outside, kcal an hour. ✓ Average work and walking 254 (BVAD). ✓ Measured on the Moon (Waligora & Horrigan, N75-14397, Table II and p. 778):
+  // riding the rover 123, setting up equipment and other overhead work 270; carrying a load, drilling and steep climbs 350–450.
+  // ~ So the game takes 400 for digging and for walking with a full load (in proportion for a smaller one), 400 for loping, 150 for standing.
+  const EFFORT = { ride: 123, stand: 150, setup: 270, heavy: 400, lope: 400 };
+  function outBurn(s, ctx) {
+    const pl = s.player; if (pl.driving) return EFFORT.ride;
+    if (ctx.kcal) return ctx.kcal;
+    if (ctx.still) return EFFORT.stand;
+    const load = Math.min(1, MS.items.mass(s.carry) / D.CARRY_CAP), walk = P.EVA_KCAL + (EFFORT.heavy - P.EVA_KCAL) * load;
+    return ctx.running ? Math.max(EFFORT.lope, EFFORT.lope + 60 * load) : walk;
+  }
+  // Fatigue, % an hour: 3.5 for being awake, and more the harder you work. Work physiology accepts about a third of the aerobic capacity
+  // for an 8-hour day. ✓ Average ISS crew member 43.7 ml O2/kg/min (NASA/TP-2010-216115), at 80 kg about 1,040 kcal an hour: a third is
+  // ~350. ~ The scale of the game: at that effort a rested person (15 %) is exhausted (100 %) after 8 hours.
+  const tire = kcal => 3.5 + Math.max(0, kcal - 100) * 0.029;
   let last = {};   // flows from the latest step, for the UI
 
   function lsAt(s) { return (D.LS0 + D.LS_PER_SOL * ((s.sol - 1) + s.minute / D.SOL_MIN)) % 360; }
@@ -86,13 +99,14 @@ MS.sim = (function () {
   // during the first days only the notes that help with the tasks are announced
   const early = s => !!(s.mission && s.mission.phase === 1);
   // Radiation. Galactic cosmic rays: on the surface of Mars extra shielding brings no meaningful reduction below several hundred
-  // g/cm² (✓ Slaba et al. 2013, NASA/TP-2013-217983), so the bags do nothing against them; ~ 0.95 for the hull with its water and plastics.
-  // Solar particles: 20 g/cm² of regolith cut the dose of the February 1956 event from 9.9 to 6.3 rem (✓ Simonsen & Nealy 1991, NASA TP-3079, p. 23).
-  // The shelter: 30 bags of 40 kg over about 6 m² of roof above the bunk = 200 kg/m² = 20 g/cm². ~ 0.9 for the hull alone.
-  const HULL_GCR = 0.95, HULL_SPE = 0.9, SHELTER_M2 = 6;
-  const areal = s => s.base.berm * 40 / SHELTER_M2 / 10;                       // g/cm²
-  const atBunk = s => !!s.player.inHab && (!!s.player.asleep || Math.hypot(s.player.x + 4.3, s.player.z + 1) < 1.8);
-  function shielding(s) { return { gcr: HULL_GCR, hull: HULL_SPE, bunk: HULL_SPE * Math.pow(6.3 / 9.9, areal(s) / 20), areal: areal(s), atBunk: atBunk(s) }; }
+  // g/cm² (✓ Slaba et al. 2013, NASA/TP-2013-217983), so the shelter does nothing against them; ~ 0.95 for the hull with its water and plastics.
+  // Solar particles: 20 g/cm² of regolith all round a module cut the dose of the February 1956 event from 9.9 to 6.3 rem (✓ Simonsen & Nealy
+  // 1991, NASA TP-3079, p. 19). ✓ The same report: against large flares water needs 15–30 % less mass than aluminium (p. 11 ff.). ~ The game
+  // takes water to be only as good as regolith, which is on the safe side.
+  // The shelter under the floor: ~ a crawl space 2.0 × 0.9 × 0.9 m with 1,200 kg of water in the walls and above it (7.0 m²); from below
+  // the planet itself shields. A central shelter in the water store: as in the TransHab design. ~ 0.9 for the hull alone.
+  const HULL_GCR = 0.95, HULL_SPE = 0.9, JACKET_KG = 1200, JACKET_M2 = 2.0 * 0.9 + 2 * (2.0 + 0.9) * 0.9, JACKET = JACKET_KG / JACKET_M2 / 10;   // g/cm²
+  function shielding(s) { return { gcr: HULL_GCR, hull: HULL_SPE, shelter: HULL_SPE * Math.pow(6.3 / 9.9, JACKET / 20), areal: JACKET, inShelter: !!s.player.shelter }; }
   function habUA(s) { return P.HAB_UA0 * (s.base.broken && s.base.broken.hab ? 1.4 : 1); }   // ~ a dented hull panel lets 40 % more heat out
   function reactorReady(s) { return s.reactor.radiator && s.reactor.cable && s.reactor.controller; }
   function roverNearCharger(s) { return Math.hypot(s.rover.x - 13, s.rover.z - 17) < 9 && (!s.player.driving || !!s.rover.docked); }
@@ -161,7 +175,7 @@ MS.sim = (function () {
     // Solar particle event: rare, announced by the space weather service
     if (R() < 1 / 110) {
       w.spe = 10 * 60; w.speRate = 0.8 * Math.pow(12, R());   // ~ 8 to 96 mSv in ten hours outside: from about the event of May 2024 (✓ 8.1 mGy, NASA) to that of February 1956 (✓ 99 mSv, NASA TP-3079)
-      ev.push({ type: 'storm', text: `Space weather alert: a solar particle event is hitting Mars (about ${U.f(w.speRate, 1)} mSv per hour outside). Go inside and stay at your bunk for the next 10 hours: the regolith bags above it are your storm shelter.` });
+      ev.push({ type: 'storm', text: `Space weather alert: a solar particle event is hitting Mars (about ${U.f(w.speRate, 1)} mSv per hour outside). Go inside and climb into the shelter under the floor (E on the hatch) for the next 10 hours: its walls are full of water.` });
       unlock(s, 'radiation', ev);
     }
   }
@@ -186,6 +200,7 @@ MS.sim = (function () {
     const e = env(s), b = s.base, pl = s.player, dt = dtMin / 60, perSol = dtMin / D.SOL_MIN;
     const inside = pl.inHab;
     if (MS.faults) MS.faults.tick(s, ev);
+    if (MS.lab) MS.lab.tick(s);
     const FL = MS.faults ? MS.faults.loads(s) : { lifeKW: P.LIFE_KW, co2: 1, heatOff: false, rejectW: 0, o2hold: false };
     // Generation
     let solar = 0;
@@ -324,11 +339,11 @@ MS.sim = (function () {
     if (fr.suit > 0) s.suit.bat = Math.min(P.SUIT_BAT, s.suit.bat + 0.4 * dt * fr.suit);
 
     // Body, suit and radiation
-    const v = s.vit;
+    const v = s.vit, tired0 = v.fatigue, effort = inside ? 100 : outBurn(s, ctx);
     const spe = s.weather.spe > 0;
-    if (spe) s.weather.spe = Math.max(0, s.weather.spe - dtMin);
+    if (spe) { s.weather.spe = Math.max(0, s.weather.spe - dtMin); if (!s.weather.spe) ev.push({ type: 'toast', text: 'The solar particle event is over.' + (pl.shelter ? ' You can climb out of the shelter (E).' : '') }); }
     const sh = shielding(s), open = !inside || !!(MS.interior && MS.interior.inGreenhouse(s));   // the thin glass of the greenhouse stops next to nothing
-    let doseRate = P.DOSE_DAY / 24 * (open ? 1 : sh.gcr) + (spe ? (s.weather.speRate || 1) * (open ? 1 : sh.atBunk ? sh.bunk : sh.hull) : 0);   // mSv per hour
+    let doseRate = P.DOSE_DAY / 24 * (open ? 1 : sh.gcr) + (spe ? (s.weather.speRate || 1) * (open ? 1 : sh.inShelter ? sh.shelter : sh.hull) : 0);   // mSv per hour
     const dose = doseRate * dt;
     s.dose.total += dose; s.dose.today += dose; if (!inside) s.dose.eva += dose;
     if (inside) {
@@ -344,8 +359,8 @@ MS.sim = (function () {
       // Night outside: against the mission rules. A warning at dusk; after sunset the suit heaters drain the battery.
       if (e.sinEl < 0.06 && e.hour > 12 && !pl.duskWarned) { pl.duskWarned = true; ev.push({ type: 'alarm', text: 'The Sun is setting. Mission rule: no work outside at night. Go back inside (airlock, E).' }); }
       if (e.sinEl < 0) { s.suit.bat -= 0.6 * dt; v.fatigue += 4 * dt; }
-      v.fatigue += (ctx.running ? 9 : ctx.still ? 3.5 : 5.5) * dt;
-      s.suit.o2 -= P.EVA_O2 * outBurn(pl, ctx) / P.EVA_KCAL * dt;   // the body burns food with oxygen: both follow the effort
+      v.fatigue += tire(effort) * dt;
+      s.suit.o2 -= P.EVA_O2 * effort / P.EVA_KCAL * dt;   // the body burns food with oxygen: both follow the effort
       if (!pl.driving) {
         s.suit.bat -= (0.35 + (e.tOut < -50 ? 0.1 : 0)) * dt;
       }
@@ -358,7 +373,7 @@ MS.sim = (function () {
     //   work suffers beyond ~2 L, the body begins to fail beyond ~4 L (≈ 6 %), and without any water most people die
     //   in about three days.
     //   kcalDef: food energy owed. You burn ~100 kcal/h awake inside (≈ 2,500 kcal a sol, a ~120 W heat source),
-    //   ~65 asleep, 254 walking or working in the suit (✓ BVAD), ~400 loping. Hunger is felt within hours, but a body with normal fat
+    //   ~65 asleep; outside it follows the effort (outBurn). Hunger is felt within hours, but a body with normal fat
     //   reserves lasts weeks without food: health starts to fall only after about four days, and death takes weeks.
     // The Food and Drink bars show how you feel: 100 % = fed / drunk, 0 % = 5,000 kcal (about two days without
     // food) or 4 L short. A full day's work in the suit after breakfast takes about 40 % of the Food bar.
@@ -368,12 +383,13 @@ MS.sim = (function () {
     if (s.suit.water == null) s.suit.water = P.SUIT_WATER;
     if (s.suit.food == null) s.suit.food = P.SUIT_FOOD;
     const f0 = v.food, d0 = v.drink;
-    const lossL = pl.asleep ? 0.05 : inside ? 0.1 : P.EVA_WATER * outBurn(pl, ctx) / P.EVA_KCAL;
-    const burn = pl.asleep ? 65 : inside ? 100 : outBurn(pl, ctx);
+    const lossL = pl.asleep ? 0.05 : inside ? 0.1 : P.EVA_WATER * effort / P.EVA_KCAL;
+    const burn = pl.asleep ? 65 : inside ? 100 : effort;
     v.dehyd += lossL * dt; v.kcalDef += burn * dt;
-    // outside you sip from the suit's drink bag whenever you begin to feel thirsty, and suck a pouch of liquid food when you are about 1,000 kcal short
-    if (!inside && v.kcalDef > 1000 && s.suit.food >= P.POUCH) { s.suit.food -= P.POUCH; v.kcalDef -= P.POUCH; ev.push({ type: 'toast', text: `You drank a ${P.POUCH} kcal pouch of liquid food through the tube in your helmet (${s.suit.food > 0 ? 'one more left' : 'that was the last one'}).` }); }
-    if (!inside && v.dehyd > 1 && s.suit.water >= 0.25) { s.suit.water -= 0.25; v.dehyd -= 0.25; }
+    // in the suit nothing is eaten or drunk by itself: the player decides (Q, T; actions.js); these are only reminders
+    const suited = !!s.player.suit, k0 = v.kcalDef - burn * dt, h0 = v.dehyd - lossL * dt;
+    for (const L of [1, 2]) if (suited && h0 < L && v.dehyd >= L && s.suit.water >= 0.01) ev.push({ type: 'toast', text: 'You are thirsty. Q: a sip from the drink bag in your suit.' });
+    if (suited && k0 < 1000 && v.kcalDef >= 1000 && s.suit.food >= P.POUCH) ev.push({ type: 'toast', text: 'You are hungry. T: a pouch of liquid food in your helmet.' });
     v.drink = U.clamp(100 - v.dehyd / DRINK_EMPTY * 100, 0, 100);
     v.food = U.clamp(100 - v.kcalDef / FOOD_EMPTY * 100, 0, 100);
     if (v.dehyd > 2) v.fatigue += 1.5 * (v.dehyd - 2) * dt;                    // dehydration tires you
@@ -381,11 +397,13 @@ MS.sim = (function () {
     if (v.dehyd > DRINK_EMPTY) v.health -= 3.2 * dt;                           // from ~40 h without water: death after ~3 days
     if (v.kcalDef > 10000) v.health -= 0.12 * dt;                              // from ~4 days without food: death after weeks
     for (const [now, was, what, how, warn] of [
-      [v.food, f0, 'hungry', 'Eat a meal in the habitat (console → 🍽 Eat).', 'you tire quickly. The body lives on its fat for weeks, but you grow weaker every day.'],
-      [v.drink, d0, 'thirsty', inside ? 'Drink (console → 💧 Drink).' : 'Your suit drink bag is empty: go inside and drink.', 'you have lost about 3.5 litres of water. Beyond 4 litres your body starts to fail; without water you would die in about three days.']]) {
+      [v.food, f0, 'hungry', suited && s.suit.food >= P.POUCH ? 'T: a pouch of liquid food in your helmet. A proper meal waits in the habitat.' : 'Eat a meal in the habitat (console → 🍽 Eat).', 'you tire quickly. The body lives on its fat for weeks, but you grow weaker every day.'],
+      [v.drink, d0, 'thirsty', !suited ? 'Drink (console → 💧 Drink).' : s.suit.water >= 0.01 ? 'Q: a sip from the drink bag in your suit.' : 'Your suit drink bag is empty: go inside and drink.', 'you have lost about 3.5 litres of water. Beyond 4 litres your body starts to fail; without water you would die in about three days.']]) {
       if (now < 30 && was >= 30) { ev.push({ type: 'toast', text: `You are getting ${what}. ${how}` }); unlock(s, 'body', ev); }
       if (now < 10 && was >= 10) ev.push({ type: 'alarm', text: `You are very ${what}: ${warn} ${how}` });
     }
+    if (!pl.asleep && tired0 < 70 && v.fatigue >= 70) ev.push({ type: 'toast', text: `You are tired (fatigue 70 %). ${inside ? 'Go to bed early.' : 'Hard work tires you fastest: digging and carrying loads. Plan the way back.'}` });
+    if (!pl.asleep && tired0 <= 85 && v.fatigue > 85) ev.push({ type: 'toast', text: 'You are exhausted (fatigue over 85 %): you walk at only 60 % of your pace. Sleep as soon as you can.' });
     if (v.fatigue >= 100) { v.fatigue = 100; v.health -= 2 * dt; }
     if (v.fatigue < 0) v.fatigue = 0;
     if (v.dehyd < 3 && v.kcalDef < 6000 && v.fatigue < 90 && b.pO2 >= 14 && b.pCO2 < 3 && b.habT >= 10) v.health = Math.min(100, v.health + 0.8 * dt);
@@ -472,5 +490,5 @@ MS.sim = (function () {
     return ev;
   }
 
-  return { fuelReview, front, inStorm, hhmm, pulseEds, P, env, advance, lsAt, season, unlock, last: () => last, reactorReady, rocksOnPad, shielding, habUA, roverNearCharger };
+  return { fuelReview, front, inStorm, hhmm, pulseEds, P, env, advance, lsAt, season, unlock, last: () => last, reactorReady, rocksOnPad, shielding, EFFORT, habUA, roverNearCharger };
 })();

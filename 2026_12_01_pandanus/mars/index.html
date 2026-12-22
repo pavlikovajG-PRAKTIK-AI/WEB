@@ -10,6 +10,7 @@
 <div id="viewport"></div>
 <div id="crosshair"></div>
 <div id="visor" aria-hidden="true"><div id="visor-glass"></div><div id="visor-top"></div><div id="visor-left" class="vz-col"></div></div>
+<div id="suit-strip" aria-label="Suit status"></div>
 <div id="hud-left" class="hud"></div>
 <div id="hud-right" class="hud"></div>
 <button id="mission-card" data-act="advice" title="What to do now, why and how (F1)"></button>
@@ -92,6 +93,13 @@
   </div>
 </div>
 
+<div id="lab" class="modal">
+  <div class="panel">
+    <div class="row"><h2>🔬 Glovebox</h2><span class="spacer"></span><button data-close="lab">Close (Esc)</button></div>
+    <div id="lab-body"></div>
+  </div>
+</div>
+
 <div id="pack" class="modal">
   <div class="panel narrow">
     <div class="row"><h2>Backpack (B)</h2><span class="spacer"></span><button data-close="pack">Close (B)</button></div>
@@ -112,7 +120,7 @@
 <div id="help" class="modal">
   <div class="panel">
     <div class="row"><h2>❓ Controls (F2)</h2><span class="spacer"></span><button data-close="help">Close (Esc)</button></div>
-    <p class="muted">The keys are the same as in Pandanus Shore. Keys for things Mars does not have (Tab, Q, C, L, T) do nothing here; the rover has its own key, X, and K opens the physics handbook.</p>
+    <p class="muted">No key needs Shift. The keys you will use most: E does things, F1 tells you what to do next, H opens the base console, X gets you into the rover and out, K opens the physics handbook.</p>
     <p class="muted">Images: horizon NASA/JPL-Caltech/MSSS, Curiosity Mastcam 360° view of boxwork patterns PIA26559 (Mount Sharp, 2025); ground detail NASA/JPL-Caltech/MSSS, Curiosity Mastcam PIA20840 (Murray Buttes, 2016); rock surface NASA/JPL-Caltech/ASU/MSSS, Perseverance Mastcam-Z PIA26481 (“Observation Rock”, Jezero Crater, 2024). Map, region from orbit: CTX mosaic NASA/JPL/MSSS/The Murray Lab (via Wikimedia Commons); HiRISE ESP_016959_2240 NASA/JPL-Caltech/University of Arizona; HiRISE ESP_058180_2245 NASA/JPL-Caltech/UArizona.</p>
     <div class="card"><b>Moving and looking</b><br>
       <b>W / ↑</b> forward · <b>S / Z / ↓</b> back · <b>A / D</b> sideways · <b>← / →</b> turn · <b>Space</b> lope (hold; tires you faster). You walk at about 3.6 km/h and lope at about 6 km/h; the clock and your steps both run 4 times faster than in reality, and up to 8 times faster on long stretches of open ground, easing off by itself near a place of work (+ / − changes the clock). A heavy load or fatigue costs you more time by the clock. You step over stones up to 30 cm high and walk round bigger ones<br>
@@ -120,22 +128,31 @@
       <b>Drag</b> with the button held, a <b>two-finger sideways swipe</b> on a touchpad, or a finger on a touchscreen also turns the view<br>
       <b>Double-click / P</b> locks the pointer for classic mouse look (Esc releases it) · <b>⚙️ Settings</b> sets the sensitivity and the calm zone</div>
     <div class="card"><b>Doing things</b><br>
-      <b>E</b> or <b>left-click</b>: use what is in sight (its name shows in the middle of the screen) · <b>I</b> study: how something works (panels, habitat, ice, rocks, bunk shelter, plant) with questions to answer, or a rock's spectrum<br>
+      <b>E</b> or <b>left-click</b>: use what is in sight (its name shows in the middle of the screen) · <b>I</b> look closer: at the racks, the console, the galley, the airlock panel, the reactor or the wreck it opens a card with the present values and stocks; at the solar panels, the habitat from outside, the ice, a rock, the shelter hatch or the plant it opens a short study with questions; at an unusual outcrop it takes a spectrum<br>
       <b>B</b> Backpack: what you carry; <b>⬇ Drop</b> puts an item on the ground in front of you, <b>E</b> picks it up again<br>
-      <b>Inside HAB-01</b> you walk round the room: E at the console desk opens the base console, at the galley you eat and drink, at the bunk you sleep (R too), at the suit rack you put the suit on or take it off (the visor view comes on with the helmet) · <b>Going out:</b> suit on → into the airlock → E on its panel pumps it down to Mars pressure → walk out through the outer door. <b>Coming in:</b> E on the airlock outside → E on the panel pressurises it → inner door opens → take off the suit at the rack<br>
-      <b>1–5</b> or the <b>mouse wheel</b>: tool in hand (hands, dust brush, shovel, rock hammer, wrench), as in Pandanus Shore; work outside needs the right one · <b>Dust shields:</b> four kits in the cargo lander; carry one to a solar row, take the wrench (5) and press E; the console (H, Power) pulses them once a sol or with ⚡ Pulse now · Work longer than a few minutes runs as a task: the clock runs fast, you wait, and a line says what it cost · <b>R</b> rest: sleep (only inside the habitat, suit off) · <b>+ / −</b> time speed (outside real time, 4× or 8×; inside 4×, then 1 min, 10 min or 1 h per second)<br>
-      <b>Eat and drink</b> inside the habitat (console buttons 🍽 and 💧); outside you sip from the suit drink bag</div>
+      <b>Inside HAB-01</b> you walk round the room: E at the console desk opens the base console (its <b>Faults</b> tab is lit red while a fault is reported), at the galley you eat and drink, at the bunk you sleep (R too), at the suit rack you put the suit on or take it off (the visor view comes on with the helmet) · <b>Going out:</b> suit on → into the airlock → E on its panel (hands free: 1, no tool) pumps it down to Mars pressure → walk out through the outer door. <b>Coming in:</b> empty the backpack (B) → E on the airlock outside → E on the panel pressurises it → inner door opens → take off the suit at the rack<br>
+      <b>1–5</b> or the <b>mouse wheel</b>: tool in hand (hands, dust brush, shovel, rock hammer, wrench); work outside needs the right one; while a job runs, or the airlock pumps, you can look round but not walk away · <b>Dust shields:</b> four kits in the cargo lander; carry one to a solar row, take the wrench (5) and press E; the console (H, Power) pulses them once a sol or with ⚡ Pulse now · Work longer than a few minutes runs as a task: the clock runs fast, you wait, and a line says what it cost · <b>R</b> rest: sleep (only inside the habitat, suit off); you use energy and water in your sleep too, so eat and drink before you go to bed and again in the morning · <b>+ / −</b> time speed (outside real time, 4× or 8×; inside 4×, then 1 min, 10 min or 1 h per second)<br>
+      <b>Eat and drink</b> inside the habitat (E at the galley, or the console buttons 🍽 and 💧). <b>With the helmet on:</b> <b>Q</b> a sip from the drink bag, <b>T</b> a pouch of liquid food (two pouches of 200 kcal). Nothing is drunk or eaten by itself: the game only reminds you when you are thirsty or hungry</div>
+    <div class="card"><b>The glovebox (optional experiments)</b><br>
+      In the laboratory LAB-02: a tunnel in the west wall of the habitat, between the bunk and the water recovery rack, leads there. First take the spectrum of the bright soil by the solar array, then fill a sealed box with it (shovel, <b>E</b>) and carry it in: it is the one kind of soil that may go through the airlock. <b>E</b> at the glovebox opens the two experiments, water bears and beans. You set them up, come back on the sols the panel tells you, count what you see and draw the conclusion. They do not count towards the mission.</div>
     <div class="card"><b>Rover</b><br>
       <b>X</b> beside the rover: get in (E on it works too) · <b>X</b> while driving: <b>get out</b>. Up to 60 kg of what is on its bed goes with you on your back, the rest stays on the bed<br>
       <b>W</b> drives; <b>let go of W and it stops by itself</b> · <b>S</b> brakes, then reverses · <b>A / D</b> steer · <b>Space</b> with W drives faster; the mouse only turns your head. It does about 12 km/h, with Space 17 km/h, and on open ground the clock runs faster too<br>
       <b>Docking:</b> come within 8 m of the charging post by the habitat and let go of the keys: the rover turns, rolls up to the post, connects and charges. <b>E</b> near the post starts it as well; any driving key takes over again<br>
       <b>B</b> beside the parked rover moves things between your back and its bed (250 kg). Hitting something at more than about 7 km/h damages the rover; above 11 km/h it also damages what you hit. To repair the rover, get out (X), take the wrench (5), aim at it and press E; you can see the damage on it (scratches, a smashed headlamp and torn panel, a bent fender, a buckled roll bar), and it disappears with the repair</div>
-    <div class="card"><b>Regolith bags and the bunk shelter</b><br>
-      <b>1.</b> Take the shovel (3) and press <b>E</b> at the regolith pit: one bag, 40 kg · <b>2.</b> Carry it to the <b>striped ring with the sign “Bunk shelter”</b> beside the habitat · <b>3.</b> Press <b>E</b>: the bag goes up to the yellow frame on the roof above your bunk, and the sign counts it<br>
-      A bag you only drop shields nothing, but <b>E</b> at the sign also takes the bags lying near it and those on the rover parked beside it. The shelter needs 30 bags. It protects you at the bunk during a solar particle event; it does not stop the steady cosmic radiation (guide, G: Radiation and shielding)</div>
+    <div class="card"><b>Carrying, loading the rover and putting things down</b><br>
+      <b>Loading the rover:</b> <b>1.</b> stand beside it, within 6 m; if you are driving, get out first (<b>X</b>) · <b>2.</b> press <b>B</b> · <b>3.</b> click <b style="white-space:nowrap">→ Rover</b> beside each thing you want on the bed<br>
+      <b>Unloading:</b> stand beside the rover, press <b>B</b> and click <b>← Take</b> in the list “On the rover bed”. The thing is on your back again: carry it on, or put it down with <b>⬇ Drop</b><br>
+      <b>Limits:</b> 60 kg on your back, 250 kg on the bed.<br>
+      <b>Taking parts from the wreck:</b> E at the cargo lander, then choose the part. A part goes from your back into its place, so take it off the rover bed before you fit it<br>
+      <b>Where to keep parts:</b> outside, on the ground or on the rover bed. Nothing happens to them there; walk up and press <b>E</b> to pick a thing up. There is no place for them in the habitat, so the airlock lets you in only with an <b>empty backpack</b>: put everything down or load it on the rover first. Only meteorite samples may come in with you</div>
+    <div class="card"><b>Fatigue</b><br>
+      You tire a little by being awake and much faster by hard work: digging, lifting and walking with a load cost about 400 kcal an hour, an ordinary walk 254, a ride in the rover 123. The harder you work, the more oxygen and water you use as well. Above 85 % you walk at only 60 % of your pace. Sleep brings fatigue down by 12 % an hour</div>
+    <div class="card"><b>The radiation shelter</b><br>
+      When a <b>solar particle event</b> is announced, go inside, take off the suit and press <b>E</b> on the <b>hatch in the floor</b> near the suit rack. In the crawl space between the water tanks you can look round, sleep (<b>R</b>), and wait, eat and drink from the console (<b>H</b>); <b>E</b> takes you out again. The shelter does not stop the steady cosmic radiation (guide, G: Radiation and shielding)</div>
     <div class="card"><b>Panels</b><br>
-      <b>F1</b> what to do: in the first days one task at a time, with the reason and a worked example; later the most urgent options first, then step-by-step checks for each activity (going out, propellant, water, power, food, radiation, rover, reactor, dust storm, landing): the game checks the conditions in order and shows the first thing to do, how and why · <b>F2</b> this list of keys · <b>K</b> physics handbook: every symbol and unit, values on Earth and on Mars, a worked example, and Czech names if you ask for them; underlined symbols on the screen explain themselves when you click them, and so do the names of the devices in the console (H, Power) · <b>H</b> base console · <b>G</b> guide: physics notes · <b>J</b> journal: messages from Earth and, once a sol, your status report to Mission Control in technical English · <b>Glossary</b> tab in the console: the terms of the physics notes you have found · <b>💡 Hint</b> under every question (study with I, faults in the console): the formula, the values with units and the steps · <b>Physics difficulty</b> under ⚙️: Standard, or ◆ Hard with the demanding calculations (marked ◆) left to you · <b>M</b> map: around the base, or the region seen from orbit · <b>O</b> where am I<br>
-      <b>🔊 Sound</b> on or off; volume under ⚙️ · <b>U</b> about the game · <b>N</b> new game · <b>F</b> fullscreen · <b>Y</b> suit visor view with indicator lights, on by itself when you put on the suit (Mars only) · <b>V</b> clear view: hides all panels, tasks, messages and signs (warnings still appear); V again brings them back · <b>Ctrl+S</b> save the game to a file on any disk (load it under ⚙️) · <b>Esc</b> closes a window</div>
+      <b>F1</b> what to do: in the first days one task at a time, with the reason and a worked example; later the most urgent options first (a piece of advice goes away as soon as you have done what it asks: “Save electricity”, for example, when the electrolyser and the water extractor are off), then step-by-step checks for each activity (going out, propellant, water, power, food, radiation, rover, reactor, dust storm, landing): the game checks the conditions in order and shows the first thing to do, how and why · <b>F2</b> this list of keys · <b>K</b> physics handbook: every symbol and unit, values on Earth and on Mars, a worked example, and Czech names if you ask for them; underlined symbols on the screen explain themselves when you click them, and so do the names of the devices in the console (H, Power) · <b>H</b> base console · <b>G</b> guide: physics notes · <b>J</b> journal: messages from Earth and, once a sol, your status report to Mission Control in technical English: each blank is checked at once against the state of the base, a wrong entry turns red and says where to look, a right one turns green · <b>Glossary</b> tab in the console: the terms of the physics notes you have found · <b>💡 Hint</b> under every question (study with I, faults in the console): the formula, the values with units and the steps · <b>Physics difficulty</b> under ⚙️: Standard, or ◆ Hard with the demanding calculations (marked ◆) left to you · <b>M</b> map: around the base, or the region seen from orbit · <b>O</b> where am I<br>
+      <b>🔊 Sound</b> on or off; volume under ⚙️ · <b>U</b> about the game · <b>N</b> new game · <b>F</b> fullscreen · <b>Y</b> suit visor view with indicator lights, on by itself when you put on the suit · <b>V</b> clear view: hides all panels, tasks, messages and signs (warnings still appear); with the suit on, a narrow panel under the rim of the visor still shows your oxygen, battery and drinking water; V again brings everything back · <b>Ctrl+S</b> save the game to a file on any disk (load it under ⚙️) · <b>Esc</b> closes a window</div>
   </div>
 </div>
 
@@ -152,6 +169,7 @@
 <script src="js/imgdata.js"></script>
 <script src="js/mapimg.js"></script>
 <script src="js/data.js"></script>
+<script src="js/lab.js"></script>
 <script src="js/state.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/faults.js"></script>

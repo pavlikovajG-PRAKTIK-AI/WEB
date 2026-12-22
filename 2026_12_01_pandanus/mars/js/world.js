@@ -278,72 +278,6 @@ MS.world = (function () {
     g.position.set(x, H(x, z) + Hh / 2 + 1.1, z);
     scene.add(shadowAll(g)); return g;
   }
-  // ---- The storm shelter above the bunk: a yellow frame on the roof with room for 30 bags (5 × 6, about 2 × 3 m), a ladder up
-  // to it, and on the ground a striped ring and a sign where the bags go. The bags appear one by one.
-  const ROOF = 2.9 + 1.8, roofY = (x, z) => ROOF + 0.3 * Math.sqrt(Math.max(0, 36 - x * x - z * z));     // the domed roof of HAB-01 above its floor point
-  const SH = { x: -3.9, z: -1, w: 2.0, l: 3.0 };
-  function buildShelter() {
-    const y0 = H(0, 0), g = new THREE.Group(), yellow = new THREE.MeshStandardMaterial({ color: 0xe0a81e, roughness: 0.55 }), alu = new THREE.MeshStandardMaterial({ color: 0xb9bcbf, roughness: 0.45, metalness: 0.5 });
-    const pipe = (pts, r, mat) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'), pts.length * 8, r, 12), mat); g.add(m); return m; };
-    const along = (x1, z1, x2, z2, up) => { const o = []; for (let i = 0; i <= 10; i++) { const x = U.lerp(x1, x2, i / 10), z = U.lerp(z1, z2, i / 10); o.push([x, roofY(x, z) + up, z]); } return o; };
-    const x1 = SH.x - SH.w / 2 - 0.06, x2 = SH.x + SH.w / 2 + 0.06, z1 = SH.z - SH.l / 2 - 0.06, z2 = SH.z + SH.l / 2 + 0.06;
-    for (const up of [0.05, 0.3]) for (const c of [[x1, z1, x2, z1], [x2, z1, x2, z2], [x2, z2, x1, z2], [x1, z2, x1, z1]]) pipe(along(...c, up), 0.04, yellow);
-    for (const [x, z] of [[x1, z1], [x2, z1], [x2, z2], [x1, z2], [x1, SH.z], [x2, SH.z]]) pipe([[x, roofY(x, z) - 0.05, z], [x, roofY(x, z) + 0.17, z], [x, roofY(x, z) + 0.34, z]], 0.045, yellow);
-    for (let i = 1; i < 5; i++) { const x = SH.x - SH.w / 2 + i * SH.w / 5; pipe(along(x, z1, x, z2, 0.015), 0.012, yellow); }      // the places for the bags
-    for (let i = 1; i < 6; i++) { const z = SH.z - SH.l / 2 + i * SH.l / 6; pipe(along(x1, z, x2, z, 0.015), 0.012, yellow); }
-    // ladder from the ground to the frame
-    const a = [-6.95, 0, 1.95], b = [-5.75, roofY(-5.5, 1.5) + 0.25, 1.5], c = [-4.75, roofY(-4.75, 0.9) + 0.25, 0.75];
-    for (const s of [-0.24, 0.24]) pipe([a, [U.lerp(a[0], b[0], 0.5), b[1] / 2, U.lerp(a[2], b[2], 0.5)], b, c].map(q => [q[0] + s * 0.35, q[1], q[2] + s]), 0.035, alu);
-    for (let i = 1; i < 16; i++) { const k = i / 16, q = [U.lerp(a[0], b[0], k), b[1] * k, U.lerp(a[2], b[2], k)]; pipe([[q[0] - 0.084, q[1], q[2] - 0.24], [q[0], q[1], q[2]], [q[0] + 0.084, q[1], q[2] + 0.24]], 0.022, alu); }
-    g.position.set(0, y0, 0); scene.add(shadowAll(g));
-    // the bags: soft, a little uneven, each lying along the slope of the roof
-    const geo = U.roundedBoxGeo(0.385, 0.15, 0.485, 0.07, 5), P = geo.attributes.position, R = U.rng(31);
-    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y > 0) P.setY(i, y * (0.75 + 0.45 * Math.cos(x / 0.385 * 2.4) * Math.cos(z / 0.485 * 2.4)) + 0.02 * (U.fbm(x * 14 + 9, z * 14, 2) - 0.5)); }
-    geo.computeVertexNormals();
-    const bags = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ map: bagTexture(), roughness: 0.95 }), 30), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-    for (let i = 0; i < 30; i++) {
-      const x = SH.x + SH.w / 2 - (Math.floor(i / 6) + 0.5) * SH.w / 5, z = SH.z - SH.l / 2 + (i % 6 + 0.5) * SH.l / 6, e = 0.02;
-      const n = new THREE.Vector3(-(roofY(x + e, z) - roofY(x - e, z)) / (2 * e), 1, -(roofY(x, z + e) - roofY(x, z - e)) / (2 * e)).normalize();
-      Q.setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, (R() - 0.5) * 0.12));
-      M.compose(new THREE.Vector3(x, y0 + roofY(x, z), z).addScaledVector(n, 0.085), Q, new THREE.Vector3(1, 0.94 + R() * 0.14, 1)); bags.setMatrixAt(i, M);
-      const k = 0.88 + R() * 0.2; bags.setColorAt(i, col.setRGB(k, k * (0.97 + R() * 0.04), k * (0.95 + R() * 0.05)));
-    }
-    bags.castShadow = bags.receiveShadow = true; bags.frustumCulled = false; scene.add(bags); dyn.bags = bags;
-    // the place on the ground
-    const q = D.places.find(p => p.id === 'berm'), ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.6, 72, 1), new THREE.MeshLambertMaterial({ map: hazardTexture(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
-    const uv = ring.geometry.attributes.uv, rp = ring.geometry.attributes.position;
-    for (let i = 0; i < uv.count; i++) { const x = rp.getX(i), y = rp.getY(i), t = i % 73 / 72; uv.setXY(i, t * 10, Math.hypot(x, y) > 1.4 ? 1 : 0); rp.setZ(i, H(q.x + x, q.z - y) - H(q.x, q.z)); }
-    ring.geometry.computeVertexNormals(); ring.rotation.x = -Math.PI / 2; ring.receiveShadow = true; put(ring, q.x, q.z, 0.035);
-    const cv = document.createElement('canvas'); cv.width = 768; cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
-    const post = cyl(0.045, 0.05, 2.0, 0x8f8d88, 20); post.castShadow = true; put(post, -9.9, 1.5, 1.0);
-    const board = new THREE.Group(), plate = box(1.44, 0.98, 0.05, 0xd9d4c8, 0.02), face = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 0.92), new THREE.MeshBasicMaterial({ map: tex })); face.position.z = 0.03;
-    board.add(plate, face); board.position.set(-9.9, H(-9.9, 1.5) + 2.2, 1.56); board.rotation.y = 0.12; scene.add(board);
-    let shown = -1;
-    dyn.shelterSign = n => {
-      if (n === shown) return; shown = n; const c = cv.getContext('2d');
-      c.fillStyle = '#f4efe2'; c.fillRect(0, 0, 768, 512); c.fillStyle = '#e0a81e'; c.fillRect(0, 0, 768, 118);
-      c.fillStyle = '#1d1a18'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 84px Segoe UI, Arial'; c.fillText('BUNK SHELTER', 384, 62);
-      c.font = 'bold 62px Segoe UI, Arial'; c.fillText(n < 30 ? 'Regolith bags: press E' : 'Finished', 384, 188); c.fillText(`${n} / 30 on the roof`, 384, 272);
-      for (let i = 0; i < 30; i++) { const x = 100 + (i % 15) * 38.5, y = 336 + Math.floor(i / 15) * 74; c.fillStyle = i < n ? '#9a5a3a' : '#fffdf7'; roundRect(c, x, y, 32, 58, 9); c.fill(); c.strokeStyle = '#5b3424'; c.lineWidth = 3; c.stroke(); }
-      tex.needsUpdate = true;
-    };
-    dyn.shelterSign(0);
-    const lab = labelSprite('BUNK SHELTER · E', 1.9); lab.position.set(q.x - 1.2, H(q.x, q.z) + 3.9, q.z); scene.add(lab);
-  }
-  function hazardTexture() {
-    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
-    g.fillStyle = '#e0a81e'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#2b2925';
-    for (const x of [-128, 0]) { g.beginPath(); g.moveTo(x + 64, 64); g.lineTo(x + 128, 64); g.lineTo(x + 192, 0); g.lineTo(x + 128, 0); g.fill(); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t;
-  }
-  function bagTexture() {      // woven cloth with dust and a seam
-    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), R = U.rng(8);
-    g.fillStyle = '#a8714f'; g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 256; i += 4) { g.fillStyle = `rgba(60,34,22,${0.10 + R() * 0.10})`; g.fillRect(i, 0, 1.6, 256); g.fillRect(0, i, 256, 1.6); }
-    for (let i = 0; i < 260; i++) { g.fillStyle = R() < 0.5 ? 'rgba(214,158,118,0.13)' : 'rgba(74,42,28,0.10)'; g.beginPath(); g.arc(R() * 256, R() * 256, 4 + R() * 22, 0, 7); g.fill(); }
-    g.strokeStyle = 'rgba(52,30,20,0.75)'; g.lineWidth = 3; g.setLineDash([9, 6]); g.beginPath(); g.moveTo(0, 26); g.lineTo(256, 26); g.stroke();
-    return new THREE.CanvasTexture(c);
-  }
   // the cable from the charging post to the rover while it charges
   let cableKey = '';
   function chargeCable(s) {
@@ -439,16 +373,6 @@ MS.world = (function () {
     const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8; return tex;
   }
 
-  // Regolith pit: freshly dug, darker damp-looking soil fading into the ground, with spade marks
-  function pitTexture() {
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const g = c.getContext('2d'), R = U.rng(808);
-    const rg = g.createRadialGradient(128, 128, 30, 128, 128, 128); rg.addColorStop(0, 'rgba(70,40,28,1)'); rg.addColorStop(0.7, 'rgba(95,55,36,0.9)'); rg.addColorStop(1, 'rgba(120,70,45,0)');
-    g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 90; i++) { const a = R() * 6.28, d = R() * 95; g.strokeStyle = `rgba(${R() < 0.5 ? '40,22,15' : '150,95,65'},0.35)`; g.lineWidth = 2 + R() * 3; g.beginPath(); g.moveTo(128 + Math.cos(a) * d, 128 + Math.sin(a) * d); g.lineTo(128 + Math.cos(a) * d + (R() - 0.5) * 18, 128 + Math.sin(a) * d + (R() - 0.5) * 18); g.stroke(); }
-    return new THREE.CanvasTexture(c);
-  }
-
   function buildBase() {
     const WHITE = 0xe6e3dd, GREY = 0x9a9893, DARK = 0x3a3836;
     // Habitat module HAB-01
@@ -467,9 +391,9 @@ MS.world = (function () {
     const ramp = box(1.6, 0.08, 2.0, GREY); ramp.rotation.x = 0.25; put(ramp, 0, 11.9, 0.3);
     const all = labelSprite('AIRLOCK · E', 2.6); all.position.set(0, H(0, 8) + 4.0, 8); scene.add(all);
     // LAB-02 and tunnel
-    moduleAt(-15, -3, 4.6, 3.0, 'LAB-02', [0.25, 0.75], 23);
-    const ll = labelSprite('LAB-02'); ll.position.set(-15, H(-15, -3) + 6.3, -3); scene.add(ll);
-    tube(-10.5, -2, -5.5, -1, 1.3, 1.9);
+    moduleAt(-15, 1, 4.6, 3.0, 'LAB-02', [0.4, 0.6], 23);
+    const ll = labelSprite('LAB-02'); ll.position.set(-15, H(-15, 1) + 6.3, 1); scene.add(ll);
+    tube(-10.5, 1, -5.5, 1, 1.3, 1.9);
     // Greenhouse (geodesic dome) and the tunnel you walk through
     buildGreenhouse(MS.interior.GH.CX, MS.interior.GH.CZ);
     // Propellant plant
@@ -520,11 +444,6 @@ MS.world = (function () {
     }
     put(new THREE.Mesh(capsuleGeo(0.22, 1.7, 24, 8), lam(0x6c6a66)), 13, 17, 0.85);   // charging post
     const plug = box(0.28, 0.2, 0.16, 0x2c2e33, 0.06); put(plug, 13, 17.22, 1.2);
-    // Regolith pit
-    const pit = new THREE.Mesh(new THREE.CircleGeometry(3.6, 32), new THREE.MeshLambertMaterial({ map: pitTexture(), transparent: true, depthWrite: false })); pit.rotation.x = -Math.PI / 2; pit.receiveShadow = true; put(pit, -9, 19, 0.04);
-    for (let i = 0; i < 9; i++) { const a = i * 0.7, d = 3.4 + (i % 3) * 0.4, sp = new THREE.Mesh(rockGeometry(40 + i, 'slab'), rockMat()); sp.scale.setScalar(0.25 + (i % 4) * 0.08); sp.castShadow = true; put(sp, -9 + Math.cos(a) * d, 19 + Math.sin(a) * d, 0.05); }   // spoil heap
-    const pitL = labelSprite('REGOLITH PIT · E', 1.9); pitL.position.set(-9, H(-9, 19) + 2.4, 19); scene.add(pitL);
-    buildShelter();
     // Solar array rows
     dyn.rows = [];
     D.panelRows.forEach((r, i) => {
@@ -966,13 +885,13 @@ MS.world = (function () {
     dyn.ground.forEach((c, i) => {
       const it = s.ground[i];
       c.visible = !!it;
-      if (it) { c.position.set(it.x, H(it.x, it.z) + 0.22, it.z); c.material.color.setHex(it.type === 'ice' ? 0xdde6ea : it.type === 'reg' ? 0x7a4a30 : it.type === 'gyp' ? 0xe8e2d4 : 0xc9a24a); }
+      if (it) { c.position.set(it.x, H(it.x, it.z) + 0.22, it.z); c.material.color.setHex(it.type === 'ice' ? 0xdde6ea : it.type === 'gyp' ? 0xe8e2d4 : 0xc9a24a); }
     });
     // Solar rows and dust
     dyn.rows.forEach((r, i) => {
       r.panel.visible = i < s.base.rows;
       r.eds.visible = !!(s.base.eds && s.base.eds[i]);
-      const d = s.base.dust[i];
+      const d = Math.pow(s.base.dust[i], 0.6);                 // a thin film already shows: rust-red dust on dark glass
       r.mat.color.setRGB(U.lerp(0.11, 0.66, d), U.lerp(0.16, 0.43, d), U.lerp(0.29, 0.29, d));
     });
     // Lander crates still to salvage
@@ -982,8 +901,6 @@ MS.world = (function () {
     dyn.spool.visible = s.reactor.cable;
     dyn.controller.visible = s.reactor.controller;
     dyn.beacon.visible = s.pad.beacon;
-    dyn.bags.count = Math.min(30, s.base.berm); dyn.bags.visible = s.base.berm > 0;
-    dyn.shelterSign(Math.min(30, s.base.berm));
     chargeCable(s);
     syncGreenhouse(s);
     syncRover(s);
@@ -1032,9 +949,9 @@ MS.world = (function () {
   }
   // a picture of the land for a window of the habitat, looking out in direction a (0 = south, as inside)
   let peek = null;
-  function windowView(r, s, a, target) {
+  function windowView(r, s, a, target, from) {
     if (!peek) peek = new THREE.PerspectiveCamera(48, 1, 0.3, 21000);
-    const keep = camera, x = Math.sin(a) * 10.5, z = Math.cos(a) * 10.5; peek.position.set(x, H(x, z) + 1.9, z); peek.rotation.set(0.05, a + Math.PI, 0, 'YXZ'); peek.updateMatrixWorld();
+    const keep = camera, o = from || { x: 0, z: 0, d: 10.5 }, x = o.x + Math.sin(a) * o.d, z = o.z + Math.cos(a) * o.d; peek.position.set(x, H(x, z) + 1.9, z); peek.rotation.set(0.05, a + Math.PI, 0, 'YXZ'); peek.updateMatrixWorld();
     camera = peek; lightUp(s, MS.sim.env(s), performance.now() / 1000); r.setRenderTarget(target); r.render(scene, peek); r.setRenderTarget(null); camera = keep;
   }
   // On a slow computer the picture gets coarser step by step, so that the game stays playable

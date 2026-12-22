@@ -76,7 +76,7 @@ MS.study = (function () {
         live: (s, e) => { const p2 = 0.78 + 0.07 * Math.cos(U.rad(MS.sim.lsAt({ sol: s.sol + 30, minute: s.minute }) - 250)); return `Now <b>${f(e.pres, 2)} kPa</b>; in 30 sols about <b>${f(p2, 2)} kPa</b> (${p2 > e.pres ? 'rising: CO₂ is turning from ice into gas at a polar cap' : 'falling: CO₂ is freezing onto a polar cap'}).`; } },
     },
     {
-      id: 'weight', note: 'weight', kinds: ['rock', 'pit', 'padcentre'], icon: '🪨', title: 'Heavy or not?',
+      id: 'weight', note: 'weight', kinds: ['rock', 'padcentre'], icon: '🪨', title: 'Heavy or not?',
       sight: 'A rock as big as a suitcase. On Earth you could barely move it.',
       measure: (s, e) => { const m = MS.items.mass(s.carry); return m ? `You are carrying <b>${m} kg</b>: it weighs <b>${f(m * D.G)} N</b> here and would weigh ${f(m * D.G_EARTH)} N on Earth.` : `g on Mars: <b>${D.G} m/s²</b>; on Earth ${D.G_EARTH} m/s².`; },
       questions: [
@@ -96,9 +96,9 @@ MS.study = (function () {
       reward: { name: 'Load scale', desc: 'In the base console (H) → Mission: the mass of every rock still lying on the landing pad.', live: s => `Rocks on the pad: ${s.pad.rocks.filter(r => !r.carried && Math.hypot(r.x - D.PAD.x, r.z - D.PAD.z) < D.PAD.r).map(r => r.kg + ' kg').join(', ') || 'none'}.` },
     },
     {
-      id: 'radiation', note: 'radiation', kinds: ['berm'], icon: '☢️', title: 'Why put bags above the bunk?',
-      sight: 'A yellow frame on the roof above your bunk, with places for thirty regolith bags. Your dosimeter ticks quietly.',
-      measure: (s, e) => `Your dose so far: <b>${f(s.dose.total, 1)} mSv</b> (today ${f(s.dose.today, 2)}). There are <b>${s.base.berm}/30</b> bags on the roof: <b>${f(MS.sim.shielding(s).areal, 1)} g/cm²</b> above the bunk. In a solar particle event <b>${f(MS.sim.shielding(s).bunk * 100)} %</b> of the outside dose would reach you there.`,
+      id: 'radiation', note: 'radiation', kinds: ['shelter'], icon: '☢️', title: 'Why is there water round the shelter?',
+      sight: 'A hatch in the floor and, under it, a crawl space between water tanks. Your dosimeter ticks quietly.',
+      measure: (s, e) => `Your dose so far: <b>${f(s.dose.total, 1)} mSv</b> (today ${f(s.dose.today, 2)}). The shelter has 1,200 kg of water in its walls: <b>${f(MS.sim.shielding(s).areal, 1)} g/cm²</b>. In a solar particle event <b>${f(MS.sim.shielding(s).shelter * 100)} %</b> of the outside dose would reach you there.`,
       questions: [
         { q: 'Why does so much cosmic radiation reach the ground on Mars?', a: [
           { t: 'Mars has no global magnetic field and only a thin atmosphere.', ok: true, why: 'With so little protection, galactic cosmic rays (very fast atomic nuclei) reach the surface. On Earth the magnetic field and the thick atmosphere shield us.' },
@@ -109,7 +109,7 @@ MS.study = (function () {
           { t: 'Iron or lead.', why: 'Heavy metals produce more secondary particles when cosmic rays break up their nuclei.' },
           { t: 'They all shield equally well.', why: 'They do not: materials rich in hydrogen work better per kilogram than metals.' } ] },
         { q: 'Mission Control warns of a solar particle event. What do you do?', a: [
-          { t: 'Go inside and stay at the bunk, under the bags.', ok: true, why: 'These bursts of protons from the Sun are easier to stop than cosmic rays, so the bags cut the dose.' },
+          { t: 'Go inside and climb into the shelter under the floor.', ok: true, why: 'These bursts of protons from the Sun are easier to stop than cosmic rays, so the water in the walls cuts the dose.' },
           { t: 'Finish the work outside quickly.', why: 'During the event the dose outside rises. Walls stop these protons more easily than cosmic rays, so go in.' },
           { t: 'Nothing: they cannot be stopped.', why: 'Solar protons are easier to stop than galactic cosmic rays: shelter works.' } ] },
       ],

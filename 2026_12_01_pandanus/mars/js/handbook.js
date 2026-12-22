@@ -157,7 +157,7 @@ MS.handbook = (function () {
     card = document.createElement('div'); card.id = 'term-card'; card.className = kind || ''; card.innerHTML = content;
     document.body.appendChild(card);
     const w = card.offsetWidth, h = card.offsetHeight;
-    const left = kind === 'device' && x - w - 10 >= 8 ? x - w - 10 : x + 130;      // the help of a device stands to the left of the list, so that the other names stay in reach
+    const left = kind !== 'device' ? x + 130 : x - w - 10 >= 8 ? x - w - 10 : x - 10;      // the help of a device stands to the left of the list, so that the other names stay in reach
     card.style.left = Math.max(8, Math.min(left, innerWidth - w - 8)) + 'px'; card.style.top = Math.max(8, Math.min(y + 12, innerHeight - h - 8)) + 'px';
   }
   // pointerdown, not click: the panels are redrawn twice a second and a click could fall between two drawings
@@ -175,5 +175,5 @@ MS.handbook = (function () {
     if (ev.target.closest && ev.target.closest('[data-termclose], #term-card [data-read]')) closeCard();
   });
   const term = (id, t) => `<span class="term" data-term="${id}" title="What is this?">${t}</span>`;
-  return { GROUPS, ABBR, CZ, byId, html, show, term, cz, openCard, closeCard };
+  return { GROUPS, ABBR, CZ, byId, html, show, term, cz, openCard, popCard, closeCard };
 })();

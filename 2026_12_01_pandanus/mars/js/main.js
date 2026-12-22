@@ -160,12 +160,15 @@ MS.main = (function () {
     if (k >= '1' && k <= '9') { MS.ui.selectTool(+k - 1); return; }
     if (k === 'p') { togglePointerLock(); return; }
     if (k === 'e') { if (!ev.repeat) useTarget(); return; }
+    if (k === 'q') { if (!ev.repeat) MS.act.suitDrink(); return; }      // helmet tubes: water and food, never on E
+    if (k === 't') { if (!ev.repeat) MS.act.suitEat(); return; }
     if (k === 'i') { if (!ev.repeat) MS.act.inspect(target); return; }
     if (k === 'x') { if (!ev.repeat) { if (s.player.indoor) MS.ui.toast('The rover is parked outside.'); else roverKey(s); } return; }
     if (ev.code === 'Space') ev.preventDefault();
   }
   // X (Mars only): get into the rover when it is near, get out when driving
   function roverKey(s) {
+    if (MS.act.busy()) { MS.ui.toast('Finish what you are doing first.'); return; }
     if (s.player.driving) { MS.act.toggleRover(); MS.world.forceSync(s); return; }
     if (Math.hypot(s.rover.x - s.player.x, s.rover.z - s.player.z) < 6) { MS.act.interact({ kind: 'rover' }); MS.world.forceSync(s); }
     else MS.ui.toast('The rover is not here. Find it on the map (M).');
@@ -255,6 +258,7 @@ MS.main = (function () {
     }
     p.yaw += kturn * dt * 1.8;
     if (p.indoor) {
+      if (p.shelter) return { moved: false, running: false };      // in the crawl space you can only look round
       cruise = 1;
       const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.k_z || keys.ArrowDown ? 1 : 0), sd = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
       if (!f && !sd) return { moved: false, running: false };
@@ -351,12 +355,13 @@ MS.main = (function () {
     const introOpen = document.getElementById('intro').classList.contains('open');
     const paused = introOpen || s.over || (MS.ui.isModalOpen() && !s.player.inHab);
     let mv = { moved: false, running: false };
+    const cycling = s.player.indoor && MS.interior.cycling();        // the airlock pumps run: you wait for the doors
     if (!introOpen && !s.over && MS.act.busy()) {
       freeLook(s, dt);                                   // working: you can look round, but not walk; the clock runs fast
       MS.act.stepTask(dt);
     } else if (!paused) {
       freeLook(s, dt);
-      mv = move(s, dt); walking = mv.moved;
+      mv = cycling ? { moved: false, running: false } : move(s, dt); walking = mv.moved;
       if (!s.player.inHab && s.speed > D.SPEEDS_OUT[D.SPEEDS_OUT.length - 1]) s.speed = 4;
       const ev = MS.sim.advance(dt * clock(s, mv.moved) / 60, { running: mv.running && !s.player.driving, still: !mv.moved && !s.player.driving, stopOn: false });
       if (ev.length) MS.ui.handleEvents(ev);
@@ -370,7 +375,7 @@ MS.main = (function () {
     const env = MS.sim.env(s);
     MS.world.update(s, env, dt, t);
     target = !MS.ui.isModalOpen() ? MS.world.pickTarget(s) : null;
-    MS.ui.updateTargetLine(target);
+    MS.ui.updateTargetLine(target); MS.devices.watch(target);
     MS.ui.tick(dt, mv.moved);
     if (MS.audio) MS.audio.update(s, dt, mv.moved && !paused, mv.running);
     saveAcc += dt; if (saveAcc > 10) { saveAcc = 0; MS.state.save(); }

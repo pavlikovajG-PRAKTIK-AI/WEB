@@ -12,9 +12,9 @@ MS.solid = (function () {
   function pipe(x1, z1, x2, z2, r, o) { add((x1 + x2) / 2, (z1 + z2) / 2, r, Object.assign({ hx: Math.hypot(x2 - x1, z2 - z1) / 2, yaw: -Math.atan2(z2 - z1, x2 - x1), big: true }, o)); }
 
   // the base (sizes as built in js/world.js)
-  add(0, 0, 6.3, { tag: 'hab', big: true }); add(-6.75, 1.95, 0.3); add(-9.9, 1.5, 0.08);   // hull; ladder and sign of the bunk shelter
+  add(0, 0, 6.3, { tag: 'hab', big: true });   // hull
   add(0, 7.85, 1.65, { hz: 1.2, tag: 'hab', big: true });
-  add(-15, -3, 4.8, { tag: 'hab', big: true }); pipe(-10.5, -2, -5.5, -1, 1.4, { tag: 'hab' }); pipe(5.8, 1, 12.2, 1, 1.45, { tag: 'gh' });
+  add(-15, 1, 4.8, { tag: 'hab', big: true }); pipe(-10.5, 1, -5.5, 1, 1.4, { tag: 'hab' }); pipe(5.8, 1, 12.2, 1, 1.45, { tag: 'gh' });
   add(18, 1, 6.9, { tag: 'gh', big: true });
   for (const x of [-32, -28.5, -25]) add(x, -24, 1.4, { tag: 'plant' });
   add(-28.5, -20.2, 1.1, { hx: 1.6, tag: 'plant' }); add(-28, -16.5, 0.2, { hx: 2.1, hz: 1.3, tag: 'plant' });

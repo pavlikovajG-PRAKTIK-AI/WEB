@@ -6,7 +6,7 @@ TH.input = (function () {
   const keys = {};
   let targetYaw = 0, targetPitch = 0, isPointerLocked = false, isDragging = false, lastDragX = 0, lastDragY = 0;
   let mouseNormX = 0, mouseNormY = 0, mouseInViewport = false, mouseOverHUD = false, lastClickMs = 0, touchLook = null;
-  const NOT_HERE = { tab: 'Tab', q: 'Q', c: 'C (craft)', h: 'H (homestead)', l: 'L (fell)', t: 'T (cut)', k: 'K (resin)' };
+  const NOT_HERE = { tab: 'Tab', q: 'Q', c: 'C', h: 'H', l: 'L', t: 'T', k: 'K' };
   const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); };
 
   function init() {
@@ -41,7 +41,7 @@ TH.input = (function () {
       else if (k === 'n') { e.preventDefault(); if (!e.repeat) TH.ui.requestNewGame(); }
       else if (k === 'u') { e.preventDefault(); if (!e.repeat) TH.ui.open('intro'); }
       else if (k === 'v') { e.preventDefault(); if (!e.repeat) TH.ui.toggleHud(); }
-      else if (NOT_HERE[e.code === 'Tab' ? 'tab' : k]) { e.preventDefault(); TH.ui.toast(`${NOT_HERE[e.code === 'Tab' ? 'tab' : k]} is a Pandanus Shore key; Thera has nothing for it yet.`); }
+      else if (NOT_HERE[e.code === 'Tab' ? 'tab' : k]) { e.preventDefault(); TH.ui.toast(`The key ${NOT_HERE[e.code === 'Tab' ? 'tab' : k]} does nothing here. F2 shows all the keys.`); }
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; keys[e.code] = false; });
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });

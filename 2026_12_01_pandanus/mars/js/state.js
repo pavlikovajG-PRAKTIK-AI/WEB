@@ -3,7 +3,7 @@ window.MS = window.MS || {};
 
 MS.state = (function () {
   const KEY = 'mesaStation.save.v1';   // the key stays; the version inside the save (v) says which migrations it needs
-  const VERSION = 11;
+  const VERSION = 13;
   let S = null;
 
   function createInitial() {
@@ -33,7 +33,7 @@ MS.state = (function () {
         habT: 21, setT: 21, habP: 70, pO2: 18.6, pCO2: 0.35,
         buffer: 50, water: 300, reserve: 100,
         o2gas: 80, h2: 0, ch4gas: 0, lch4: 40, lox: 150,
-        food: 255 * 2500, ration: 2500, berm: 0,
+        food: 255 * 2500, ration: 2500,
         hopper: { ice: 0, gyp: 0 },
         gh: { active: false, health: 0, vials: 3, made: 0 },
         airCycles: 0, gasLost: 0,
@@ -52,6 +52,7 @@ MS.state = (function () {
       faults: { active: null, pending: null, next: 10 + Math.floor(R() * 5), log: [] },   // the first fault comes on sol 10–14
       difficulty: 'standard',            // physics difficulty: 'standard' or 'hard' (◆ demanding calculations left to the player)
       mission: { phase: 1, done: {}, ask: null },   // the tasks of the first days (js/mission.js)
+      lab: MS.lab.initial(),             // the optional experiments in the glovebox (js/lab.js)
       flags: {},
     };
   }
@@ -112,6 +113,10 @@ MS.state = (function () {
     9(s) { const m = s.mission, gh = s.base.gh; if (m && m.phase === 1 && (s.sol > 1 || s.base.food - ((gh && gh.made) || 0) < 255 * 2500 - 800)) m.ate = m.drank = true; },
     // v10 → v11: more messages from Earth: carry on from today, without the ones whose day has passed
     10(s) { const i = MS.data.messages.findIndex(m => m.sol > s.sol); s.msgSent = i < 0 ? MS.data.messages.length : Math.max(i, Math.min(s.msgSent, 4)); },
+    // v11 → v12: the shelter is built into the habitat; the regolith bags are gone
+    11(s) { const keep = it => !it || it.type !== 'reg'; delete s.base.berm; s.carry = s.carry.filter(keep); s.rover.cargo = s.rover.cargo.filter(keep); s.ground = s.ground.map(it => keep(it) ? it : null); },
+    // v12 → v13: the glovebox with two optional experiments
+    12(s) { if (!s.lab) s.lab = MS.lab.initial(); },
   };
   function migrate(s) {
     while (s.v < VERSION) { const step = MIGRATIONS[s.v]; if (!step) return false; step(s); s.v++; }

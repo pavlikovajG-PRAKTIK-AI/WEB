@@ -44,7 +44,7 @@ MS.ui = (function () {
     renderToolbelt();
     const s = S(); if (!s) return;
     const e = MS.sim.env(s), b = s.base, L = MS.sim.last();
-    updateVisor(s, e);
+    updateVisor(s, e); updateStrip(s);
     MS.mission.check(s);
     const run = MS.clockNow ? MS.clockNow() : s.speed, clockShown = run > s.speed && !s.player.indoor ? Math.round(run) : s.speed;     // faster on a long way
     const first = MS.mission.active(s), used = Object.values(L.kw || {}).reduce((a, x) => a + x, 0);
@@ -59,11 +59,11 @@ MS.ui = (function () {
     mc.style.top = document.body.classList.contains('visor-on') || !$('hud-left').offsetHeight ? '' : ($('hud-left').offsetHeight + 18) + 'px';
     const carried = MS.items.mass(s.carry);
     const o2h = s.suit.o2 / 0.086;
-    $('hud-right').innerHTML = (s.player.indoor ? `<div class="big">${MS.interior.inGreenhouse(s) ? 'In the greenhouse' : s.player.inHab ? 'Inside HAB-01' : 'In the airlock, at Mars pressure'}</div>` : '') + (!s.player.suit ? '' : `
+    $('hud-right').innerHTML = (s.player.indoor ? `<div class="big">${MS.interior.inGreenhouse(s) ? 'In the greenhouse' : MS.interior.inLab(s) ? 'In the laboratory' : s.player.inHab ? 'Inside HAB-01' : 'In the airlock, at Mars pressure'}</div>` : '') + (!s.player.suit ? '' : `
       <div>Suit O₂ ${bar(s.suit.o2 / 0.7, s.suit.o2 < 0.15 ? 'bad' : '')} ${f(o2h, 1)} h</div>
       <div>Suit battery ${bar(s.suit.bat / 4, s.suit.bat < 0.8 ? 'bad' : '')} ${f(s.suit.bat, 1)} kWh</div>`) + `
       <div>Health ${bar(s.vit.health / 100, s.vit.health < 40 ? 'bad' : 'good')}</div>
-      <div>Fatigue ${bar(s.vit.fatigue / 100, s.vit.fatigue > 80 ? 'bad' : '')}</div>
+      <div>Fatigue ${bar(s.vit.fatigue / 100, s.vit.fatigue > 85 ? 'bad' : '')} ${f(s.vit.fatigue)} % ${s.vit.fatigue > 85 ? '<b>exhausted</b>' : s.vit.fatigue >= 70 ? 'tired' : s.vit.fatigue >= 40 ? '' : 'rested'}</div>
       <div>Food ${bar((s.vit.food ?? 75) / 100, (s.vit.food ?? 75) < 30 ? 'bad' : '')} Drink ${bar((s.vit.drink ?? 70) / 100, (s.vit.drink ?? 70) < 30 ? 'bad' : '')}</div>
       ${!s.player.suit ? '' : `<div>In the suit: water ${f(s.suit.water ?? 1.9, 1)} L · food ${f(s.suit.food ?? 400)} kcal</div>`}
       ${first ? '' : `<div>Dose ${f(s.dose.total, 1)} ${tm('dose', 'mSv')} · ${f(L.doseRate || 0, 3)} ${tm('dr', 'mSv/h')}</div>`}
@@ -77,7 +77,7 @@ MS.ui = (function () {
   const TOOLS = [
     { id: 'hands', name: 'Hands', use: 'lift rocks, pick things up, everything else' },
     { id: 'brush', name: 'Dust brush', use: 'clean the solar panels' },
-    { id: 'shovel', name: 'Shovel', use: 'fill regolith bags, dig ice' },
+    { id: 'shovel', name: 'Shovel', use: 'dig ice' },
     { id: 'hammer', name: 'Rock hammer', use: 'break off gypsum, chip off meteorite samples' },
     { id: 'wrench', name: 'Wrench', use: 'install parts, repair what the rover hit' },
   ];
@@ -116,13 +116,14 @@ MS.ui = (function () {
   }
   function swingTool() { swing = 1; if (MS.audio && S() && S().player.suit && !S().player.indoor) MS.audio.sfx('swing'); }
 
+  const infoKey = t => t.mineral ? ' &nbsp; <b>I</b> · spectrum' : MS.devices.has(t.kind) ? ' &nbsp; <b>I</b> · info' : MS.study.forKind(t.kind) ? ' &nbsp; <b>I</b> · study' : '';
   function updateTarget(t) {
     const s = S();
     const el = $('target');
     if (!s || isModalOpen()) { el.style.display = 'none'; return; }
     if (!t) { el.style.display = 'none'; return; }
     el.style.display = 'block';
-    el.innerHTML = `<b>E</b> · ${t.name}`;
+    el.innerHTML = `<b>E</b> · ${t.name}${infoKey(t)}`;
   }
   // under the crosshair: the target, and the ultrasonic leak detector's reading while you hold it
   function updateTargetLine(t) {
@@ -180,7 +181,7 @@ MS.ui = (function () {
       </div>` : `<div class="row"><b>Base console</b> (suit radio) <span class="spacer"></span><button data-act="close">Close (Esc)</button></div>`;
     const tabs = [['power', 'Power'], ['life', 'Life support'], ['faults', MS.faults.act(s) ? '⚠ Faults' : 'Faults'], ['plant', 'Propellant plant'], ['mission', 'Mission'], ['earth', 'Earth'], ['notes', 'Physics notes'], ['handbook', 'Handbook (K)'], ['glossary', 'Glossary']];
     const unread = s.inbox.filter(x => x.unread).length;
-    $('console-tabs').innerHTML = tabs.map(([id, name]) => `<button class="tab ${tab === id ? 'active' : ''}" data-tab="${id}">${name}${id === 'earth' && unread ? ' (' + unread + ')' : ''}${id === 'notes' && s.newNotes.length ? ' (' + s.newNotes.length + ')' : ''}</button>`).join('');
+    $('console-tabs').innerHTML = tabs.map(([id, name]) => `<button class="tab ${tab === id ? 'active' : ''}${id === 'faults' && MS.faults.act(s) ? ' alarm' : ''}" data-tab="${id}">${name}${id === 'earth' && unread ? ' (' + unread + ')' : ''}${id === 'notes' && s.newNotes.length ? ' (' + s.newNotes.length + ')' : ''}</button>`).join('');
     let h = '';
     if (tab === 'power') {
       const ready = MS.sim.reactorReady(s);
@@ -195,18 +196,18 @@ MS.ui = (function () {
           <div class="muted">Production (extractor, electrolyser, Sabatier reactor, liquefier) and rover charging stop at the night reserve. The reserve is there to be used: at night life support, heating, the greenhouse and the cooling of the tanks draw on it, so in the morning the battery is <b>lower</b> than the reserve.</div>
           <div class="${(MS.mission.current(s) || {}).id === 'reserve' ? 'mc-hl' : ''}">Night reserve <button data-act="keepdown" aria-label="Lower the night reserve">−</button> <b>${f((b.keep ?? 0.3) * 100)} %</b> <button data-act="keepup" aria-label="Raise the night reserve">+</button> <span class="muted">= ${f((b.keep ?? 0.3) * b.batCap)} kWh; one night takes about ${f(MS.mission.night(s).kwh)} kWh${b.gh.active && s.sw.gh ? ' with the greenhouse heating' : ''}</span>${MS.mission.night(s).kwh > (b.keep ?? 0.3) * b.batCap ? '<div><b>The reserve is smaller than one night needs:</b> raise it, brush the panels or lower the thermostat.</div>' : ''}</div>
         </div>
-        <div class="card"><h3>Loads</h3><div class="muted">Click the name of a device to see what it does.</div><table>
-          <tr><th>Load</th><th>Needs</th><th>Gets</th><th></th><th></th></tr>
+        <div class="card"><h3>Loads</h3><div class="muted">Click the name of a device to see what it does.</div><table class="loads"><colgroup><col style="width:27%"><col style="width:15%"><col style="width:15%"><col style="width:15%"><col></colgroup>
+          <tr><th>Load</th><th class="num">Needs</th><th class="num">Gets</th><th>Switch</th><th>Notes</th></tr>
           <tr><td>${dev('life')}</td><td class="num">0.9 kW</td><td class="num">${f(kw.life || 0, 2)} kW</td><td></td><td></td></tr>
-          <tr><td>${dev('heat')}</td><td class="num">≤ 4 kW</td><td class="num">${f(kw.heat || 0, 2)} kW</td><td colspan="2">
-            Thermostat <button data-act="tdown">−</button> <b>${b.setT} °C</b> <button data-act="tup">+</button></td></tr>
+          <tr><td>${dev('heat')}</td><td class="num">≤ 4 kW</td><td class="num">${f(kw.heat || 0, 2)} kW</td><td class="muted">set to</td><td class="nowrap">
+            <button data-act="tdown" aria-label="Lower the thermostat">−</button> <b>${b.setT} °C</b> <button data-act="tup" aria-label="Raise the thermostat">+</button></td></tr>
           ${toggleRow('gh', '≤ 3 kW', b.gh.active ? '' : 'culture not running')}
           ${toggleRow('ext', '2 kW', `hopper ${f(b.hopper.ice + b.hopper.gyp)} kg`)}
           ${toggleRow('elec', '3 kW', `keeps ${b.reserve} kg water`)}
           ${toggleRow('sab', '0.6 kW', s.plant.catalyst ? '' : 'no catalyst')}
           ${toggleRow('liq', '0.8 kW', 'off → boil-off')}
-          <tr><td>${dev('eds')}</td><td class="num">${f(MS.sim.P.EDS_KWH * 1000)} Wh per row per pulse</td><td class="num">${(b.eds || []).filter(Boolean).length} of ${b.rows} rows</td>
-            <td><button class="sw ${s.sw.eds ? 'on' : ''}" data-sw="eds">${s.sw.eds ? 'AUTO' : 'OFF'}</button></td><td><button data-act="eds" title="Lift the dust off the shielded rows now">⚡ Pulse now</button> <span class="muted">auto: once a sol</span></td></tr>
+          <tr><td>${dev('eds')}</td><td class="num">${f(MS.sim.P.EDS_KWH * 1000)} Wh</td><td class="num">–</td>
+            <td><button class="sw ${s.sw.eds ? 'on' : ''}" data-sw="eds">${s.sw.eds ? 'AUTO' : 'OFF'}</button></td><td><button data-act="eds" title="Lift the dust off the shielded rows now">⚡ Pulse now</button><div class="muted">on ${(b.eds || []).filter(Boolean).length} of ${b.rows} rows; energy per row and pulse; auto: once a sol</div></td></tr>
           <tr><td>${dev('rover')}</td><td class="num">1.5 kW</td><td class="num">${f(kw.rover || 0, 2)} kW</td><td></td><td></td></tr>
         </table></div></div>`;
     } else if (tab === 'life') {
@@ -220,7 +221,7 @@ MS.ui = (function () {
           <div>${f(b.water)} kg · the recycler recovers 92 % of what you drink and use inside (about 3 kg/sol)</div>
           <div>Electrolyser reserve: never take the tank below <button data-act="resdown">−</button> <b>${b.reserve} kg</b> <button data-act="resup">+</button></div>
           <h3>Radiation</h3>
-          <div>Total ${f(s.dose.total, 1)} mSv · today ${f(s.dose.today, 2)} mSv · bunk shelter ${b.berm}/30 bags: in a solar particle event ${f(MS.sim.shielding(s).bunk * 100)} % of the outside dose reaches your bunk, ${f(MS.sim.shielding(s).hull * 100)} % the rest of the habitat</div>
+          <div>Total ${f(s.dose.total, 1)} mSv · today ${f(s.dose.today, 2)} mSv · in a solar particle event ${f(MS.sim.shielding(s).shelter * 100)} % of the outside dose reaches the shelter under the floor, ${f(MS.sim.shielding(s).hull * 100)} % the rest of the habitat</div>
         </div>
         <div class="card"><h3>Food</h3>
           <div>${Math.round(b.food).toLocaleString('en-GB')} kcal = <b>${f(solsFood)} sols</b> at ${b.ration} kcal; ${D.TOTAL_SOLS - s.sol} sols to go</div>
@@ -229,7 +230,7 @@ MS.ui = (function () {
           <h3>Greenhouse</h3>
           <div>${b.gh.active ? `Algae culture ${f(b.gh.health * 100)} % healthy · ${f(L.ghNeed || 0, 2)} kW heat needed · harvested ${f(b.gh.made)} kcal` : `Not running. Starter vials: ${b.gh.vials}. Start it in the greenhouse: tunnel in the east wall of the habitat (needs 40 kg of water).`}</div>
           <h3>You</h3>
-          <div>Health ${bar(s.vit.health / 100, 'good')} Fatigue ${bar(s.vit.fatigue / 100)}</div>
+          <div>Health ${bar(s.vit.health / 100, 'good')} Fatigue ${bar(s.vit.fatigue / 100, s.vit.fatigue > 85 ? 'bad' : '')} ${f(s.vit.fatigue)} %</div>
           <div>Suit: O₂ ${f(s.suit.o2, 2)} kg · battery ${f(s.suit.bat, 1)} kWh</div>
         </div></div>`;
     } else if (tab === 'faults') {
@@ -266,7 +267,6 @@ MS.ui = (function () {
           ${li(s.rover.hasBattery, 'Rover battery installed')}
           ${li(b.rows >= 10, `Solar array complete (${b.rows}/10 rows)`)}
           ${li(b.gh.active, 'Algae culture running')}
-          ${li(b.berm >= 30, `Bunk shelter (${b.berm}/30 bags)`)}
         </ul></div>
         <div class="card"><h3>Still in the lander wreck</h3><div>${left.length ? left.join('<br>') : 'Nothing left.'}</div>
           <h3>Samples for Earth</h3><div>${U.n(s.samples, 'meteorite sample')}; minerals scanned: ${Object.keys(D.minerals).filter(k => s.scanned[k]).length} / ${Object.keys(D.minerals).length}</div>
@@ -407,32 +407,37 @@ MS.ui = (function () {
     const from = (p, rest) => s.lander[p] ? `Wreck (E) → ${rest}` : `You have already taken it from the wreck (${MS.items.where(s, p)}): ${rest}`;
     const got = p => s.lander[p] || MS.items.where(s, p);
     const foodSols = b.food / Math.max(1, b.ration);
-    if (out && o2h < 3) opt(100 - o2h * 10, '🫁', 'Head back to the airlock', ['The suit refills from the habitat oxygen tank', 'The habitat walls also cut your radiation dose'], [`Suit oxygen: about ${f(o2h, 1)} h left`, 'Work out here stops'], 'Safe now; plan the next walk so that you come back with oxygen to spare.', `Walk to the airlock (${far('airlock')}) and press E.`);
+    const unload = out && MS.items.staysOut(s).length ? 'Put down what you carry (B → ⬇ Drop). ' : '';      // the airlock lets you in only with an empty backpack
+    if (out && o2h < 3) opt(100 - o2h * 10, '🫁', 'Head back to the airlock', ['The suit refills from the habitat oxygen tank', 'The habitat walls also cut your radiation dose'], [`Suit oxygen: about ${f(o2h, 1)} h left`, 'Work out here stops'], 'Safe now; plan the next walk so that you come back with oxygen to spare.', `${unload}Walk to the airlock (${far('airlock')}) and press E.`);
     const vf = s.vit.food ?? 75, vd = s.vit.drink ?? 70;
-    if (vf < 65) opt(95 - vf, '🍽', 'Eat a meal', [`You are ${vf < 40 ? 'very ' : ''}hungry (${f(vf)} %)`, 'You tire faster when you are hungry; the body lasts weeks without food, but grows weaker every day'], [`${f(b.ration / 3)} kcal from the stores (${f(b.food / Math.max(1, b.ration))} sols left)`], 'You will not be hungry again for about 8 hours.', out ? 'Go in through the airlock (E, then E on its panel), take off the suit at the rack, then E at the galley.' : (s.player.suit ? 'Take off the suit at the rack, then E at the galley.' : 'Walk to the galley and press E.'));
-    if (vd < 45) opt(95 - vd, '💧', 'Drink', [`You are ${vd < 15 ? 'very ' : ''}thirsty (${f(vd)} %)`, 'Thirst costs health far sooner than hunger: days, not weeks'], ['Up to a litre from the water tank'], 'Outside, your suit drink bag keeps you going for a while.', out ? (s.suit.water > 0.2 ? 'You sip from the suit bag on your own; refill it inside.' : 'The suit bag is empty: go inside and drink.') : '💧 Drink in the console.');
+    if (vf < 65) opt(95 - vf, '🍽', 'Eat a meal', [`You are ${vf < 40 ? 'very ' : ''}hungry (${f(vf)} %)`, 'You tire faster when you are hungry; the body lasts weeks without food, but grows weaker every day'], [`${f(b.ration / 3)} kcal from the stores (${f(b.food / Math.max(1, b.ration))} sols left)`], 'You will not be hungry again for about 8 hours.', out ? (s.suit.food >= MS.sim.P.POUCH ? 'T: a pouch of liquid food in your helmet. For a proper meal: ' : '') + unload + 'Go in through the airlock (E, then E on its panel), take off the suit at the rack, then E at the galley.' : (s.player.suit ? 'Take off the suit at the rack, then E at the galley.' : 'Walk to the galley and press E.'));
+    if (vd < 45) opt(95 - vd, '💧', 'Drink', [`You are ${vd < 15 ? 'very ' : ''}thirsty (${f(vd)} %)`, 'Thirst costs health far sooner than hunger: days, not weeks'], ['Up to a litre from the water tank'], 'Outside, your suit drink bag keeps you going for a while.', out ? (s.suit.water > 0.2 ? 'Q: a sip from the drink bag in your suit. The suit rack refills it.' : 'The suit bag is empty: go inside and drink.') : '💧 Drink in the console.');
     const fa = MS.faults.act(s);
     if (fa) opt(88, '⚠', 'Deal with the fault in the habitat', ['The console shows the symptoms; the physics tells you the cause', 'Fixed early, it costs little'], [fa.kind === 'leak' ? 'The leak eats buffer gas, then the pressure falls' : fa.kind === 'fan' ? 'CO₂ keeps rising: from 1 kPa it tires you, above 3 kPa it harms you' : 'The heating fault cools the habitat or drains the battery at night', 'Diagnosis and repair take an hour or two'], 'The base runs normally again.', out ? 'Go inside, then base console → Faults.' : 'Base console (H) → Faults: measure, answer, repair.');
     const bkn = Object.keys(b.broken || {});
     if (bkn.length) opt(70, '🔧', 'Repair what the rover hit', [bkn.map(k => k === 'hab' ? 'Habitat hull: more heat loss' : k === 'gh' ? 'Greenhouse: no algae growth' : k === 'plant' ? 'Propellant plant: stopped' : `Solar row ${+k.slice(3) + 1}: no power`).join('; ')], ['Takes 1 to 1.5 hours'], 'Everything works again.', 'Take the wrench (5), aim at the damaged object (the airlock for the habitat) and press E.');
-    if (s.vit.fatigue > 70) opt(60 + s.vit.fatigue / 4, '😴', 'Sleep', ['Fatigue drops; you walk more slowly when you are tired', 'The base keeps running while you sleep'], ['Time passes', out ? 'You can only sleep inside the habitat' : 'Alarms may wake you'], 'You start the next sol rested.', out ? 'Go in through the airlock, take off the suit at the rack, then E at the bunk.' : 'Take off the suit, then E at the bunk (or R).');
+    if (s.vit.fatigue > 70) opt(60 + s.vit.fatigue / 4, '😴', 'Sleep', ['Fatigue drops; you walk more slowly when you are tired', 'The base keeps running while you sleep'], ['Time passes, and you wake up hungrier and thirstier: eat and drink before you go to bed', out ? 'You can only sleep inside the habitat' : 'Alarms may wake you'], 'You start the next sol rested.', out ? unload + 'Go in through the airlock, take off the suit at the rack, then E at the bunk.' : 'Take off the suit, then E at the bunk (or R).');
     if (s.weather.storm && !MS.sim.inStorm(s)) opt(74, '🌪️', 'Get ready for the dust front', [`It arrives at about ${MS.sim.hhmm(s.weather.storm.at)}; until then the panels work normally`, 'A full battery will see you through the first dark hours'], ['Work far from the base must be finished before it comes'], 'The storm finds you inside, with a charged battery.', 'Watch the western horizon, finish the work outside and be back at the airlock in time.');
-    if (MS.sim.inStorm(s)) opt(out || (production && !reactorOn) ? 75 : 23, '🌪️', 'Sit out the dust storm', ['Little sunlight reaches the panels: going outside gains you nothing', 'Less risk out on the plain'], [production && !reactorOn ? 'Solar power drops steeply: switch off what you can spare' : 'Solar power drops steeply', reactorOn ? 'The reactor keeps running' : 'Without the reactor the battery must last through the night'], 'The base survives if the battery and the heater hold out.', (out ? 'Go inside (airlock, E). ' : '') + (reactorOn ? 'The reactor carries the base: production can go on.' : production ? 'Base console (H) → Power: switch off the electrolyser and the water extractor; keep the liquefier on.' : 'Production is off, as it should be. Keep the liquefier on and wait for the sky to clear.'));
+    if (MS.sim.inStorm(s)) opt(out || (production && !reactorOn) ? 75 : 23, '🌪️', 'Sit out the dust storm', ['Little sunlight reaches the panels: going outside gains you nothing', 'Less risk out on the plain'], [production && !reactorOn ? 'Solar power drops steeply: switch off what you can spare' : 'Solar power drops steeply', reactorOn ? 'The reactor keeps running' : 'Without the reactor the battery must last through the night'], 'The base survives if the battery and the heater hold out.', (out ? unload + 'Go inside (airlock, E). ' : '') + (reactorOn ? 'The reactor carries the base: production can go on.' : production ? 'Base console (H) → Power: switch off the electrolyser and the water extractor; keep the liquefier on.' : 'Production is off, as it should be. Keep the liquefier on and wait for the sky to clear.'));
     if (b.battery < 20 && !reactorOn && production) opt(80 - b.battery, '🔋', 'Save electricity', ['The heater and life support get the battery', 'Production loads already stop at the night reserve'], ['Propellant and water production slow down'], 'You get through the night; tomorrow the panels recharge the battery.', 'Base console (H) → Power: switch off the electrolyser and the water extractor for now; keep the liquefier on.');
     if (dirt > 0.12 && !s.weather.storm) opt(40 + dirt * 120, '🧹', 'Brush the dust off the panels', [`Dust dims the array by about ${f(dirt * 100)} %`, 'Each clean row gives more power at once'], ['A few minutes per row outside', 'The dust comes back, sooner in storms'], 'More power for the heater, the extractor and the plant.', 'Take the dust brush (2), walk along the panel rows west of the habitat and press E on each.');
     if (!s.rover.hasBattery && got('roverBattery')) opt(58, '🚙', s.lander.roverBattery ? 'Fetch the rover battery from the wreck' : 'Fit the battery pack in the rover', ['The rover carries 250 kg instead of 60 kg', 'Faster trips to the ice crater and the reactor'], [`The pack weighs ${D.parts.roverBattery.kg} kg: a long walk with a heavy load`, ...(s.lander.roverBattery ? [`The wreck is ${far('lander')}`] : [])], 'Every later trip is quicker and carries more.', from('roverBattery', 'the pack → rover by the charging post → wrench (5), E.'));
     if (!s.plant.catalyst && got('catalyst')) opt(52, '⚗️', 'Install the Sabatier catalyst', ['The plant starts making methane: half of your goal', 'The reaction also gives back water'], [s.lander.catalyst ? `A walk to the wreck, ${far('lander')}` : 'Half an hour of work'], 'From now on methane builds up every sunny day.', from('catalyst', 'catalyst cartridge → Sabatier reactor at the base → wrench (5), E.'));
     if (b.water < 150) opt(70 - b.water / 5, '🧊', 'Bring ice from the crater', ['Water for drinking, the electrolyser and the algae', 'Ice needs far less energy per kg of water than gypsum'], [`The crater is ${far('scarp')}`, 'Ice bags are heavy: 25 kg each'], 'The extractor melts it; more water means more oxygen and propellant.', 'Crater (E) → bags to the hopper by the habitat → E.');
     if (!b.gh.active && b.gh.vials > 0) opt(55, '🦠', 'Start the algae culture', ['Food and some oxygen from sunlight', foodSols < sols ? `Stored food lasts about ${f(foodSols)} sols, but ${f(sols)} sols remain` : 'More food in reserve'], ['Fills its tubes with 40 kg of water', 'The culture needs warmth and light: it can die'], 'Over the months the culture makes up the food the stores lack.', 'Habitat → tunnel in the east wall (by the galley) → greenhouse → photobioreactor, E.');
-    if (b.berm < 30) opt(24, '🧱', 'Build the storm shelter above your bunk', ['A solar particle event reaches you with about a third less dose at the bunk once all 30 bags are up'], ['40 kg per bag: slow work', 'No help against the steady cosmic radiation: that would take metres of regolith'], `${b.berm} of 30 bags are on the roof.`, 'Shovel, regolith pit (E fills a bag) → striped ring with the sign “Bunk shelter” beside the habitat (E). The rover carries six bags at a time.');
+    if (s.weather.spe > 0 && !s.player.shelter) opt(99, '☢️', 'Go to the radiation shelter', [`${f(MS.sim.shielding(s).shelter * 100)} % of the outside dose reaches you there, ${f(MS.sim.shielding(s).hull * 100)} % in the rest of the habitat`, 'You can sleep, eat and wait there'], ['The work outside has to wait'], `The event lasts about ${f(s.weather.spe / 60, 1)} more hours.`, (out ? unload + 'Go in through the airlock and take off the suit, then: ' : s.player.suit ? 'Take off the suit, then: ' : '') + 'hatch in the floor near the suit rack, E.');
     if (missing.some(got)) opt(MS.sim.inStorm(s) ? 90 : s.sol > 100 ? 72 : 45, '⚛️', 'Repair the fission reactor', ['10 kW day and night, dust storm or not', 'The plant can run at night'], [`Missing: ${missing.map(p => D.parts[p].name).join(', ')}`, `Heavy parts: ${missing.some(p => s.lander[p]) ? `the wreck is ${far('lander')}, ` : ''}the reactor is ${far('reactor')}`], 'Power stops depending on the weather; the propellant goal becomes much easier.', (missing.some(p => s.lander[p]) ? 'Wreck (E) → parts (rover helps) → reactor → E' : `You have taken all the parts (${[...new Set(missing.map(p => MS.items.where(s, p)))].join('; ')}): bring them to the reactor and press E`) + '; then switch it on in the console.');
     if (MS.sim.reactorReady(s) && !s.sw.reactor) opt(85, '⚛️', 'Switch the reactor on', ['10 kW at once'], ['Waste heat must be rejected by the radiator'], 'Electricity day and night.', 'Base console (H) → Power → reactor switch.');
     const rocks = MS.sim.rocksOnPad(s);
     if (rocks && s.sol > 30) opt(25 + s.sol / 10, '🪨', 'Clear rocks off the landing pad', [`${U.n(rocks, 'rock')} still ${rocks === 1 ? 'lies' : 'lie'} within 25 m of the pad centre`, 'On Mars a rock weighs only 38 % of its Earth weight'], ['Its mass and inertia are the same as on Earth', 'Slow work'], 'Meridian-2 needs a clear pad to land beside the base.', 'Pad east of the base: lift a rock (E), carry it out of the circle, then Backpack (B) → ⬇ Drop.');
     if (!s.pad.beacon && got('beacon') && s.sol > 60) opt(30 + s.sol / 10, '📡', 'Set up the landing beacon', ['The crew lands precisely beside you'], [s.lander.beacon ? `It is in the wreck, ${far('lander')}` : 'Half an hour of work'], 'One of the three conditions for a full success.', from('beacon', 'landing beacon → pad centre → E.'));
     if (b.rows < 10 && got('panel')) opt(38, '☀️', 'Install spare solar panels', ['More power on every sunny day'], ['25 kg per crate, one row at a time', 'Panels need cleaning too'], 'More production; still nothing at night.', from('panel', 'panel crate → next empty frame in the array → wrench (5), E.'));
+    // the glovebox: a count that is due, or an experiment to begin when nothing presses
+    const counting = ['bears', 'beans'].filter(k => MS.lab.due(s, k));
+    if (counting.length && !out) opt(57, '🔬', 'Count the results in the glovebox', [counting.map(k => k === 'bears' ? 'The water bears are ready' : 'The beans are ready').join('; '), 'It takes a few minutes'], ['It is optional'], 'One more row in the table of the experiment.', `${s.player.suit ? 'Take off the suit, then: g' : 'G'}lovebox in the laboratory: tunnel in the west wall, between the bunk and the water recovery rack, E.`);
+    else if (s.sol >= 10 && O.length < 3 && ['bears', 'beans'].some(k => s.lab[k].stage === 0)) opt(18, '🔬', 'Try an experiment (optional)', ['Can water bears live in Martian soil? Will beans come up in it?', 'Real questions that scientists are working on'], ['A few hours of work, spread over several sols', 'It does not count towards the mission'], 'Two notes on life and Mars, and your own data.', MS.lab.wantsSoil(s) ? 'Bright soil by the solar array: spectrum first, then a box of soil with the shovel (3), E. Carry the box to the glovebox in the laboratory (tunnel in the west wall of the habitat), E.' : MS.lab.carried(s) ? 'You have the box of soil: take it to the glovebox in the laboratory (tunnel in the west wall), E.' : 'Glovebox in the laboratory: tunnel in the west wall, between the bunk and the water recovery rack, E.');
     const unstudied = MS.study.topics.filter(T => !MS.study.mastered(s, T.id));
-    if (unstudied.length && O.length < 4) opt(22, '🎓', 'Study how something works (I)', [`${U.n(unstudied.length, 'topic')} still to master: ${unstudied.slice(0, 3).map(T => T.title.toLowerCase().replace(/\?$/, '')).join('; ')}`, 'Each mastered topic adds an instrument to the console'], ['Measuring takes 5 minutes, each answer 2'], 'You understand the base better and see more on the console.', `Aim at ${unstudied[0].kinds.map(k => ({ row: 'a panel row', airlock: 'the habitat airlock', greenhouse: 'the greenhouse', scarp: 'the ice crater', hopper: 'the hopper', rock: 'a rock on the pad', pit: 'the regolith pit', padcentre: 'the pad centre', berm: 'the shield wall', plant: 'the propellant plant' })[k]).join(' or ')} and press I.`);
+    if (unstudied.length && O.length < 4) opt(22, '🎓', 'Study how something works (I)', [`${U.n(unstudied.length, 'topic')} still to master: ${unstudied.slice(0, 3).map(T => T.title.toLowerCase().replace(/\?$/, '')).join('; ')}`, 'Each mastered topic adds an instrument to the console'], ['Measuring takes 5 minutes, each answer 2'], 'You understand the base better and see more on the console.', `Aim at ${unstudied[0].kinds.map(k => ({ row: 'a row of solar panels outside', airlock: 'the habitat airlock', greenhouse: 'the greenhouse', scarp: 'the ice crater', hopper: 'the hopper', rock: 'a rock on the pad', padcentre: 'the pad centre', shelter: 'the hatch of the radiation shelter in the habitat floor', plant: 'the propellant plant' })[k]).join(' or ')} and press I.`);
     if (out && O.length < 2) opt(20, '🔬', 'Explore and scan minerals', ['New physics notes and samples for Earth'], ['Time outside uses oxygen and adds to your dose'], 'You learn where water and useful rock lie.', 'Look for unusual rocks out on the plain, aim at one and press E.');
     return O.sort((a, b) => b.pri - a.pri).slice(0, 4);
   }
@@ -464,13 +469,13 @@ MS.ui = (function () {
       (atRover ? `<h3>On the rover bed (${MS.items.mass(s.rover.cargo)} of ${D.ROVER_CAP} kg)</h3>` + (s.rover.cargo.length ? `<div class="pack-list">${s.rover.cargo.map((it, i) => `<div class="pack-row"><span>${MS.items.label(it)}</span><button data-fromrover="${i}">← Take</button></div>`).join('')}</div>` : '<p>Empty.</p>') : '') +
       `<p>Total ${m} of ${MS.act.cap(s)} kg: weight ${f(m * D.G)} N here, ${f(m * D.G_EARTH)} N on Earth.</p>` +
       (!atRover && s.rover.cargo.length ? `<h3>On the rover bed (stand by the rover to move things)</h3><ul>${s.rover.cargo.map(it => `<li>${MS.items.label(it)}</li>`).join('')}</ul>` : '') +
-      `<p class="muted">Drop puts an item on the ground in front of you, as in Pandanus Shore. Walk up to it and press E to pick it up again.</p>`;
+      `<p class="muted">Drop puts an item on the ground in front of you. Walk up to it and press E to pick it up again. You can go into the habitat only with an empty backpack (meteorite samples may come in). To load the rover, stand beside it and open this list (B).</p>`;
     open('pack');
   }
   // ---- O: where am I
   function whereAmI() {
     const s = S(), p = s.player;
-    if (p.indoor) { toast(MS.interior.inGreenhouse(s) ? 'You are in the greenhouse, east of HAB-01.' : p.inHab ? 'You are inside HAB-01.' : 'You are in the airlock of HAB-01.'); return; }
+    if (p.indoor) { toast(MS.interior.inGreenhouse(s) ? 'You are in the greenhouse, east of HAB-01.' : MS.interior.inLab(s) ? 'You are in the laboratory, west of HAB-01.' : p.inHab ? 'You are inside HAB-01.' : 'You are in the airlock of HAB-01.'); return; }
     const d = Math.hypot(p.x, p.z), ang = (Math.atan2(p.x, -p.z) * 180 / Math.PI + 360) % 360;
     const dirs = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
     toast(d < 30 ? 'You are at the base.' : `You are ${f(d)} m ${dirs[Math.round(ang / 45) % 8]} of the habitat.`);
@@ -479,6 +484,15 @@ MS.ui = (function () {
   let hudHidden = false;
   // Y: look out through the suit visor, with the suit's indicator lights (Mars only; Y is free in both games)
   function toggleVisor() { setControl('visor', !controls().visor); toast(controls().visor ? 'Suit visor view on (Y).' : 'Suit visor view off (Y).'); updateHUD(); }
+  // V hides the readings, but never the state of the suit: a panel under the rim of the visor
+  function updateStrip(s) {
+    const on = hudHidden && s.player.suit && !s.over; document.body.classList.toggle('suit-strip', !!on);
+    if (!on) return;
+    const P = MS.sim.P, h = s.suit.o2 / P.EVA_O2, w = s.suit.water ?? P.SUIT_WATER;
+    const item = (name, val, k, lvl) => `<div class="ss-item ${lvl}"><div><span>${name}</span><b>${val}</b></div><div class="ss-bar"><i style="width:${f(U.clamp(k, 0, 1) * 100)}%"></i></div></div>`;
+    const lv = (x, warn, bad) => x <= bad ? 'bad' : x <= warn ? 'warn' : '';
+    $('suit-strip').innerHTML = item('Oxygen', f(h, 1) + ' h', s.suit.o2 / P.SUIT_O2, lv(h, 2, 1)) + item('Battery', f(s.suit.bat, 1) + ' kWh', s.suit.bat / P.SUIT_BAT, lv(s.suit.bat, 1.5, 0.8)) + item('Water (Q)', f(w, 1) + ' L', w / P.SUIT_WATER, lv(w, 0.5, 0.24));
+  }
   function updateVisor(s, e) {
     const on = controls().visor && s.player.suit && !s.over;
     document.body.classList.toggle('visor-on', !!on);
@@ -495,8 +509,8 @@ MS.ui = (function () {
   function toggleHud() {
     hudHidden = !hudHidden;
     // everything written goes: panels, task card, messages, key hints, tools, name signs. Only warnings still appear (style.css, body.clear)
-    document.body.classList.toggle('clear', hudHidden); MS.world.signs(!hudHidden);
-    if (hudHidden) toast('Clear view. V brings everything back; until then only warnings appear.', 'keep');
+    document.body.classList.toggle('clear', hudHidden); MS.world.signs(!hudHidden); if (S()) updateStrip(S());
+    if (hudHidden) toast('Clear view. V brings everything back; until then only warnings appear' + (S() && S().player.suit ? ', and the state of your suit at the bottom.' : '.'), 'keep');
   }
   // + / −: time speed (Pandanus Shore uses the same keys)
   const speedText = v => v < 60 ? (v === 1 ? 'real time' : `${v}× real time`) : v < 3600 ? `1 s = ${v / 60} min` : `1 s = ${v / 3600} h`;
@@ -607,7 +621,7 @@ MS.ui = (function () {
   function instrumentsHTML(s, e) {
     const on = MS.study.topics.filter(T => MS.study.mastered(s, T.id));
     const todo = MS.study.topics.length - on.length;
-    return `<div class="card"><h3>Instruments (studied with I)</h3>${on.length ? on.map(T => `<div><b>${T.icon} ${T.reward.name}:</b> ${T.reward.live(s, e)}</div>`).join('') : '<div class="muted">None yet. Aim at the panels, the habitat, the ice, a rock, the bunk shelter or the plant and press I.</div>'}${on.length && todo ? `<div class="muted">${todo} more to discover.</div>` : ''}</div>`;
+    return `<div class="card"><h3>Instruments (studied with I)</h3>${on.length ? on.map(T => `<div><b>${T.icon} ${T.reward.name}:</b> ${T.reward.live(s, e)}</div>`).join('') : '<div class="muted">None yet. Walk up to the solar panels, the habitat, the ice, a rock, the shelter hatch or the plant and press I.</div>'}${on.length && todo ? `<div class="muted">${todo} more to discover.</div>` : ''}</div>`;
   }
 
   // ---- wiring
@@ -679,7 +693,7 @@ MS.ui = (function () {
     drawHand(dt, moving);
     refreshAcc += dt;
     if (refreshAcc > 0.5) {
-      refreshAcc = 0; updateHUD();
+      refreshAcc = 0; updateHUD(); MS.lab.refresh();
       if ($('console').classList.contains('open') && tab !== 'notes' && tab !== 'earth' && tab !== 'glossary' && tab !== 'handbook' && !(tab === 'faults' && MS.faults.asking(S()))) renderConsole();
       if ($('map').classList.contains('open')) drawMap();
     }

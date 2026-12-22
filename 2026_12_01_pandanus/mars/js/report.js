@@ -7,8 +7,10 @@ window.MS = window.MS || {};
 MS.report = (function () {
   const U = MS.util, D = MS.data, f = (v, d) => U.f(v, d);
   const S = () => MS.state.get();
-  let draft = null;                  // the report being written: values frozen when it was opened
+  let draft = null;                  // the report being written: values read from the base when it was opened
+  const picks = {};                  // what the player has chosen so far today; kept when the report is closed to look something up
 
+  const hm = m => { const x = Math.floor(m / D.SOL_MIN * 1440); return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };      // the same clock as at the top left
   const canWrite = s => s.flags.reportSol !== s.sol;
   const shuffle = (a, R) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // a number and three wrong ones near it, all rounded the same way
@@ -26,25 +28,25 @@ MS.report = (function () {
     const items = [];
     const num = (id, label, before, v, step, after, why) => { const n = numOpts(v, step, R); items.push({ id, label, before, after, opts: n.opts, answer: n.answer, why, kind: 'num' }); };
     const word = (id, label, before, answer, wrong, after, why) => items.push({ id, label, before, after, opts: shuffle([answer, ...wrong], R), answer, why, kind: 'word' });
-    num('bat', 'Battery', 'The base battery holds', b.battery, 1, `kWh of ${b.batCap} kWh,`, 'Console (H) → Power, or the top left of the screen.');
+    num('bat', 'Battery', 'The base battery holds about', b.battery, 1, `kWh of ${b.batCap} kWh,`, 'Console (H) → Power, or the top left of the screen.');
     word('batdir', '', 'and it is', (L.net || 0) >= 0 ? 'charging' : 'discharging', [(L.net || 0) >= 0 ? 'discharging' : 'charging', 'discharged'], 'at the moment.', 'Charging: more power comes in than goes out. Discharging: the opposite.');
-    num('gen', 'Power', 'The base is generating', L.gen || 0, 0.1, 'kW.', 'Console (H) → Power: generation.');
-    num('dust', 'Dust', 'Dust is cutting the output of the solar array by about', dirt * 100, 1, '%.', 'Console (H) → Power: the dust on each row.');
-    num('water', 'Water', 'We have', b.water, 5, `kg of water in the tanks, ${f(b.reserve)} kg of it kept as a reserve.`, 'Console (H) → Life support.');
+    num('gen', 'Power', 'The base is generating', L.gen || 0, 0.1, 'kW.', 'Console (H) → Power, Generation: add the solar array and the reactor. The sum is also at the top left of the screen.');
+    num('dust', 'Dust', 'Dust is cutting the output of the solar array by about', dirt * 100, 1, '%.', 'Console (H) → Power, Generation: average dust.');
+    num('water', 'Water', 'We have about', b.water, 5, `kg of water in the tanks, ${f(b.reserve)} kg of it kept as a reserve.`, 'Console (H) → Life support.');
     num('food', 'Food', 'The food stores will last about', foodSols, 1, 'sols at the current ration.', 'Console (H) → Life support: food.');
-    num('ch4', 'Propellant', 'The tanks hold', b.lch4, 5, `kg of liquid methane (target ${D.TARGET_CH4} kg).`, 'Console (H) → Propellant plant.');
+    num('ch4', 'Propellant', 'The tanks hold about', b.lch4, 5, `kg of liquid methane (target ${D.TARGET_CH4} kg).`, 'Console (H) → Propellant plant.');
     // technical words: one fits, the others are real words that do not
     const W = [
       ['elec', 'Plant', 'The electrolyser', 'splits', ['melts', 'burns'], 'water into hydrogen and oxygen.', 'Electrolysis splits a compound with an electric current.'],
       ['sab', 'Plant', 'In the Sabatier reactor, hydrogen', 'reacts', ['dissolves', 'evaporates'], 'with carbon dioxide to give methane and water.', 'A chemical reaction: CO₂ + 4 H₂ → CH₄ + 2 H₂O.'],
-      ['berm', 'Shielding', 'The regolith bags', 'reduce', ['raise', 'reflect'], 'the dose at your bunk in a solar particle event.', 'Matter between you and the protons absorbs part of their energy.'],
+      ['shelter', 'Shielding', 'The water in the shelter walls', 'reduces', ['raises', 'reflects'], 'the dose you receive in a solar particle event.', 'Matter between you and the protons absorbs part of their energy.'],
       ['boil', 'Plant', 'Without the cryocooler, the liquid oxygen', 'boils off', ['freezes', 'condenses'], 'as heat leaks into the tank.', 'Boil-off: a cryogenic liquid evaporates as heat leaks in.'],
       ['delay', 'Link', 'Our messages', 'take', ['last', 'spend'], `about ${f(e.delayMin, 0)} minutes to reach you.`, '“Take” + time: how long something needs to happen or arrive. Radio waves travel at the speed of light.'],
       ['mass', 'Physics', 'A rock has the same', 'mass', ['weight', 'gravity'], 'on Mars as on Earth.', 'Mass is the amount of matter; weight is the force of gravity on it, smaller on Mars.'],
       ['tau', 'Weather', `The optical depth of the dust is about ${f(e.tau, 1)}, so the sky is`, e.tau > 1.5 ? 'very hazy' : 'fairly clear', [e.tau > 1.5 ? 'fairly clear' : 'very hazy', 'overcast with clouds'], 'today.', 'Optical depth τ: how much the dust in the air dims the sunlight. Below about 1.5 the sky counts as fairly clear here.'],
     ];
     for (const w of shuffle(W, R).slice(0, 2)) word(...w);
-    return { sol: s.sol, items, plans: planOptions(s, e) };
+    return { sol: s.sol, minute: s.minute, items, plans: planOptions(s, e) };
   }
   // steps whose short wording needs its card to make sense: a full form for the report; '' = not something to announce as a plan for the day
   const PLAN = { 'Give it warmth and light': 'keep the algae culture warm and lit', 'Charge it': 'charge the rover', 'Switch it on': 'switch on the reactor', 'Get in and drive': 'take the rover out',
@@ -55,19 +57,37 @@ MS.report = (function () {
   }
 
   function html() {
-    const s = S(); if (!draft || draft.sol !== s.sol) draft = build(s);
-    const sel = it => `<select data-rep="${it.id}"><option value="">…</option>${it.opts.map(o => `<option>${o}</option>`).join('')}</select>`;
+    const s = S(); if (picks.sol !== s.sol) { Object.keys(picks).forEach(k => delete picks[k]); picks.sol = s.sol; }
+    draft = build(s);                 // always the present state: the battery may have changed since the report was last open
+    const sel = it => `<select data-rep="${it.id}"><option value="">…</option>${it.opts.map(o => `<option${picks[it.id] === o ? ' selected' : ''}>${o}</option>`).join('')}</select><span class="rep-mark" data-mark="${it.id}"></span>`;
     const e = MS.sim.env(s);
     return `<p class="muted">Complete the report from what the console shows. It goes to Mission Control at the speed of light: ${f(e.delayMin, 1)} minutes one way; their answer comes back after the same delay plus the time they need to read it.</p>
+      <p><b>Every entry is checked at once</b> against the state of the base at ${hm(s.minute)}, when you opened the report. A wrong entry turns red; you can correct it before you send.</p>
       <div class="card report">
         <p><b>Mesa Station, status report, sol ${s.sol}.</b></p>
-        ${draft.items.map(it => `<p>${it.label ? `<span class="rep-label">${it.label}.</span> ` : ''}${it.before} ${sel(it)} ${it.after}</p>`).join('')}
-        <p><span class="rep-label">Plan.</span> Today I will <select data-rep="plan"><option value="">…</option>${draft.plans.map(p => `<option>${p}</option>`).join('')}</select>.</p>
-        <p><span class="rep-label">Remarks</span> <span class="muted">(optional, in English)</span><br><textarea id="rep-free" rows="2" maxlength="300"></textarea></p>
+        ${draft.items.map(it => `<p>${it.label ? `<span class="rep-label">${it.label}.</span> ` : ''}${it.before} ${sel(it)} ${it.after}</p><div class="rep-fb" data-fb="${it.id}"></div>`).join('')}
+        <p><span class="rep-label">Plan.</span> Today I will <select data-rep="plan"><option value="">…</option>${draft.plans.map(p => `<option${picks.plan === p ? ' selected' : ''}>${p}</option>`).join('')}</select>.</p>
+        <p><span class="rep-label">Remarks</span> <span class="muted">(optional, in English)</span><br><textarea id="rep-free" rows="2" maxlength="300">${(picks.free || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea></p>
         <p class="muted">Mesa Station out.</p>
       </div>
-      <div class="row"><span class="spacer"></span><button data-act="repsend">📡 Send the report</button></div>`;
+      <div class="row"><span id="rep-sum"></span><span class="spacer"></span><button data-act="repsend">📡 Send the report</button></div>`;
   }
+
+  // compare the blanks with the base: red and where to look, or green
+  function verify() {
+    if (!draft) return;
+    let right = 0, wrong = 0;
+    for (const it of draft.items) {
+      const el = document.querySelector(`#report [data-rep="${it.id}"]`), fb = document.querySelector(`#report [data-fb="${it.id}"]`), mk = document.querySelector(`#report [data-mark="${it.id}"]`); if (!el) continue;
+      const ok = el.value === it.answer, no = !!el.value && !ok; right += ok; wrong += no;
+      el.classList.toggle('right', ok); el.classList.toggle('wrong', no); el.setAttribute('aria-invalid', no); mk.textContent = ok ? ' ✓' : no ? ' ✗' : '';
+      fb.classList.toggle('on', no); fb.innerHTML = no ? (it.kind === 'num' ? `<b>This does not match the state of the base.</b> Look here: ${it.why}` : `<b>This word does not fit.</b> ${it.why}`) : '';
+    }
+    document.getElementById('rep-sum').innerHTML = right + wrong ? `<b>${right} of ${draft.items.length}</b> entries correct${wrong ? `, ${wrong} to correct` : ''}` : '';
+  }
+  document.addEventListener('change', ev => { const el = ev.target, id = el.dataset && el.dataset.rep; if (!id) return; picks[id] = el.value; verify(); });
+
+  document.addEventListener('input', ev => { if (ev.target.id === 'rep-free') picks.free = ev.target.value; });
 
   function send() {
     const s = S(); if (!draft || !canWrite(s)) return;
@@ -85,7 +105,7 @@ MS.report = (function () {
     s.flags.replies = (s.flags.replies || []).concat([{ due: now + 2 * e.delayMin + 20, from: 'Mission Control', text: lines.join(' ') }]);
     s.flags.reportSol = s.sol; s.flags.reports = (s.flags.reports || 0) + 1;
     s.flags.reportScore = (s.flags.reportScore || 0) + (draft.items.length - wrong.length) / draft.items.length;
-    draft = null;
+    draft = null; Object.keys(picks).forEach(k => delete picks[k]);
     MS.ui.toast(`Report sent. It reaches Earth in ${f(e.delayMin, 1)} minutes; the answer comes back after about ${f(2 * e.delayMin + 20)} minutes.`);
     MS.ui.closeModal('report');
   }
@@ -138,5 +158,5 @@ MS.report = (function () {
       <dl class="glossary">${known.map(k => `<dt>${k.term} ${MS.handbook.CZ[k.term] ? MS.handbook.cz(MS.handbook.CZ[k.term]) : ''}</dt><dd>${k.def} <span class="muted">(${k.note})</span></dd>`).join('')}</dl></div>`;
   }
 
-  return { canWrite, html, send, deliver, glossaryHTML, open: () => { document.getElementById('report-body').innerHTML = html(); MS.ui.open('report'); } };
+  return { canWrite, html, send, deliver, glossaryHTML, open: () => { document.getElementById('report-body').innerHTML = html(); verify(); MS.ui.open('report'); } };
 })();
