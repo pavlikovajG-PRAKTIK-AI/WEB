@@ -22,7 +22,7 @@ QD.ui = (function () {
   const count = () => Object.keys(S().found).length;
   function weight() {
     const s = S(); let w = QD.BASE.water + s.food * QD.BASE.ration + s.bars * QD.BASE.bars / 4;
-    QD.KIT.forEach(k => { if (k.id !== 'extra' && (k.need || s.kit[k.id])) w += k.kg; });
+    QD.KIT.forEach(k => { if (!k.days && (k.need || s.kit[k.id])) w += k.kg; });
     return w;
   }
 
@@ -43,7 +43,7 @@ QD.ui = (function () {
   }
 
   function profile() {
-    const s = S(), W = 1200, H = 74, T = total(), y = m => H - 14 - m / 2500 * (H - 24);
+    const s = S(), W = 1200, H = 74, T = total(), y = m => H - 14 - m / (QD.HARD ? 3400 : 2500) * (H - 24);
     let x = 0, bands = '', line = [], ticks = '';
     QD.STAGES.forEach(st => {
       const x0 = x / T * W, x1 = (x + st.km) / T * W;
@@ -78,7 +78,7 @@ QD.ui = (function () {
 
   function photo(id, big) {
     const p = QD.PHOTOS[id], sp = QD.SPECIES[id]; if (!p) return '';
-    return `<figure class="photo ${big ? 'big' : ''}"><img src="img/foto/${id}.jpg" alt="Photograph: ${esc(sp[1])}" loading="lazy"><figcaption>${p.n ? esc(p.n) + ' ' : ''}Photo: ${esc(p.a)}, <a href="${esc(p.u)}" target="_blank" rel="noopener">Wikimedia Commons</a>, ${p.lu ? `<a href="${esc(p.lu)}" target="_blank" rel="noopener">${esc(p.l)}</a>` : esc(p.l)}</figcaption></figure>`;
+    return `<figure class="photo ${big ? 'big' : ''}"><img src="img/foto/${id}.jpg" alt="Photograph: ${esc(sp[1])}" loading="lazy"><figcaption>${p.n ? esc(p.n) + ' ' : ''}Photo: ${esc(p.a)}, <a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.s || 'Wikimedia Commons')}</a>, ${p.lu ? `<a href="${esc(p.lu)}" target="_blank" rel="noopener">${esc(p.l)}</a>` : esc(p.l)}</figcaption></figure>`;
   }
   const taskOf = id => Object.keys(QD.QUIZ).find(k => QD.QUIZ[k].steps.some(q => q.sp === id));
   const sources = k => (QD.TASKS[k] || [0, 0, []])[2].map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join(', ');
@@ -89,9 +89,10 @@ QD.ui = (function () {
       const sp = QD.SPECIES[id], k = taskOf(id);
       return open(`<button class="back" data-do="book">← All species</button><h2>${esc(sp[1])}</h2><p class="sci">${esc(sp[0])}</p><div class="two"><div>${photo(id, 1) || `<img class="ill" src="img/${QD.QUIZ[k].img[0]}.jpg" alt="Drawing">`}</div><div><p class="big">${esc(sp[3])}</p><p>Named on Day ${s.found[id]}.</p><p class="src">Sources: ${sources(k)}</p></div></div>`);
     }
-    let h = `<h2>Notebook</h2><p class="lead">${count()} species named. The aim of the crossing is 50. This version of the game contains ${Object.keys(QD.SPECIES).length}.</p>`;
+    const on = i => s.hard || s.found[i] || !QD.QUIZ[taskOf(i)].hard;
+    let h = `<h2>Notebook</h2><p class="lead">${count()} species named. The aim is to name 50 on the crossing. On this route you can meet ${Object.keys(QD.SPECIES).filter(on).length}.</p>`;
     for (const g in QD.GROUPS) {
-      const ids = Object.keys(QD.SPECIES).filter(i => QD.SPECIES[i][2] === g), n = ids.filter(i => s.found[i]).length;
+      const ids = Object.keys(QD.SPECIES).filter(i => QD.SPECIES[i][2] === g && on(i)), n = ids.filter(i => s.found[i]).length;
       h += `<h3>${QD.GROUPS[g]} <small>${n} of ${ids.length}</small></h3><div class="grid">` + ids.map(i => s.found[i]
         ? `<button class="cardlet" data-sp="${i}"><img src="${QD.PHOTOS[i] ? 'img/foto/' + i : 'img/' + QD.QUIZ[taskOf(i)].img[0]}.jpg" alt="" loading="lazy"><b>${esc(QD.SPECIES[i][1])}</b><em>${esc(QD.SPECIES[i][0])}</em></button>`
         : '<div class="cardlet empty"><span>?</span><b>Not yet named</b></div>').join('') + '</div>';
@@ -107,11 +108,12 @@ QD.ui = (function () {
       <h3>The aim</h3><p>Walk from the Caribbean to the Pacific in at most 20 days, without a serious injury and without being seen by anyone, and arrive with at least 50 species in your notebook.</p>
       <h3>Naming species</h3><p>Look at the picture, read the clues and answer. A first mistake costs time and gives you a hint. After a second one the evidence is gone. A species you have missed may turn up again while you are still in the same zone.</p>
       <h3>Pace</h3><p>Walking carefully is slow but sure. Hurrying saves time, costs energy, and you may walk past an animal without noticing it. Hurrying when you are exhausted leads to falls.</p>
-      <h3>Evening</h3><p>Reach camp before sunset, at about 17:55. Inspect a sleeping place before you trust it. Make your water safe, look for food, then sleep. Each day you eat one day's food.</p>
+      <h3>Evening</h3><p>Reach camp before sunset, which is at about 17:55. Inspect a sleeping place before you trust it. Make your water safe and look for food while there is still light, keep your observations for the dark, then sleep. Food you find never loads the pack above 12 kg.</p>
+      <h3>Food and energy</h3><p>A day on the trail costs about 2,600 to 3,100 kilocalories, more with a heavy pack or a steep climb. What you do not eat, you take from your own body. It can lend you a good deal, but you will feel it.</p>
       <h3>Weight</h3><p>Above 12 kg you walk more slowly and tire sooner. You cannot carry more than 15 kg.</p>
       <h3>In danger</h3><p>If the crossing ends badly, you can start again from the last morning.</p>
       <h3>Keys</h3><p><kbd>1</kbd> to <kbd>6</kbd> choose, <kbd>Enter</kbd> goes on, <kbd>N</kbd> notebook, <kbd>M</kbd> map, <kbd>F2</kbd> help, <kbd>Esc</kbd> closes a window, <kbd>Ctrl+S</kbd> saves the game to a file. The game also saves itself in this browser.</p>
-      <h3>What is real</h3><p>The heights along the route come from satellite elevation data; the distances are estimates based on the same grid. The facts about species come from the sources listed with each one. Whether this route can really be walked has not been checked. Energy, food and the chance of rain are estimates made for the game. The drawings were made with AI and checked against descriptions; the photographs are real.</p>
+      <h3>What is real</h3><p>The heights along the route come from satellite elevation data; the distances are estimates based on the same grid. The facts about species come from the sources listed with each one. Whether this route can really be walked has not been checked. The energy you use is calculated from your weight, your load, your speed and the climb, with the Pandolf equation for walking under a load; the energy in bananas, blackberries and peach palm fruit comes from published tables. How much you find to eat, the energy in palm grubs and the chance of rain are estimates. The drawings were made with AI and checked against descriptions; the photographs are real. Animals and plants without a drawing are described in words, and you see the photograph once you have named them.</p>
       <h3>Not a survival guide</h3><p>Never handle or eat a wild plant or animal because of something you have seen here. The rules of real national parks may be stricter than the rules of this game.</p></div>
       <p><button data-do="restart">Start a new crossing</button></p>`, 'widest');
   }

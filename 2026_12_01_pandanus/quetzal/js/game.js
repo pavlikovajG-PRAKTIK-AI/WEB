@@ -14,7 +14,8 @@
     U.hud(); window.scrollTo(0, 0); ST.save();
   }
   const pic = (n, alt) => `<img src="img/${n}.jpg" alt="${esc(alt || '')}">`;
-  const land = () => pic(zone().img, zone().name) + `<span class="place">${esc(zone().name)}</span>`;
+  const land = () => pic(zone().img, zone().name) + `<span class="place">${esc(zone().name)}${zone().credit ? ` <small>${zone().credit}</small>` : ''}</span>`;
+  const draw = (z, i) => z.img[i || 0] ? pic(z.img[i || 0], 'Drawing for this observation') : land();   // encounters without a drawing are told in words
   const btns = list => `<div class="choices">${list.map((b, i) => `<button data-c="${b.v != null ? b.v : i}" ${b.off ? 'disabled' : ''} class="${b.cls || ''}"><kbd>${i + 1}</kbd><span><b>${b.html || esc(b.t)}</b>${b.d ? `<small>${esc(b.d)}</small>` : ''}</span></button>`).join('')}</div>`;
   const go = (t, v) => `<div class="choices"><button class="main" data-c="${v || 'go'}" data-enter="1"><span><b>${esc(t)}</b></span></button></div>`;
   let handler = null;
@@ -33,12 +34,18 @@
     $('#main').innerHTML = `<div class="hero">${pic('d10_kvesal', 'A resplendent quetzal')}</div><section class="panel"><p class="over">Pandanus</p><h1>Quetzal Divide</h1><p class="lead">Costa Rica, 1 March. Before you begin your degree in biology, you want to know whether you can read a forest. You have twenty days to walk from the Caribbean to the Pacific.</p>
       <p>Nobody must see you, and nobody will help you. You carry what you need, sleep where you can, and write down every species that you can name with certainty. Fifty will do.</p>
       <div class="choices">${has ? `<button class="main" data-c="cont" data-enter="1"><span><b>Continue: day ${S().day}, ${U.count()} species</b></span></button>` : ''}<button class="${has ? '' : 'main'}" data-c="new" ${has ? '' : 'data-enter="1"'}><span><b>New crossing</b></span></button><button data-c="file"><span><b>Load a saved game</b></span></button></div><p class="src"><a href="../index.html">All Pandanus games</a></p></section>`;
-    on(v => { if (v === 'cont') resume(); else if (v === 'file') SaveFile.load(); else { ST.set(ST.fresh()); QD.KIT.forEach(k => { S().kit[k.id] = !!(k.need || k.def); }); pack(); } });
+    on(v => { if (v === 'cont') resume(); else if (v === 'file') SaveFile.load(); else route(); });
+  }
+  function route() {
+    ST.set(ST.fresh()); $('#hud').hidden = $('#profile').hidden = true;
+    $('#main').className = 'wide'; $('#main').innerHTML = `<section class="panel"><h2>Which way over the mountains?</h2><p class="lead">Both routes begin at the same beach and reach the Pacific in sixteen stages. They part in the cloud forest of Tapantí.</p>${btns([
+      { v: 'pass', t: 'The pass', d: '173 km. The highest point is about 2,400 m, in the oak forest.', cls: 'main' }, { v: 'hard', t: 'Hard: the páramo', d: '177 km and a thousand metres more to climb. Over a bare ridge at 3,359 m, with a night close to freezing at 3,000 m.' }]).replace('data-c="pass"', 'data-c="pass" data-enter="1"')}</section>`;
+    on(v => { const s = ST.fresh(); s.hard = v === 'hard'; ST.set(s); QD.KIT.forEach(k => { s.kit[k.id] = !!(k.need || k.def); }); pack(); });
   }
   function pack() {
-    const s = S(); s.phase = 'pack'; s.food = s.kit.extra ? 6 : 4;
+    const s = S(); s.phase = 'pack'; s.food = 4 + QD.KIT.reduce((a, k) => a + (k.days && s.kit[k.id] ? k.days : 0), 0);
     const w = U.weight();
-    show(`<h2>What goes into the pack?</h2><p class="lead">Every gram walks 173 kilometres with you. Above 12 kg you slow down; above 15 kg you do not leave at all.</p>
+    show(`<h2>What goes into the pack?</h2><p class="lead">Every gram walks ${Math.round(U.total())} kilometres with you.${s.hard ? ' You will spend a night at 3,000 metres, close to freezing: think about what lies between you and the ground.' : ''} Above 12 kg you slow down; above 15 kg you do not leave at all.</p>
       <div class="kit">${QD.KIT.map(k => `<label class="${k.need ? 'need' : ''}"><input type="checkbox" data-kit="${k.id}" ${k.need || s.kit[k.id] ? 'checked' : ''} ${k.need ? 'disabled' : ''}><b>${esc(k.name)}</b><i>${k.kg.toFixed(1)} kg</i><small>${esc(k.why)}</small></label>`).join('')}
       <label class="need"><input type="checkbox" checked disabled><b>Bottle with a litre of water</b><i>1.2 kg</i><small>You fill it again every evening.</small></label><label class="need"><input type="checkbox" checked disabled><b>Food for four days and four protein bars</b><i>2.7 kg</i><small>After that you live on what you find. The bars are for the worst day.</small></label></div>
       <div class="scale"><i style="width:${w / 15 * 100}%" class="${w > 12 ? 'heavy' : ''}"></i><b>${w.toFixed(1)} kg</b><span style="left:80%">12</span><span style="left:98%">15</span></div>${go('Shoulder the pack and go')}`, '', 'wide');
@@ -48,8 +55,9 @@
   /* ---- a stage ---- */
   function startStage() {
     const s = S(), n = s.stage; s.phase = 'march'; s.km = 0; s.qi = 0; s.stageDone = 0; s.camp = null;
-    const ids = Object.keys(QD.QUIZ).filter(k => parseInt(k, 10) === n), at = a => ids.filter(k => QD.QUIZ[k].at === a), task = k => ({ t: 'task', id: k });
-    const mid = ids.filter(k => !QD.QUIZ[k].at).map(task);
+    const ids = Object.keys(QD.QUIZ).filter(k => parseInt(k, 10) === n && (!QD.QUIZ[k].hard || s.hard)), at = a => ids.filter(k => QD.QUIZ[k].at === a), task = k => ({ t: 'task', id: k });
+    const free = ids.filter(k => !QD.QUIZ[k].at), mid = free.filter(k => !QD.QUIZ[k].quick).map(task);
+    free.filter(k => QD.QUIZ[k].quick).forEach((k, i) => mid.splice(2 * i + 1, 0, task(k)));   // short encounters between the long ones
     const evs = Object.keys(QD.EVENTS).filter(e => QD.EVENTS[e].stage === n);
     evs.forEach(e => { if (!QD.EVENTS[e].rainOnly || s.rain) mid.splice(n === 12 || n === 16 ? 1 : Math.min(2, mid.length), 0, { t: 'event', id: e }); });
     s.queue = at('dawn').map(task).concat([{ t: 'nav' }], mid, at('dusk').map(task));
@@ -66,7 +74,7 @@
   const named = k => QD.QUIZ[k].steps.filter(q => q.sp).every(q => S().found[q.sp]);
   function intro() {
     const s = S(), st = U.stage(); s.phase = 'intro';
-    show(`<p class="over">Day ${s.day} · stage ${s.stage} of 16</p><h2>${esc(st.title)}</h2><p class="lead">${esc(st.intro)}</p>
+    show(`<p class="over">Day ${s.day} · stage ${s.stage} of 16${s.hard ? ' · Hard' : ''}</p><h2>${esc(st.title)}</h2><p class="lead">${esc(st.intro)}</p>
       <ul class="facts"><li><b>${st.km} km</b> to the next camp</li><li><b>${st.pts[0][2]} → ${st.pts[st.pts.length - 1][2]} m</b> above the sea</li><li><b>${s.rain ? 'Rain' : 'Dry'}</b> ${s.rain ? 'since before dawn' : 'for the moment'}</li></ul>
       ${s.day > 16 ? '<p class="alert">You are behind plan. Your strength is running out faster than before, and after Day 20 it will be gone.</p>' : ''}${go('Set out')}`, land());
     on(() => { s.phase = 'march'; step(); });
@@ -86,7 +94,10 @@
   function legCost(km, p) {
     const s = S(), st = U.stage(), up = Math.max(0, U.where(st, s.km + km).alt - U.where(st, s.km).alt), heavy = U.weight() > 12 ? 1.25 : 1;
     const h = km / (PACE[p][0] * (s.rain ? 0.9 : 1) / heavy) + up / 700;
-    return { min: h * 60, e: h * PACE[p][1] * heavy * (s.day > 16 ? 1.35 : 1) + up / 160 };
+    // kilocalories: Pandolf equation (terrain factor 1.5, heavy brush) plus lifting body and pack at 25 per cent efficiency
+    const W = QD.BASE.body, L = U.weight(), flat = km / (PACE[p][0] * (s.rain ? 0.9 : 1) / heavy), v = km / flat / 3.6 || 0;
+    const kcal = ((1.5 * W + 2 * (W + L) * (L / W) ** 2) * h + 1.5 * (W + L) * 1.5 * v * v * flat) * 3600 / 4184 + (W + L) * 9.81 * up / 0.25 / 4184;
+    return { h, kcal, min: h * 60, e: h * PACE[p][1] * heavy * (s.day > 16 ? 1.35 : 1) + up / 160 };
   }
   function march(to) {
     const s = S(), km = to - s.km, late = s.minute > U.SUNSET - 90;
@@ -95,7 +106,7 @@
       btns(Object.keys(PACE).map(p => ({ v: p, t: PACE[p][2], d: PACE[p][3] + ' ' + Math.round(legCost(km, p).min) + ' min.' })).concat(s.km > 0 && s.minute > 840 ? [{ v: 'stop', t: 'Stop here for the night', d: 'You will finish this stage tomorrow.' }] : [])), land());
     on(p => {
       if (p === 'stop') return arrive(true);
-      const c = legCost(km, p); spend(c.min); s.km = to; if (s.rain) s.wet = 1;
+      const c = legCost(km, p); spend(c.min); s.burn += c.kcal; s.walkH += c.h; s.km = to; if (s.rain) s.wet = 1;
       if (!energy(-c.e)) return;
       const q = s.queue[s.qi];
       if (p === 'hurry' && s.energy < 22 && Math.random() < 0.3) return over('fall');
@@ -140,7 +151,7 @@
   }
   function drawTask() {
     const z = QD.QUIZ[T.k], st = z.steps[T.i], tx = QD.TASKS[T.k], two = z.img.length > 1;
-    const img = two ? `<div class="pair">${z.img.map((n, i) => pic(n, 'Drawing for this observation') + `<em>${i ? 'second' : 'first'}</em>`).map(x => `<div>${x}</div>`).join('')}</div>` : pic(z.img[0], 'Drawing for this observation');
+    const img = two ? `<div class="pair">${z.img.map((n, i) => pic(n, 'Drawing for this observation') + `<em>${i ? 'second' : 'first'}</em>`).map(x => `<div>${x}</div>`).join('')}</div>` : draw(z);
     show(`<p class="over">Observation ${T.i + 1} of ${z.steps.length}${T.again ? ' · a second chance' : ''}</p><h2>${esc(tx[0])}</h2>${T.i === 0 ? `<p>${esc(tx[1])}</p>` : T.out.map(o => `<p class="noted">${esc(o)}</p>`).join('')}
       <p class="lead q">${esc(st.q)}</p>${T.msg ? `<p class="hint">${esc(T.msg)}</p>` : ''}${btns(T.orders[T.i].map(i => ({ v: i, t: st.a[i], off: T.tried === i, cls: T.tried === i ? 'wrong' : '' })))}`, img, 'task');
     on(answer);
@@ -164,16 +175,16 @@
   }
   function nextStep() { T.tried = null; T.msg = ''; T.i++; if (T.i < QD.QUIZ[T.k].steps.length) return drawTask(); result(); }
   function result() {
-    const s = S(), t = T, tx = QD.TASKS[t.k]; T = null; spend(25);
+    const s = S(), t = T, tx = QD.TASKS[t.k]; T = null; spend(QD.QUIZ[t.k].quick ? 10 : 25);
     if (t.lost === 0 || t.got.length) { s.stageDone++; s.done[t.k] = s.day; }
     if (!t.back) s.qi++; else s.night = s.night.filter(k => k !== t.k);
     t.got.forEach(i => note('Named ' + QD.SPECIES[i][1] + '.'));
     const have = QD.QUIZ[t.k].steps.filter(x => x.sp).map(x => x.sp).filter(i => s.found[i]);
     const next = t.back || step;
     if (!have.length) {
-      show(`<h2>Not this time</h2>${t.out.map(o => `<p class="noted">${esc(o)}</p>`).join('')}<p class="lead">You leave the line in your notebook empty. A species counts only when you can name it from the evidence.</p>${go('Go on')}`, pic(QD.QUIZ[t.k].img[0]), 'task'); return on(next);
+      show(`<h2>Not this time</h2>${t.out.map(o => `<p class="noted">${esc(o)}</p>`).join('')}<p class="lead">You leave the line in your notebook empty. A species counts only when you can name it from the evidence.</p>${go('Go on')}`, draw(QD.QUIZ[t.k]), 'task'); return on(next);
     }
-    const f = have.map(i => U.photo(i, 1) || pic(QD.QUIZ[t.k].img[Math.min(have.indexOf(i), QD.QUIZ[t.k].img.length - 1)])).join('');
+    const f = have.map(i => U.photo(i, 1) || draw(QD.QUIZ[t.k], Math.min(have.indexOf(i), QD.QUIZ[t.k].img.length - 1))).join('');
     show(`<p class="over">${t.got.length ? 'New in your notebook: ' + U.count() + ' of 50' : 'In your notebook'}</p>${have.map(i => `<h2>${esc(QD.SPECIES[i][1])}</h2><p class="sci">${esc(QD.SPECIES[i][0])}</p><p class="${have.length > 1 ? '' : 'big'}">${esc(QD.SPECIES[i][3])}</p>`).join('')}
       ${t.lost ? t.out.slice(-1).map(o => `<p class="noted">${esc(o)}</p>`).join('') : ''}<p class="src">Sources: ${U.sources(t.k)}</p>${go('Go on')}`, f, 'task photos' + (have.length > 1 ? ' twin' : ''));
     on(next);
@@ -181,13 +192,22 @@
 
   /* ---- camp ---- */
   function arrive(early) {
-    const s = S(), st = U.stage(), alt = U.where(st, s.km).alt, set = alt < 400 ? 'low' : alt < 1400 ? 'hill' : 'high';
+    const s = S(), st = U.stage(), alt = U.where(st, s.km).alt, set = zone() === QD.ZONES.paramo && alt > 2500 ? 'paramo' : alt < 400 ? 'low' : alt < 1400 ? 'hill' : 'high';
     const all = QD.SITES[set].map((_, i) => i), good = shuffle(all.filter(i => QD.SITES[set][i][2] === 2 && (QD.SITES[set][i][1] || s.kit.tarp)))[0];
     s.camp = { early: !!early, set, sites: shuffle([good].concat(shuffle(all.filter(i => QD.SITES[set][i][2] < 2)).slice(0, 2))), looked: {}, site: null, water: 0, fished: 0, fire: 0, alt };
     if (early) note('Stopped before the end of the stage.');
     camp();
   }
   const coco = () => [1, 2, 15, 16].includes(S().stage), pool = () => S().camp.alt < 1550;
+  // plant food by height and zone, with records of fruit in March (docs/quetzal_podklady/jidlo_C.json). kcal per kg: USDA (banana 890, blackberry 430), Costa Rican samples of cooked peach palm fruit about 1,900
+  function plantFood() {
+    const s = S(), z = U.stage().zone, a = s.camp.alt;
+    if (z === 'cloud' || z === 'slope' || z === 'paramo') return a > 1300 ? { t: 'Pick wild blackberries', d: '30 min. Sweet, but hardly any energy.', min: 30, p: 0.85, kg: [0.2, 0.2], k: 430, name: 'ripe blackberries' } : null;
+    if (a < 300) return { t: 'Look for bananas growing wild', d: '45 min', min: 45, p: 0.75, kg: [0.6, 0.8], k: 890, name: 'bananas, without the skins' };
+    if (z === 'foothill' && a < 1000) return { t: 'Gather peach palm fruit, pejibaye', d: '60 min to knock the fruit off the spiny palm with a long pole, then three hours in the pot: raw, it is caustic.' + (s.camp.fire ? '' : ' You need a fire.'), min: 60, p: 0.75, kg: [0.4, 0.6], k: 1900, name: 'peach palm fruit', boil: 1, off: !s.camp.fire };
+    return null;
+  }
+  const grubs = () => S().camp.alt < 1200 && !['cloud', 'slope', 'paramo'].includes(U.stage().zone);
   function camp(msg) {
     const s = S(), c = s.camp; if (s.over) return end(); s.phase = 'camp';
     const P = QD.SITES[c.set], dark = s.minute > U.SUNSET, list = [];
@@ -197,10 +217,13 @@
       list.push({ v: 'site' + i, t: 'Sleep there', d: p[1] ? 'Natural shelter, ' + build + ' min to prepare' : (s.kit.tarp ? 'Build a shelter with the tarpaulin, ' : 'Roof of leaves only, ') + build + ' min', cls: 'sub' });
     });
     else {
-      if (!c.water) { list.push({ v: 'tab', t: 'Fill the bottle and use water tablets', d: 'For ' + s.tablets + ' more evenings, 30 min', off: !s.kit.tablets || !s.tablets }); list.push({ v: 'boil', t: 'Light a fire and boil water', d: (s.rain ? 'Everything is wet: 90 min' : '50 min') + '. A fire also dries your clothes.', off: !s.kit.fire }); list.push({ v: 'raw', t: 'Drink from the stream as it is', d: 'No time at all' }); }
+      if (!c.water) { list.push({ v: 'tab', t: 'Fill the bottle and use water-purification tablets', d: 'For ' + s.tablets + ' more evening' + (s.tablets === 1 ? '' : 's') + ', 30 min', off: !s.kit.tablets || !s.tablets }); list.push({ v: 'boil', t: 'Light a fire and boil water', d: (s.rain ? 'Everything is wet: 90 min' : '50 min') + '. A fire also dries your clothes.', off: !s.kit.fire }); list.push({ v: 'raw', t: 'Drink from the stream as it is', d: 'No time at all' }); }
       else if (!c.fire && s.kit.fire) list.push({ v: 'fire', t: 'Light a fire', d: (s.rain ? '80 min' : '40 min') + '. It dries your clothes and keeps you warm.' });
-      if (pool() && s.kit.line && c.fished < 2) list.push({ v: 'fish', t: c.fished ? 'Fish for another hour' : 'Fish in the stream', d: '60 min' + (c.fire || c.fished ? '' : '. You need a fire to cook or smoke the catch.'), off: !c.fire });
-      if (coco() && !c.coco) list.push({ v: 'coco', t: 'Collect fallen coconuts', d: '40 min. Water and flesh for most of a day.' });
+      if (pool() && s.kit.line && c.fished < 3) list.push({ v: 'fish', t: c.fished ? 'Fish for one more hour' : 'Fish in the stream', d: '60 min' + (c.fire || c.fished ? '' : '. You need a fire to cook or smoke the catch.'), off: !c.fire });
+      const pf = c.plant ? null : plantFood(); if (pf) list.push({ v: 'plant', t: pf.t, d: pf.d, off: pf.off });
+      if (grubs() && s.kit.machete && !c.grub) list.push({ v: 'grub', t: 'Split a fallen palm and look for weevil grubs', d: '45 min' + (c.fire ? '' : '. You need a fire to roast them.'), off: !c.fire });
+      if (c.alt > 1900 && !c.bed) list.push({ v: 'bed', t: 'Build a thick bed of grass and branches', d: '40 min. It keeps you off the cold ground.' });
+      if (coco() && !c.coco) list.push({ v: 'coco', t: 'Collect fallen coconuts', d: '40 min. Two of them hold about a day\'s energy.' });
       (s.night || []).forEach(k => { if (!c.early) list.push({ v: 'night' + k, t: 'After dark: ' + QD.TASKS[k][0], d: 'An observation', cls: 'obs' }); });
       if (s.food < 1 && s.bars) list.push({ v: 'bar', t: 'Eat two protein bars', d: 'Your emergency supply: ' + s.bars + ' left', off: s.bars < 2 || c.bar });
       const last = s.stage === 16 && !c.early;
@@ -220,23 +243,37 @@
     if (v === 'boil') { c.water = 1; c.fire = 1; s.wet = 0; spend(s.rain ? 90 : 50); return camp('The water has boiled, and your clothes are steaming beside the fire.'); }
     if (v === 'raw') { c.water = 2; return camp('It looks perfectly clear. That tells you nothing.'); }
     if (v === 'fire') { c.fire = 1; s.wet = 0; spend(s.rain ? 80 : 40); return camp('The fire catches at last. Your clothes begin to dry.'); }
-    if (v === 'fish') { c.fished++; spend(60); energy(-1); const n = Math.random() < 0.75 ? (Math.random() < 0.4 ? 1.5 : 1) : 0; return n ? gain(n, n > 1 ? 'A good hour: fish for a day and a half. What you do not eat tonight you smoke over the fire.' : 'Fish for a day. What you do not eat tonight you smoke over the fire.') : camp('An hour, and not one bite.'); }
-    if (v === 'coco') { c.coco = 1; spend(40); return gain(0.75, 'Two coconuts open under your blows. You drink one and keep the flesh.'); }
+    if (v === 'fish') { c.fished++; spend(60); energy(-1); const kg = Math.random() < 0.8 ? 0.2 + Math.random() * 1.4 : 0; return kg ? gain(kg * 600 / QD.BASE.kcal, `${kg.toFixed(1)} kg of fish: about ${Math.round(kg * 60) * 10} kilocalories once the bones are out. Good protein, but less energy than you hoped.`) : camp('An hour, and not one bite.'); }
+    if (v === 'coco') { c.coco = 1; spend(40); return gain(1, 'Two coconuts open under your blows. You drink the water and keep the flesh: about 800 grams, and more than 2,500 kilocalories.'); }
+    if (v === 'plant') {
+      const f = plantFood(); c.plant = 1; spend(f.min); energy(-1); if (s.over) return;
+      if (Math.random() > f.p) return camp('You search for as long as you dare. Nothing ripe within reach.');
+      const kg = f.kg[0] + Math.random() * f.kg[1]; if (f.boil) c.pot = s.minute + 180;
+      return gain(kg * f.k / QD.BASE.kcal, `${kg.toFixed(1)} kg of ${f.name}: about ${(Math.round(kg * f.k / 50) * 50).toLocaleString('en-GB')} kilocalories, mostly carbohydrate.${f.boil ? ' The pot will have to boil for three hours before you can eat or sleep.' : ''}`);
+    }
+    if (v === 'grub') {
+      c.grub = 1; spend(45); energy(-1); if (s.over) return;
+      return Math.random() < 0.75 ? gain(400 / QD.BASE.kcal, 'Fat, creamy-white grubs lie in tunnels in the soft heart of the palm. Roasted, they give you protein and fat, about 400 kilocalories. In Honduras, in Panama and in the Amazon people eat them too.') : camp('The palm is still hard and sound. No grubs tonight.');
+    }
     if (v.startsWith('night')) { s.minute = Math.max(s.minute, U.SUNSET + 45); return task({ id: v.slice(5) }, () => camp()); }
-    if (v === 'bar') { s.bars -= 2; c.bar = 1; energy(6); return camp('Sweet, dry and wonderful.'); }
+    if (v === 'bed') { c.bed = 1; spend(40); return camp('You cut grass and thin branches until the bed is as thick as your forearm is long. It will be flat by morning, but dry.'); }
+    if (v === 'bar') { s.bars -= 2; c.bar = 1; s.debt -= 600; s.eaten += 600; energy(6); return camp('Sweet, dry and wonderful.'); }
     if (v === 'finish') { s.phase = 'won'; ST.save(); return end(); }
     if (v === 'sleep' || v === 'rest') sleep(v === 'rest');
   }
+  // found food never loads the pack above 12 kg; about a day's food is eaten the same evening
   function gain(n, t) {
-    const s = S(), room = (15 - U.weight()) / QD.BASE.ration, k = Math.max(0, Math.min(n, room)); s.food += k; camp(t + (k < n ? ' You cannot carry all of it.' : ''));
+    const s = S(), room = (12 - U.weight()) / QD.BASE.ration + 1, k = Math.max(0, Math.min(n, room)); s.food += k; camp(t + (k < n - 0.05 ? (k > 0.05 ? ' You leave part of it: above 12 kg the pack would slow you down.' : ' You leave it where it is: your pack is heavy enough.') : ''));
   }
   function sleep(rest) {
     const s = S(), c = s.camp, q = QD.SITES[c.set][c.site][2], cold = zone().cold, out = []; s.phase = 'night';
+    if (c.pot) s.minute = Math.max(s.minute, c.pot);
     // food
     let e = 0;
-    if (s.food >= 1) { s.food -= 1; e += 10; out.push('You eat a proper meal.'); }
-    else if (s.food > 0) { e += 4; s.food = 0; out.push('You eat the little that is left.'); }
-    else { e -= 12; out.push('There is nothing to eat. You lie awake and think about bread.'); }
+    const K = QD.BASE.kcal, used = s.burn + 8 * QD.BASE.body * 0.95 + Math.max(0, 16 - s.walkH) * QD.BASE.body * 2, want = used / K, eat = Math.min(s.food, want), fed = eat / want, n = x => (Math.round(x / 50) * 50).toLocaleString('en-GB');
+    s.food = Math.max(0, s.food - eat); s.debt += used - eat * K; s.used += used; s.eaten += eat * K; s.burn = 0; s.walkH = 0; e += -12 + 22 * fed;
+    out.push(`The day cost you about ${n(used)} kilocalories. ` + (fed > 0.97 ? 'You eat as much as you burned, and feel human.' : fed > 0.05 ? `You had food for ${n(eat * K)}, and your body lends you the rest.` : 'There is nothing to eat. You lie awake and think about bread.'));
+    if (s.debt > 9000) { e -= Math.min(10, (s.debt - 9000) / 1500); out.push('You are getting thinner. Your belt is on a new hole, and hills that were easy a week ago are not easy now.'); }
     // sleep
     const late = s.minute > 1290;
     if (q === 2) { e += 28; out.push('The shelter stays dry. You sleep well.'); }
@@ -245,6 +282,11 @@
     if (s.kit.mat) e += 4;
     if (late) { e -= 5; out.push('It was very late when you lay down.'); }
     if (cold && (s.wet || !c.fire) && c.alt > 1400) { const x = s.wet ? 12 : 4; e -= x * cold; out.push(s.wet ? 'Wet clothes and mountain air: you cannot get warm.' : 'Without a fire the cold creeps up from the ground.'); }
+    if (c.alt > 1900 && !c.bed && !s.kit.mat) { e -= 5 * cold; out.push('The ground draws the warmth out of you all night.'); }
+    if (c.set === 'paramo') {
+      if (s.wet && !c.fire && q < 2) return over('cold');
+      out.push('Towards morning the air is only a few degrees above freezing.');
+    }
     if (c.water === 2 && Math.random() < 0.4) { e -= hurt(26); out.push('Before dawn your stomach turns over. The clear water was not clean.'); }
     if (s.day >= 16) { e -= 8; out.push('Your body is running on reserves. You wake up almost as tired as you were.'); }
     if (rest) e += 24;
@@ -266,6 +308,7 @@
   function over(kind, text) {
     const s = S(), pacific = s.stage >= 14 || s.stage <= 2;
     s.over = text || { collapse: 'You sit down to rest for a moment and cannot get up again. ' + (s.day > 16 ? '' : 'Too little food, too little sleep, too much weight or speed. ') + 'Your radio still works. The crossing is over.',
+      cold: 'Wet clothes, wind and a night close to freezing. First you shiver, then you stop shivering, and that is worse. You still manage to switch on the radio. Hypothermia ends the crossing.',
       fall: 'You are exhausted and you hurry. A wet root, a short fall, a dull crack: the ankle is broken. Your radio brings help, and the crossing is over.',
       eaten: pacific ? 'Day 21. You are too weak to watch the water. At the edge of the river something that looked like a log opens its jaws. In Costa Rica 40 crocodile attacks on people were reported for 1990 to 2009, 11 of them fatal. A rested walker would have kept away from the water.' : 'Day 21. You lie down under a tree and do not get up. The vultures come first, circling. Then the ants. A forest wastes nothing. No large cat is involved: the cats were the least of your worries.' }[kind];
     s.phase = 'over'; ST.save(); end();
@@ -274,14 +317,14 @@
     const s = S(), n = U.count(), win = s.phase === 'won';
     const h = win ? (n >= 50 ? 'From ocean to ocean' : 'The other ocean') : 'The crossing ends here';
     const t = win ? (n >= 50 ? `Warm water runs into your boots. It has taken you ${s.day} days, and there are ${n} species in your notebook. Whatever they ask you in your first term, you have met it in person.` : `You have reached the Pacific in ${s.day} days. The notebook holds ${n} species, and you wanted fifty. The forest is still there. So are the ones you missed.`) : s.over;
-    show(`<p class="over">Day ${s.day} · ${Math.round(U.walked())} km · ${n} species</p><h2>${h}</h2><p class="lead">${esc(t)}</p><div class="choices">${!win && ST.hasMorning() ? '<button class="main" data-c="morning" data-enter="1"><span><b>Go back to the start of this stage</b></span></button>' : ''}<button data-c="book"><span><b>Open the notebook</b></span></button><button data-c="new"><span><b>Start a new crossing</b></span></button></div>`, win ? pic(QD.ZONES.pacific.img, 'The Pacific coast') : land());
-    on(v => { if (v === 'book') return U.book(); if (v === 'morning') { if (ST.loadMorning()) { S().over = null; if (S().energy < 35) S().energy = 35; S().phase === 'march' && !S().queue.length ? startStage() : resume(); } return; } ST.set(ST.fresh()); QD.KIT.forEach(k => { S().kit[k.id] = !!(k.need || k.def); }); pack(); });
+    show(`<p class="over">Day ${s.day} · ${Math.round(U.walked())} km · ${n} species</p><h2>${h}</h2><p class="lead">${esc(t)}</p>${s.used ? `<p class="noted">You used about ${Math.round(s.used / 1000)},000 kilocalories and ate ${s.eaten < 500 ? 'almost nothing' : 'about ' + Math.round(s.eaten / 1000) + ',000'}. ${s.debt > 2000 ? 'You are roughly ' + (s.debt / 7700).toFixed(1) + ' kg lighter.' : ''}</p>` : ''}<div class="choices">${!win && ST.hasMorning() ? '<button class="main" data-c="morning" data-enter="1"><span><b>Go back to the start of this stage</b></span></button>' : ''}<button data-c="book"><span><b>Open the notebook</b></span></button><button data-c="new"><span><b>Start a new crossing</b></span></button></div>`, win ? pic(QD.ZONES.pacific.img, 'The Pacific coast') : land());
+    on(v => { if (v === 'book') return U.book(); if (v === 'morning') { if (ST.loadMorning()) { S().over = null; if (S().energy < 35) S().energy = 35; S().phase === 'march' && !S().queue.length ? startStage() : resume(); } return; } route(); });
   }
 
   /* ---- input ---- */
   const DO = { book: () => U.book(), map: () => U.map(), help: () => U.help(), close: () => U.close(), save: () => SaveFile.save(false), load: () => SaveFile.load(),
     restart: () => { U.open('<h2>Start again?</h2><p class="lead">This crossing and its notebook will be lost, unless you have saved them to a file.</p><div class="choices"><button data-do="reallynew"><span><b>Yes, start a new crossing</b></span></button><button data-do="close"><span><b>No, keep walking</b></span></button></div>'); },
-    reallynew: () => { U.close(); ST.set(ST.fresh()); QD.KIT.forEach(k => { S().kit[k.id] = !!(k.need || k.def); }); pack(); } };
+    reallynew: () => { U.close(); route(); } };
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (e.target.id === 'overlay') return U.close(); if (!b || b.disabled) return;
     if (b.dataset.do) return DO[b.dataset.do]();

@@ -1,4 +1,4 @@
-/* Real photographs from Wikimedia Commons: species -> a author, l licence, lu licence link, u file page, n note. Files: img/foto/<species>.jpg, reduced in size. */
+/* Real photographs from Wikimedia Commons and iNaturalist: species -> a author, l licence, lu licence link, u source page, s source if not Commons, n note. Files: img/foto/<species>.jpg, reduced in size. */
 window.QD = window.QD || {};
 QD.PHOTOS = {
 "dermochelys": {
@@ -417,5 +417,238 @@ QD.PHOTOS = {
 "l": "CC BY-SA 3.0",
 "lu": "https://creativecommons.org/licenses/by-sa/3.0",
 "u": "https://commons.wikimedia.org/wiki/File:Keel_billed_toucan_costa_rica_(cropped).jpg"
+},
+"ateles": {
+"a": "relet",
+"l": "CC0",
+"lu": "https://creativecommons.org/publicdomain/zero/1.0/",
+"u": "https://www.inaturalist.org/observations/127581475",
+"s": "iNaturalist"
+},
+"potos": {
+"a": "Julio-César Chávez",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/266273462",
+"s": "iNaturalist"
+},
+"tamandua": {
+"a": "Justin Philbois",
+"l": "CC0",
+"lu": "https://creativecommons.org/publicdomain/zero/1.0/",
+"u": "https://www.inaturalist.org/observations/86654070",
+"s": "iNaturalist"
+},
+"cuniculus": {
+"a": "Fábio Olmos",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/59780097",
+"s": "iNaturalist"
+},
+"didelphis": {
+"a": "przese",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/64128286",
+"s": "iNaturalist"
+},
+"eurypyga": {
+"a": "er-birds",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/154038133",
+"s": "iNaturalist"
+},
+"cinclus": {
+"a": "Rajan Rao",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/176539682",
+"s": "iNaturalist"
+},
+"tigrisoma": {
+"a": "Federico Figueroa Cabezas",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/148784360",
+"s": "iNaturalist"
+},
+"jacana": {
+"a": "Norman Salazar Arguedas",
+"l": "CC BY-SA 4.0",
+"lu": "https://creativecommons.org/licenses/by-sa/4.0/",
+"u": "https://www.inaturalist.org/observations/34181221",
+"s": "iNaturalist"
+},
+"megaceryle": {
+"a": "Pål A. Olsvik",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/190426877",
+"s": "iNaturalist"
+},
+"ramphocelus": {
+"a": "Sam Kieschnick",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/28022768",
+"s": "iNaturalist"
+},
+"coragyps": {
+"a": "Don Loarie",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/192505970",
+"s": "iNaturalist"
+},
+"crax": {
+"a": "Cricket Raspet",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/222587319",
+"s": "iNaturalist"
+},
+"pteroglossus": {
+"a": "Tom Kennedy",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/102995344",
+"s": "iNaturalist"
+},
+"junco": {
+"a": "gwynmwilliams",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/402577361",
+"s": "iNaturalist"
+},
+"selasphorus": {
+"a": "Dan Vickers",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/255947551",
+"s": "iNaturalist"
+},
+"iguana": {
+"a": "Malo Ramírez",
+"l": "CC0",
+"lu": "https://creativecommons.org/publicdomain/zero/1.0/",
+"u": "https://www.inaturalist.org/observations/143842329",
+"s": "iNaturalist"
+},
+"ctenosaura": {
+"a": "Attila Oláh",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/148522733",
+"s": "iNaturalist"
+},
+"micrurus": {
+"a": "Camille Boucher",
+"l": "CC0",
+"lu": "https://creativecommons.org/publicdomain/zero/1.0/",
+"u": "https://www.inaturalist.org/observations/254856838",
+"s": "iNaturalist"
+},
+"oxybelis": {
+"a": "Trevor Van Loon",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/118117583",
+"s": "iNaturalist"
+},
+"smilisca": {
+"a": "Kurt lindhult",
+"l": "CC BY-SA 4.0",
+"lu": "https://creativecommons.org/licenses/by-sa/4.0/",
+"u": "https://www.inaturalist.org/observations/154405737",
+"s": "iNaturalist"
+},
+"rhinella": {
+"a": "Tommy Andriollo",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/336411626",
+"s": "iNaturalist"
+},
+"prosoblepon": {
+"a": "Dennis White",
+"l": "CC0",
+"lu": "https://creativecommons.org/publicdomain/zero/1.0/",
+"u": "https://www.inaturalist.org/observations/38588490",
+"s": "iNaturalist"
+},
+"leptodactylus": {
+"a": "Scott Loarie",
+"l": "CC0",
+"lu": "https://creativecommons.org/publicdomain/zero/1.0/",
+"u": "https://www.inaturalist.org/observations/406720287",
+"s": "iNaturalist"
+},
+"trichonephila": {
+"a": "Lena Struwe",
+"l": "CC BY-SA 4.0",
+"lu": "https://creativecommons.org/licenses/by-sa/4.0/",
+"u": "http://www.inaturalist.org/observations/2845383",
+"s": "iNaturalist"
+},
+"caligo": {
+"a": "James Telford",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/37034864",
+"s": "iNaturalist"
+},
+"eciton": {
+"a": "Luke Padon",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/167258726",
+"s": "iNaturalist"
+},
+"megaloprepus": {
+"a": "Irene",
+"l": "CC0",
+"lu": "https://creativecommons.org/publicdomain/zero/1.0/",
+"u": "https://www.inaturalist.org/observations/272801787",
+"s": "iNaturalist"
+},
+"gecarcinus": {
+"a": "Logan J.L. Bradley",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/339974953",
+"s": "iNaturalist",
+"n": "iNaturalist lists it as Hartnollius quadratus."
+},
+"rhynchophorus": {
+"a": "David A. Rodríguez Arias",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/205174175",
+"s": "iNaturalist",
+"n": "The adult weevil."
+},
+"ceiba": {
+"a": "Christine Braaten",
+"l": "CC0",
+"lu": "https://creativecommons.org/publicdomain/zero/1.0/",
+"u": "https://www.inaturalist.org/observations/261794312",
+"s": "iNaturalist"
+},
+"cecropia": {
+"a": "Melissa McMasters",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/105813155",
+"s": "iNaturalist"
+},
+"hippomane": {
+"a": "Ashwin Srinivasan",
+"l": "CC BY 4.0",
+"lu": "https://creativecommons.org/licenses/by/4.0/",
+"u": "https://www.inaturalist.org/observations/104081885",
+"s": "iNaturalist"
 }
 };

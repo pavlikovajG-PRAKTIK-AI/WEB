@@ -5,10 +5,11 @@ QD.ZONES = {
   lowland:  { name: 'Caribbean lowland', img: 'krajina_1_karibska_nizina', rain: 0.55, cold: 0, color: '#1f7a5c' },
   foothill: { name: 'Foothills', img: 'krajina_2_podhuri', rain: 0.5, cold: 0, color: '#4f8a2f' },
   cloud:    { name: 'Cloud forest', img: 'krajina_3_mlzny_les', rain: 0.65, cold: 1, color: '#4a7392' },
+  paramo:   { name: 'Páramo', img: 'krajina_6_paramo', credit: 'Photo: <a href="https://commons.wikimedia.org/wiki/File:152cerrodelamuerte.JPG" target="_blank" rel="noopener">Jimfbleak</a>, CC BY-SA 3.0, cropped', rain: 0.5, cold: 1.6, color: '#8a8f3c' },
   slope:    { name: 'Pacific slope', img: 'krajina_4_pacificky_svah', rain: 0.3, cold: 0.5, color: '#a86a1c' },
   pacific:  { name: 'Pacific lowland', img: 'krajina_5_pacificka_nizina', rain: 0.25, cold: 0, color: '#a3152e' }
 };
-QD.STAGES = [
+const STAGE_TEXT = [
   ['lowland', 'The turtle beach', 'The Caribbean is behind you. Between you and the other ocean lie 173 kilometres and a mountain range.'],
   ['lowland', 'Slow water', 'Flat, wet country. The rivers here run against you, back to the sea you have left.'],
   ['lowland', 'The red frog', 'The ground begins to rise, so gently that you notice it only on the map.'],
@@ -20,12 +21,22 @@ QD.STAGES = [
   ['cloud', 'Into the mist', 'Cloud drifts between the trunks, and every branch carries a garden of its own.'],
   ['cloud', 'The green streamers', 'Steep, soaked and quiet. This is quetzal country.'],
   ['cloud', 'The divide', 'Today the water changes sides. Beyond the pass every stream runs to the Pacific.'],
-  ['slope', 'Over the ridge', 'A cold morning. Somewhere along this ridge runs the Interamericana highway.'],
+  ['slope', 'Over the ridge', 'A cold morning. Somewhere along this ridge runs the Interamericana.'],
   ['slope', 'Downhill', 'Your knees are complaining. The air is getting warmer and drier with every hour.'],
   ['pacific', 'Red bark', 'A different forest: lighter, drier, full of monkeys.'],
   ['pacific', 'Downstream', 'For the first time the river is going your way.'],
   ['pacific', 'The other ocean', 'You can smell salt. One river mouth is left between you and the beach.']
-].map((s, i) => ({ n: i + 1, zone: s[0], title: s[1], intro: s[2], km: QD.TRACK[i].km, pts: QD.TRACK[i].pts }));
+];
+// the Hard route differs in these stages
+const STAGE_HARD = {
+  10: ['cloud', 'The green streamers', 'Steep, soaked and quiet. This is quetzal country, and today the ground hardly ever stops rising.'],
+  11: ['paramo', 'The last trees', 'The oaks grow shorter and shorter, and then there are none. Tonight you sleep at three thousand metres.'],
+  12: ['paramo', 'Above the forest', 'Wind, grass and dwarf bamboo. The ridge rises to 3,359 metres, and somewhere along it runs the Interamericana. Beyond it every stream runs to the Pacific.'],
+  13: ['slope', 'Downhill', 'More than a thousand metres down in one day. Your knees are complaining, but every hour is warmer than the last.']
+};
+// chooses the route: the pass at 2,400 m, or the ridge above 3,000 m
+QD.setRoute = hard => { const T = hard ? QD.TRACK_HARD : QD.TRACK; QD.HARD = !!hard; QD.STAGES = STAGE_TEXT.map((t, i) => { const s = (hard && STAGE_HARD[i + 1]) || t; return { n: i + 1, zone: s[0], title: s[1], intro: s[2], km: T[i].km, pts: T[i].pts }; }); };
+QD.setRoute(false);
 
 /* need: always carried; def: ticked at the start */
 QD.KIT = [
@@ -35,14 +46,15 @@ QD.KIT = [
   { id: 'optics', kg: 0.6, name: 'Binoculars, notebook, torch, radio', need: 1, why: 'To see, to write it down, and to call for help once.' },
   { id: 'tarp', kg: 1.0, name: 'Tarpaulin and cord', def: 1, why: 'Lets you build a shelter where nature offers none.' },
   { id: 'machete', kg: 0.6, name: 'Machete', def: 1, why: 'Without it, building a shelter takes much longer.' },
-  { id: 'tablets', kg: 0.1, name: 'Water tablets, enough for 10 days', def: 1, why: 'Make water safe without a fire, if you give them time to work.' },
-  { id: 'fire', kg: 0.1, name: 'Lighter and fire steel', def: 1, why: 'Fire boils water, cooks fish and dries clothes.' },
+  { id: 'tablets', kg: 0.1, name: 'Water-purification tablets, enough for 10 days', def: 1, why: 'Make water safe without a fire, if you give them time to work.' },
+  { id: 'fire', kg: 0.3, name: 'Lighter, fire steel and a light pot', def: 1, why: 'Fire boils water, cooks what you catch and dries clothes.' },
   { id: 'aid', kg: 0.4, name: 'First-aid kit', def: 1, why: 'Halves the harm done by stings, bites and falls.' },
   { id: 'line', kg: 0.1, name: 'Fishing line and hooks', def: 1, why: 'The surest food on the way.' },
-  { id: 'extra', kg: 1.2, name: 'Food for two more days', def: 0, why: 'Heavy, but you may be glad of it above the last fishing pools.' },
-  { id: 'mat', kg: 0.5, name: 'Sleeping mat', def: 0, why: 'You sleep better, above all in the cold.' }
+  { id: 'meat', kg: 1.2, days: 2, name: 'Dried meat and nuts, two days', def: 1, why: 'Protein and fat, ready to eat without a fire.' },
+  { id: 'grain', kg: 1.2, days: 2, name: 'Oats, rice and nuts, two days', def: 1, why: 'Carbohydrates for the climbs. Rice needs a fire.' },
+  { id: 'mat', kg: 0.5, name: 'Sleeping mat', def: 0, why: 'Keeps you off the cold ground. You sleep better, above all in the mountains.' }
 ];
-QD.BASE = { water: 1.2, bars: 0.3, ration: 0.6 };   // kg: full bottle, four bars, food for one day
+QD.BASE = { water: 1.2, bars: 0.3, ration: 0.6, kcal: 2600, body: 65 };   // kg: full bottle, four bars, food for one day; kcal in that food; kg: the walker
 
 /* Camp sites: [what you see, natural shelter?, quality 0 bad, 1 fair, 2 good, what you find when you inspect it] */
 QD.SITES = {
@@ -69,6 +81,14 @@ QD.SITES = {
     ['A mossy hollow, soft as a mattress', 0, 0, 'Press the moss and water rises round your boot. Cold air will settle here.'],
     ['An overhang at the foot of a broken cliff', 1, 0, 'New, pale scars on the rock above and fresh blocks below. It is still coming down.'],
     ['A stand of bamboo on a gentle slope', 0, 1, 'Sheltered from the wind, but it drips all night.']
+  ],
+  paramo: [
+    ['A hollow behind a wall of boulders, out of the wind', 1, 2, 'Dry gravel, and the rocks stop the wind. There is room for a thick bed of grass and branches.'],
+    ['The last clump of stunted oaks below the ridge', 0, 2, 'The trunks break the wind, and there is dead wood on the ground.'],
+    ['The flat top of the ridge', 0, 0, 'Nothing taller than your knee grows here, and that is not by chance. The wind never stops.'],
+    ['The floor of a small basin', 0, 0, 'It looks sheltered, but cold air flows downhill and collects here. The ground is a sponge.'],
+    ['A bank beside a bog', 0, 0, 'Every footprint fills with water. You would be lying in it by midnight.'],
+    ['A thicket of dwarf bamboo', 0, 1, 'It takes the edge off the wind. The rest comes through.']
   ]
 };
 
