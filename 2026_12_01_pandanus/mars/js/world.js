@@ -344,9 +344,8 @@ MS.world = (function () {
     moduleAt(-15, -3, 4.6, 3.0, 'LAB-02', [0.25, 0.75], 23);
     const ll = labelSprite('LAB-02'); ll.position.set(-15, H(-15, -3) + 6.3, -3); scene.add(ll);
     tube(-10.5, -2, -5.5, -1, 1.3, 1.9);
-    // Greenhouse (geodesic dome) and tunnel
-    buildGreenhouse(18, -2);
-    tube(5.8, 0.5, 12.2, -0.5, 1.3, 1.9);
+    // Greenhouse (geodesic dome) and the tunnel you walk through
+    buildGreenhouse(MS.interior.GH.CX, MS.interior.GH.CZ);
     // Propellant plant
     const tk = [['LOX', -32, -24, 0xe8e6e1], ['CH4', -28.5, -24, 0xe8e6e1], ['H2O', -25, -24, 0xd8d6d1]];
     const tankMat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.25 });
@@ -515,8 +514,16 @@ MS.world = (function () {
   // photobioreactor: rings of upright clear tubes whose colour shows the culture (pale when empty, green when healthy,
   // brownish when it suffers), a culture tank with a pump and a heater; the algae grow in sunlight only. At night quilted insulating
   // curtains close inside the glass (the simulation draws the curtains too: less heat lost at night).
+  // glass, struts and curtains leave out the round opening of the tunnel (its axis at height y, on the west side)
+  function cutTunnel(mat, y) {
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = 'varying vec3 vCut;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 cutP = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ncutP = instanceMatrix * cutP;\n#endif\nvCut = cutP.xyz;');
+      sh.fragmentShader = 'varying vec3 vCut;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (vCut.x < 0.0 && length(vCut.yz - vec2(${y.toFixed(3)}, 0.0)) < 1.39) discard;`);
+    };
+    mat.customProgramCacheKey = () => 'cut' + y.toFixed(3);
+  }
   function buildGreenhouse(cx, cz) {
-    const g = new THREE.Group(), R = 6.5;
+    const g = new THREE.Group(), R = 6.5, FL = 0.34, TY = FL + 1.05;             // floor, axis of the tunnel
     const ico = new THREE.IcosahedronGeometry(R, 2);
     // struts: one thin cylinder per edge of the upper half, drawn as one instanced mesh
     const pos = ico.attributes.position, edges = new Map(), keyOf = v => `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`;
@@ -534,19 +541,19 @@ MS.world = (function () {
       m4.compose(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), q, new THREE.Vector3(1, len, 1));
       strut.setMatrixAt(n++, m4);
     }
-    strut.castShadow = true; g.add(strut);
+    strut.castShadow = true; cutTunnel(strut.material, TY); g.add(strut);
     // glass: slightly tinted, dust settled on the lower panels
     const glassGeo = ico.clone(), gp = glassGeo.attributes.position, gc = new Float32Array(gp.count * 3);
     for (let i = 0; i < gp.count; i++) { const y = gp.getY(i) / R, dust = U.smooth(0.55, -0.1, y); gc.set([U.lerp(0.86, 0.78, dust), U.lerp(0.93, 0.6, dust), U.lerp(0.92, 0.46, dust)], i * 3); }
     glassGeo.setAttribute('color', new THREE.BufferAttribute(gc, 3));
     const glass = new THREE.Mesh(glassGeo, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.3, roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }));
-    glass.renderOrder = 2; g.add(glass);
+    cutTunnel(glass.material, TY); glass.renderOrder = 2; g.add(glass);
     // foundation ring filled with regolith, a door frame towards the tunnel
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.25, R + 0.4, 0.7, 48, 1, true), lam(0x9d8f80, { side: THREE.DoubleSide })); ring.position.y = 0.05; g.add(ring);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.25, R + 0.4, 0.7, 96, 1, true, Math.PI * 1.5 + 0.2, Math.PI * 2 - 0.4), lam(0x9d8f80, { side: THREE.DoubleSide })); ring.position.y = 0.05; g.add(ring);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 48), lam(0x8a7d70)); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.32; g.add(floor);
     const path = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2 * R - 0.6), lam(0x6f6a64)); path.rotation.x = -Math.PI / 2; path.rotation.z = Math.PI / 2; path.position.y = 0.34; g.add(path);
     // photobioreactor: two rings of upright tubes either side of the walkway
-    const tubeGeo = new THREE.CylinderGeometry(0.1, 0.1, 2.3, 10);
+    const tubeGeo = new THREE.CylinderGeometry(0.1, 0.1, 2.3, 20);
     const tubeMat = new THREE.MeshStandardMaterial({ color: 0xd9e4dc, transparent: true, opacity: 0.85, roughness: 0.15, metalness: 0.05 });
     const places = [];
     for (const [rr, cnt] of [[3.2, 34], [4.6, 46]]) for (let i = 0; i < cnt; i++) {
@@ -558,21 +565,32 @@ MS.world = (function () {
     places.forEach(([x, z], i) => { m4.makeTranslation(x, 1.5, z); tubes.setMatrixAt(i, m4); });
     tubes.castShadow = true; g.add(tubes);
     for (const rr of [3.2, 4.6]) for (const y of [0.4, 2.62]) {             // manifolds top and bottom
-      const man = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.06, 6, 64), new THREE.MeshStandardMaterial({ color: 0x8e8c88, roughness: 0.5, metalness: 0.5 })); man.rotation.x = Math.PI / 2; man.position.y = y; g.add(man);
+      const man = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.06, 14, 96), new THREE.MeshStandardMaterial({ color: 0x8e8c88, roughness: 0.5, metalness: 0.5 })); man.rotation.x = Math.PI / 2; man.position.y = y; g.add(man);
     }
     // culture tank, pump and heater in the middle
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.4, 24), new THREE.MeshStandardMaterial({ color: 0xd9e4dc, transparent: true, opacity: 0.9, roughness: 0.2 })); tank.position.set(0, 1.05, -1.6); g.add(tank);
-    const pump = box(0.6, 0.45, 0.45, 0x5a6670); pump.position.set(1.1, 0.56, -1.6); g.add(pump);
-    const heater = box(0.9, 0.8, 0.35, 0xe4e1da); heater.position.set(-1.3, 0.72, -1.7); g.add(heater);
-    const grill = box(0.7, 0.5, 0.02, 0x3d3b38); grill.position.set(-1.3, 0.75, -1.52); g.add(grill);
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 1.12, 64, 1, true), new THREE.MeshStandardMaterial({ color: 0xd9e4dc, transparent: true, opacity: 0.9, roughness: 0.2 })); tank.position.set(0, 1.06, -1.6); g.add(tank);
+    const steel = new THREE.MeshStandardMaterial({ color: 0xc4c6c8, roughness: 0.35, metalness: 0.45 });
+    for (const [y, flip] of [[1.6, 1], [0.52, -1]]) { const lid = new THREE.Mesh(latheGeo([[0.9, -0.04], [0.92, 0.03], [0.8, 0.12], [0.45, 0.19], [0.0001, 0.21]], 64, 32), steel); lid.scale.y = flip; lid.material.side = THREE.DoubleSide; lid.position.set(0, y, -1.6); g.add(lid); }
+    for (const y of [0.88, 1.24]) { const band = new THREE.Mesh(new THREE.TorusGeometry(0.87, 0.022, 12, 72), steel); band.rotation.x = Math.PI / 2; band.position.set(0, y, -1.6); g.add(band); }
+    const neck = new THREE.Mesh(latheGeo([[0.16, 0], [0.17, 0.08], [0.12, 0.13], [0.0001, 0.14]], 40, 20), steel); neck.position.set(0, 1.79, -1.6); g.add(neck);
+    const pump = box(0.6, 0.45, 0.45, 0x5a6670); pump.position.set(1.26, 0.56, -1.75); g.add(pump);
+    const heater = box(0.9, 0.8, 0.35, 0xe4e1da); heater.position.set(-1.45, 0.72, -1.7); g.add(heater);
+    const grill = box(0.7, 0.5, 0.02, 0x3d3b38); grill.position.set(-1.45, 0.75, -1.52); g.add(grill);
     // insulating curtains: a quilted silvery inner dome, shown at night while the culture runs
     const cur = new THREE.Mesh(new THREE.SphereGeometry(R - 0.25, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide }));
-    cur.position.y = 0.3; cur.visible = false; g.add(cur);
-    // airlock door frame towards the tunnel (west) and a sign
-    const door = box(0.25, 2.2, 1.6, 0xd8d4cc); door.position.set(-R + 0.1, 1.4, 0); g.add(door);
+    cutTunnel(cur.material, TY - 0.3); cur.position.y = 0.3; cur.visible = false; g.add(cur);
+    // control panel by the walkway: a live screen on a post
+    const post = cyl(0.035, 0.05, 1.0, 0x8e8c88, 24); post.position.set(1.5, 0.82, -0.95); g.add(post);
+    const con = box(0.62, 0.42, 0.07, 0x3e4046); con.position.set(1.5, 1.42, -0.95); con.rotation.x = -0.3; g.add(con);
+    const sc = document.createElement('canvas'); sc.width = 768; sc.height = 512; const scT = new THREE.CanvasTexture(sc); scT.anisotropy = 8;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.36), new THREE.MeshBasicMaterial({ map: scT, fog: false })); scr.position.z = 0.0365; con.add(scr);
+    // the tunnel from the habitat: the shell outside, the walk-through inside with its hatches (js/interior.js)
+    const GH = MS.interior.GH, tun = MS.interior.tunnel(); tun.g.position.set(GH.W0 - cx, FL, 0); g.add(tun.g); tun.swing(-1, 0);
+    const x0 = 5.7 - cx, x1 = GH.W0 + GH.L - cx, shell = cyl(1.39, 1.39, x1 - x0, 0xdcdad5, 64); shell.geometry = new THREE.CylinderGeometry(1.39, 1.39, x1 - x0, 64, 1, true); shell.rotation.z = Math.PI / 2; shell.position.set((x0 + x1) / 2, TY, 0); shell.castShadow = shell.receiveShadow = true; g.add(shell);
+    for (const x of [6.6, 8.2, 9.8, 11.2]) { const rb = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.07, 14, 72), lam(0xb9b6b0)); rb.rotation.y = Math.PI / 2; rb.position.set(x - cx, TY, 0); g.add(rb); }
     g.position.set(cx, H(cx, cz) + 0.2, cz); scene.add(g);
     const lb = labelSprite('GREENHOUSE', 2.6); lb.position.set(cx, H(cx, cz) + 8, cz); scene.add(lb);
-    dyn.gh = { tubes, tubeMat, tank: tank.material, cur };
+    dyn.gh = { tubes, tubeMat, tank: tank.material, cur, tun, floor: g.position.y + FL, screen: { c: sc, t: scT, at: -1e9 } };
   }
   function syncGreenhouse(s) {
     const gh = s.base.gh, G = dyn.gh;
@@ -584,6 +602,18 @@ MS.world = (function () {
   function updateGreenhouse(s, env) {
     const gh = s.base.gh, G = dyn.gh, night = env.sinEl < 0;
     G.cur.visible = gh.active && night;
+  }
+  // The screen on the control panel, once a second while you are inside
+  function greenhouseScreen(s, env, t) {
+    const S = dyn.gh.screen; if (t - S.at < 1 && t >= S.at) return; S.at = t;
+    const g = S.c.getContext('2d'), gh = s.base.gh, ok = '#7ee09a', warn = '#f0c050', heat = s.sw.gh, L = MS.sim.last() || {};
+    const txt = (a, x, y, px, col, al) => { g.font = `bold ${px}px Segoe UI, Arial`; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(a, x, y); };
+    g.fillStyle = '#0d1a14'; g.fillRect(0, 0, 768, 512); g.fillStyle = '#173327'; g.fillRect(0, 0, 768, 84); txt('PHOTOBIOREACTOR', 28, 44, 46, '#d8e6dc');
+    const rows = [['Culture', gh.active ? `${U.f(gh.health * 100)} % healthy` : 'not running', gh.active && gh.health > 0.5 ? ok : warn], ['Sunlight', `${U.f(Math.max(0, env.horiz))} W/m²`, env.horiz > 50 ? ok : warn],
+      ['Heating', !heat ? 'OFF' : gh.active ? `ON · ${U.f(L.ghNeed || 0, 1)} kW needed` : 'waits for the culture', heat ? ok : warn], ['Harvested', `${U.f(gh.made)} kcal`, '#d8e6dc'], ['Starter vials', `${gh.vials}`, gh.vials ? '#d8e6dc' : warn]];
+    rows.forEach(([a, b, col], i) => { txt(a, 28, 132 + i * 66, 36, '#9fb3a7'); txt(b, 740, 132 + i * 66, 38, col, 'right'); });
+    if (!gh.active) txt('E: fill the tubes and start (40 kg water)', 384, 474, 34, '#f0c050', 'center');
+    S.t.needsUpdate = true;
   }
 
   // ---- Utility rover: an open, unpressurised two-axle-plus-middle (6 × 6) work vehicle driven in the suit, after the
@@ -805,16 +835,18 @@ MS.world = (function () {
 
   function update(s, env, dt, t) {
     const p = s.player;
-    if (p.indoor) {
+    const gh = MS.interior.inGreenhouse(s);
+    if (p.indoor && !gh) {
       camera.rotation.order = 'YXZ'; camera.rotation.y = p.yaw; camera.rotation.x = p.pitch;
       skyTimer -= dt; if (skyTimer <= 0) { skyTimer = 0.4; syncState(s); }
       MS.interior.render(renderer, camera, s, t, dt); return;
     }
     const eye = p.driving ? 2.05 : 1.7;   // seated in the rover, helmet above the console
-    camera.position.set(p.x, H(p.x, p.z) + eye, p.z);
+    camera.position.set(p.x, gh ? dyn.gh.floor + 1.62 : H(p.x, p.z) + eye, p.z);
     camera.rotation.order = 'YXZ';
     camera.rotation.y = p.yaw + (p.driving ? (p.lookOff || 0) : 0); camera.rotation.x = p.pitch;
     lightUp(s, env, t);
+    if (gh) { hemi.intensity = Math.max(hemi.intensity, 0.8); greenhouseScreen(s, env, t); MS.interior.greenhouseHatch(s, dyn.gh.tun, dt); }   // work lights in the greenhouse
     skyTimer -= dt;
     if (skyTimer <= 0) { skyTimer = 0.4; syncState(s); }
     if (dyn.beaconLamp) dyn.beaconLamp.visible = Math.floor(t * 1.5) % 2 === 0;

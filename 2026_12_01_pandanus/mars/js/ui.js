@@ -59,7 +59,7 @@ MS.ui = (function () {
     mc.style.top = document.body.classList.contains('visor-on') || !$('hud-left').offsetHeight ? '' : ($('hud-left').offsetHeight + 18) + 'px';
     const carried = MS.items.mass(s.carry);
     const o2h = s.suit.o2 / 0.086;
-    $('hud-right').innerHTML = (s.player.indoor ? `<div class="big">${s.player.inHab ? 'Inside HAB-01' : 'In the airlock, at Mars pressure'}</div>` : '') + (!s.player.suit ? '' : `
+    $('hud-right').innerHTML = (s.player.indoor ? `<div class="big">${MS.interior.inGreenhouse(s) ? 'In the greenhouse' : s.player.inHab ? 'Inside HAB-01' : 'In the airlock, at Mars pressure'}</div>` : '') + (!s.player.suit ? '' : `
       <div>Suit O₂ ${bar(s.suit.o2 / 0.7, s.suit.o2 < 0.15 ? 'bad' : '')} ${f(o2h, 1)} h</div>
       <div>Suit battery ${bar(s.suit.bat / 4, s.suit.bat < 0.8 ? 'bad' : '')} ${f(s.suit.bat, 1)} kWh</div>`) + `
       <div>Health ${bar(s.vit.health / 100, s.vit.health < 40 ? 'bad' : 'good')}</div>
@@ -226,7 +226,7 @@ MS.ui = (function () {
           <div>Daily ration: ${[2500, 2000, 1600].map(r => `<button class="sw ${b.ration === r ? 'on' : ''}" data-ration="${r}">${r}</button>`).join(' ')}</div>
           <div class="muted">Below 2,000 kcal you tire faster and slowly lose health.</div>
           <h3>Greenhouse</h3>
-          <div>${b.gh.active ? `Algae culture ${f(b.gh.health * 100)} % healthy · ${f(L.ghNeed || 0, 2)} kW heat needed · harvested ${f(b.gh.made)} kcal` : `Not running. Starter vials: ${b.gh.vials}. Start it at the greenhouse (needs 40 kg of water).`}</div>
+          <div>${b.gh.active ? `Algae culture ${f(b.gh.health * 100)} % healthy · ${f(L.ghNeed || 0, 2)} kW heat needed · harvested ${f(b.gh.made)} kcal` : `Not running. Starter vials: ${b.gh.vials}. Start it in the greenhouse: tunnel in the east wall of the habitat (needs 40 kg of water).`}</div>
           <h3>You</h3>
           <div>Health ${bar(s.vit.health / 100, 'good')} Fatigue ${bar(s.vit.fatigue / 100)}</div>
           <div>Suit: O₂ ${f(s.suit.o2, 2)} kg · battery ${f(s.suit.bat, 1)} kWh</div>
@@ -418,7 +418,7 @@ MS.ui = (function () {
     if (!s.rover.hasBattery && s.lander.roverBattery) opt(58, '🚙', 'Fetch the rover battery from the wreck', ['The rover carries 250 kg instead of 60 kg', 'Faster trips to the ice crater and the reactor'], [`The pack weighs ${D.parts.roverBattery.kg} kg: a long walk with a heavy load`, `The wreck is ${far('lander')}`], 'Every later trip is quicker and carries more.', 'Wreck (E) → take the pack → walk to the rover by the charging post → E.');
     if (!s.plant.catalyst && s.lander.catalyst) opt(52, '⚗️', 'Install the Sabatier catalyst', ['The plant starts making methane: half of your goal', 'The reaction also gives back water'], [`A walk to the wreck, ${far('lander')}`], 'From now on methane builds up every sunny day.', 'Wreck (E) → catalyst cartridge → Sabatier reactor at the base → E.');
     if (b.water < 150) opt(70 - b.water / 5, '🧊', 'Bring ice from the crater', ['Water for drinking, the electrolyser and the algae', 'Ice needs far less energy per kg of water than gypsum'], [`The crater is ${far('scarp')}`, 'Ice bags are heavy: 25 kg each'], 'The extractor melts it; more water means more oxygen and propellant.', 'Crater (E) → bags to the hopper by the habitat → E.');
-    if (!b.gh.active && b.gh.vials > 0) opt(55, '🦠', 'Start the algae culture', ['Food and some oxygen from sunlight', foodSols < sols ? `Stored food lasts about ${f(foodSols)} sols, but ${f(sols)} sols remain` : 'More food in reserve'], ['Fills its tubes with 40 kg of water', 'The culture needs warmth and light: it can die'], 'Over the months the culture makes up the food the stores lack.', 'Greenhouse east of the habitat → E.');
+    if (!b.gh.active && b.gh.vials > 0) opt(55, '🦠', 'Start the algae culture', ['Food and some oxygen from sunlight', foodSols < sols ? `Stored food lasts about ${f(foodSols)} sols, but ${f(sols)} sols remain` : 'More food in reserve'], ['Fills its tubes with 40 kg of water', 'The culture needs warmth and light: it can die'], 'Over the months the culture makes up the food the stores lack.', 'Habitat → tunnel in the east wall (by the galley) → greenhouse → photobioreactor, E.');
     if (b.berm < 12) opt(35 + (12 - b.berm), '🧱', 'Add regolith bags to the shield wall', ['Less radiation inside the habitat', 'Less heat lost through the walls'], ['40 kg per bag: slow work', 'Time outside adds to your dose'], `Wall ${b.berm} of 30 layers: every bag lowers the dose for the rest of the year.`, 'Regolith pit (E) → shield wall by the habitat (E).');
     if (missing.length && (s.lander.radiator || s.lander.cable || s.lander.controller)) opt(MS.sim.inStorm(s) ? 90 : s.sol > 100 ? 72 : 45, '⚛️', 'Repair the fission reactor', ['10 kW day and night, dust storm or not', 'The plant can run at night'], [`Missing: ${missing.map(p => D.parts[p].name).join(', ')}`, `Heavy parts: the wreck is ${far('lander')}, the reactor ${far('reactor')}`], 'Power stops depending on the weather; the propellant goal becomes much easier.', 'Wreck (E) → parts (rover helps) → reactor → E; then switch it on in the console.');
     if (MS.sim.reactorReady(s) && !s.sw.reactor) opt(85, '⚛️', 'Switch the reactor on', ['10 kW at once'], ['Waste heat must be rejected by the radiator'], 'Electricity day and night.', 'Base console (H) → Power → reactor switch.');
@@ -465,7 +465,7 @@ MS.ui = (function () {
   // ---- O: where am I
   function whereAmI() {
     const s = S(), p = s.player;
-    if (p.indoor) { toast(p.inHab ? 'You are inside HAB-01.' : 'You are in the airlock of HAB-01.'); return; }
+    if (p.indoor) { toast(MS.interior.inGreenhouse(s) ? 'You are in the greenhouse, east of HAB-01.' : p.inHab ? 'You are inside HAB-01.' : 'You are in the airlock of HAB-01.'); return; }
     const d = Math.hypot(p.x, p.z), ang = (Math.atan2(p.x, -p.z) * 180 / Math.PI + 360) % 360;
     const dirs = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
     toast(d < 30 ? 'You are at the base.' : `You are ${f(d)} m ${dirs[Math.round(ang / 45) % 8]} of the habitat.`);

@@ -134,7 +134,8 @@ MS.act = (function () {
         toast(s.plant.catalyst ? `Sabatier reactor: catalyst OK. Liquid methane ${U.f(b.lch4)} / ${D.TARGET_CH4} kg.` : 'The Sabatier reactor has no catalyst. The spare cartridge was on your cargo lander: look in the wreck.', s.plant.catalyst ? '' : 'warn');
         return;
       }
-      case 'greenhouse': {
+      case 'greenhouse': toast('You look after the algae from inside. In the habitat, take the tunnel in the east wall, between the galley and the medical rack.'); return;
+      case 'bioreactor': {
         if (b.gh.active) { toast(`Algae culture: ${U.f(b.gh.health * 100)} % healthy, ${U.f(b.gh.made)} kcal harvested so far.`); return; }
         if (b.gh.vials <= 0) { toast('No starter vials left.', 'warn'); return; }
         if (b.water < 40 + b.reserve * 0.3) { toast('The photobioreactor needs 40 kg of water to fill its tubes. Get more water first.', 'warn'); return; }
@@ -434,6 +435,7 @@ MS.act = (function () {
   function passDays() {
     const s = S(), p = s.player, b = s.base, sols = () => s.sol + s.minute / D.SOL_MIN;
     if (!p.inHab || task || s.over) return;
+    if (MS.interior.inGreenhouse(s)) { toast('Go back to the habitat first.'); return; }
     if (p.suit) { toast('Take off the suit first (suit rack, E).'); return; }
     if (MS.mission.active(s)) { toast('First make the base safe: the tasks of the first days are still open (F1).'); return; }
     if (MS.faults.act(s)) { toast('Not now: a fault in the habitat needs you. Base console → Faults.', 'warn'); return; }
@@ -462,6 +464,7 @@ MS.act = (function () {
   function sleep() {
     const s = S(); const p = s.player;
     if (!p.inHab || task) return;
+    if (MS.interior.inGreenhouse(s)) { toast('You sleep in the bunk: go back through the tunnel to the habitat.'); return; }
     if (p.suit) { toast('Take off the suit first (suit rack, E).'); return; }
     const ev = [], hour = () => s.minute / D.SOL_MIN * 24;
     // by day you first rest and potter about inside until 21:00; an alarm or a storm gets you up

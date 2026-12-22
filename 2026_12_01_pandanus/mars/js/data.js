@@ -32,7 +32,7 @@ MS.data = {
     { id: 'airlock', kind: 'airlock', name: 'Habitat airlock', x: 0, z: 11.2, r: 2.2 },
     { id: 'hopper', kind: 'hopper', name: 'Water extractor hopper', x: -18, z: -12, r: 3 },
     { id: 'plant', kind: 'plant', name: 'Sabatier reactor (propellant plant)', x: -28, z: -16, r: 3.5 },
-    { id: 'greenhouse', kind: 'greenhouse', name: 'Greenhouse: algae photobioreactor', x: 17, z: 4.5, r: 3 },
+    { id: 'greenhouse', kind: 'greenhouse', name: 'Greenhouse (the way in is through the habitat)', x: 17, z: 7.5, r: 3 },
     { id: 'pit', kind: 'pit', name: 'Regolith pit', x: -9, z: 19, r: 3.5 },
     { id: 'berm', kind: 'berm', name: 'Habitat shield wall (regolith bags)', x: -8.6, z: 4, r: 2.6 },
     { id: 'charger', kind: 'charger', name: 'Rover charging post', x: 13, z: 17, r: 2.5 },

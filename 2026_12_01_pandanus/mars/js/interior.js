@@ -177,11 +177,24 @@ MS.interior = (function () {
     });
     wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(-2, 1);   // negative: the wall is seen from inside, so the stencils read the right way round
     const gap = 0.16;
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, ROOM_H, 96, 1, true, gap, Math.PI * 2 - 2 * gap), lam(0xffffff, { map: wallTex, side: THREE.BackSide }));
-    add(wall, 0, ROOM_H / 2, 0);
+    // two arcs: open at the airlock (south) and at the tunnel to the greenhouse (east)
+    const full = Math.PI * 2 - 2 * gap, e0 = Math.acos((GH.Z + 0.66) / R), e1 = Math.acos((GH.Z - 0.66) / R), wallMat = lam(0xffffff, { map: wallTex, side: THREE.BackSide });
+    for (const [a0, a1] of [[gap, e0], [e1, Math.PI * 2 - gap]]) {
+      const wg = new THREE.CylinderGeometry(R, R, ROOM_H, 96, 1, true, a0, a1 - a0), uv = wg.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, (a0 - gap + uv.getX(i) * (a1 - a0)) / full);
+      add(new THREE.Mesh(wg, wallMat), 0, ROOM_H / 2, 0);
+    }
+    // the way to the greenhouse: a deep frame with a green lintel sign, the tunnel behind it
+    for (const sz of [-1, 1]) add(box(0.5, 2.1, 0.12, 0x8d8a84), R - 0.1, 1.05, GH.Z + sz * 0.63);
+    add(box(0.5, ROOM_H - 2.05, 1.38, 0xd9d5cb), R - 0.1, 2.05 + (ROOM_H - 2.05) / 2, GH.Z);
+    const ghSign = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), lam(0xffffff, { map: canvasTex(500, 100, (g, w, h) => { g.fillStyle = '#2f7a45'; g.fillRect(0, 0, w, h); stencil(g, 'GREENHOUSE', w / 2, h / 2 + 3, 58, '#ffffff', 'center', w - 40); }) }));
+    ghSign.rotation.y = -Math.PI / 2; add(ghSign, R - 0.36, 2.2, GH.Z);
+    dyn.tunnel = tunnel(); add(dyn.tunnel.g, GH.X0, 0, GH.Z);
     // handrail all round, except at the door
-    const rail = new THREE.Mesh(new THREE.TorusGeometry(R - 0.1, 0.022, 10, 120, Math.PI * 2 - 2 * gap - 0.12), lam(0x9a968c));
-    rail.rotation.x = Math.PI / 2; rail.rotation.z = Math.PI / 2 + gap + 0.06; add(rail, 0, 1.0, 0);
+    for (const [a0, a1] of [[gap + 0.06, e0 - 0.02], [e1 + 0.02, Math.PI * 2 - gap - 0.06]]) {
+      const pts = []; for (let i = 0; i <= 80; i++) { const a = a0 + (a1 - a0) * i / 80; pts.push(X.V(Math.sin(a) * (R - 0.1), 1.0, Math.cos(a) * (R - 0.1))); }
+      scene.add(X.M(X.sweep(pts, 0.022, { n: 200, m: 10 }), lam(0x9a968c)));
+    }
     // door frame and lintel
     add(box(1.9, ROOM_H - 2.15, 0.14, 0xd9d5cb), 0, 2.15 + (ROOM_H - 2.15) / 2, R - 0.06);
     for (const sx of [-1, 1]) add(box(0.12, 2.15, 0.2, 0x8d8a84), sx * 0.86, 1.075, R - 0.04);
@@ -307,9 +320,9 @@ MS.interior = (function () {
     rack('eclss', -2.35, 1.05, 2.05, 0.62);     // north-west
     rack('water', -1.12, 0.95, 1.95, 0.58);     // west-south-west, by the suit rack
     rack('stow', 2.2, 0.95, 1.9, 0.55);         // north-east, by the window
-    rack('med', 1.18, 0.85, 1.95, 0.45);        // east-south-east
+    rack('med', 1.08, 0.85, 1.95, 0.45);        // east-south-east, beside the tunnel
     // status LEDs on the racks
-    for (const [a, y, c, f, side] of [[-2.35, 1.95, 0x3fd06a, 1.3, 0.47], [-2.35, 1.95, 0xe0a030, 0.37, 0.42], [-1.12, 1.855, 0x3fd06a, 0.9, 0.42], [1.18, 1.855, 0x3fd06a, 0.5, 0.375]]) {
+    for (const [a, y, c, f, side] of [[-2.35, 1.95, 0x3fd06a, 1.3, 0.47], [-2.35, 1.95, 0xe0a030, 0.37, 0.42], [-1.12, 1.855, 0x3fd06a, 0.9, 0.42], [1.08, 1.855, 0x3fd06a, 0.5, 0.375]]) {
       const r = R - 0.08 - (a === -2.35 ? 0.62 : a === -1.12 ? 0.58 : 0.45) - 0.004;
       const l = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), basic(c)); l.position.set(Math.sin(a) * r + Math.cos(a) * side, y, Math.cos(a) * r - Math.sin(a) * side); l.rotation.y = a + Math.PI; scene.add(l);
       dyn.blink.push({ m: l, f, on: c, off: 0x222222 });
@@ -332,9 +345,105 @@ MS.interior = (function () {
     for (let i = 0; i < 12; i++) { const a = Math.PI / 6 * i; if (Math.cos(a) > 0.92) continue; const cl = X.M(X.rb(0.05, 0.15, 0.05, 0.015), X.plastic(0x8d9096), Math.sin(a) * (R - 0.05), 2.42, Math.cos(a) * (R - 0.05)); cl.rotation.y = a; scene.add(cl); }
 
     // labels
-    for (const [t, x, y, z] of [['Console', 0, 2.05, -4.5], ['Bunk', -4.3, 2.45, -1.0], ['Galley', 4.3, 2.75, -1.0], ['Suit rack', -2.6, 2.62, 3.85], ['Tool board', 2.6, 2.25, 3.9], ['Airlock', 0, 2.4, 5.3]]) {
+    for (const [t, x, y, z] of [['Console', 0, 2.05, -4.5], ['Bunk', -4.3, 2.45, -1.0], ['Galley', 4.3, 2.75, -1.0], ['Suit rack', -2.6, 2.62, 3.85], ['Tool board', 2.6, 2.25, 3.9], ['Airlock', 0, 2.4, 5.3], ['Greenhouse', 5.0, 2.55, 1.0]]) {
       const l = label(t); l.position.set(x, y, z); scene.add(l);
     }
+  }
+
+  // ---- the tunnel to the greenhouse: a short pressurised tube with a hatch at either end; only the hatch you stand by is open.
+  // The same tube stands in this scene and in the one outside (js/world.js), drawn in unlit colours so that it looks alike in
+  // both; the game changes from one scene to the other half-way, while both hatches are shut. Local x: 0 = habitat, L = greenhouse.
+  function tunnel() {
+    const g = new THREE.Group(), L = GH.L, r = 1.25, cy = 1.05, unlit = (c, e) => basic(c, Object.assign({ fog: false }, e || {}));
+    const wallT = canvasTex(1024, 1024, (c, w, h) => {                         // u runs round the tube, v along it
+      c.fillStyle = '#d9d5cb'; c.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 64) { c.fillStyle = 'rgba(0,0,0,0.05)'; c.fillRect(0, y, w, 5); }
+      for (let i = 0; i <= 5; i++) { const y = i * h / 5, q = c.createLinearGradient(0, y - 22, 0, y + 22); q.addColorStop(0, '#8d897f'); q.addColorStop(0.35, '#f4f1ea'); q.addColorStop(0.7, '#b9b4a8'); q.addColorStop(1, '#7f7b72'); c.fillStyle = q; c.fillRect(0, y - 22, w, 44); }
+      const pipe = (u, d, a, b) => { const x = u * w, q = c.createLinearGradient(x - d, 0, x + d, 0); q.addColorStop(0, 'rgba(0,0,0,0.35)'); q.addColorStop(0.15, a); q.addColorStop(0.45, b); q.addColorStop(0.85, a); q.addColorStop(1, 'rgba(0,0,0,0.35)'); c.fillStyle = q; c.fillRect(x - d, 0, 2 * d, h); };
+      for (const m of [0, 1]) { const at = u => m ? 1 - u : u; pipe(at(0.18), 12, '#a9adb2', '#eef0f2'); pipe(at(0.225), 9, m ? '#2f5f96' : '#a8662a', m ? '#7fb0e0' : '#e8a860'); }
+      const top = c.createLinearGradient(0, 0, w, 0);                          // light from the strip overhead (u = 0.5), shade at the floor (u = 0 and 1)
+      top.addColorStop(0, 'rgba(40,36,30,0.6)'); top.addColorStop(0.25, 'rgba(40,36,30,0.22)'); top.addColorStop(0.5, 'rgba(255,255,255,0.25)'); top.addColorStop(0.75, 'rgba(40,36,30,0.22)'); top.addColorStop(1, 'rgba(40,36,30,0.6)');
+      c.fillStyle = top; c.fillRect(0, 0, w, h);
+    });
+    const tg = new THREE.CylinderGeometry(r, r, L, 72, 1, true);
+    const wall = new THREE.Mesh(tg, unlit(0xffffff, { map: wallT, side: THREE.BackSide })); wall.rotation.z = -Math.PI / 2; wall.position.set(L / 2, cy, 0);
+    tg.rotateY(Math.PI / 2); g.add(wall);                                       // the seam (u = 0) lies under the floor
+    const floorT = canvasTex(1024, 256, (c, w, h) => {
+      c.fillStyle = '#77746d'; c.fillRect(0, 0, w, h); c.fillStyle = '#8f8c84';
+      for (let y = 8; y < h; y += 16) for (let x = (y / 8 % 4) * 4 + 6; x < w; x += 18) { c.save(); c.translate(x, y); c.rotate(0.7); c.fillRect(-5, -1.3, 10, 2.6); c.restore(); }
+      const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(0,0,0,0.5)'); q.addColorStop(0.2, 'rgba(0,0,0,0)'); q.addColorStop(0.8, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,0.5)'); c.fillStyle = q; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#d7a32c'; c.fillRect(0, 26, w, 5); c.fillRect(0, h - 31, w, 5);
+    });
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.42), unlit(0xffffff, { map: floorT })); fl.rotation.x = -Math.PI / 2; fl.position.set(L / 2, 0.01, 0); g.add(fl);
+    const strip = new THREE.Mesh(rgeo(L - 0.5, 0.05, 0.2, 0.02), unlit(0xfffbee)); strip.position.set(L / 2, cy + r - 0.05, 0); g.add(strip);
+    for (const z of [-1, 1]) {                                                  // handrails
+      const y = 1.02, zz = z * (r - 0.12), bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, L - 0.5, 16), unlit(0xd7832b)); bar.rotation.z = Math.PI / 2; bar.position.set(L / 2, y, zz); g.add(bar);
+      for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.13, 10), unlit(0x77736a)); p.rotation.x = Math.PI / 2; p.position.set(0.5 + i * (L - 1) / 3, y, z * (r - 0.06)); g.add(p); }
+    }
+    const DW = 1.1, DH = 2.0, rr = 0.16, holes = [];
+    const outline = (P, w, h, q) => { P.moveTo(-w / 2 + q, 0); P.lineTo(w / 2 - q, 0); P.quadraticCurveTo(w / 2, 0, w / 2, q); P.lineTo(w / 2, h - q); P.quadraticCurveTo(w / 2, h, w / 2 - q, h); P.lineTo(-w / 2 + q, h); P.quadraticCurveTo(-w / 2, h, -w / 2, h - q); P.lineTo(-w / 2, q); P.quadraticCurveTo(-w / 2, 0, -w / 2 + q, 0); return P; };
+    const face = text => canvasTex(512, 930, (c, w, h) => {                     // the hatch as seen from inside the tunnel
+      const q = c.createLinearGradient(0, 0, w, h); q.addColorStop(0, '#d8d4ca'); q.addColorStop(1, '#aeaa9f'); c.fillStyle = q; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#77736a'; c.lineWidth = 14; rrect(c, 16, 16, w - 32, h - 32, 60); c.stroke(); c.strokeStyle = '#f2efe8'; c.lineWidth = 4; rrect(c, 28, 28, w - 56, h - 56, 50); c.stroke();
+      const p = c.createRadialGradient(w / 2 - 25, 215, 10, w / 2, 235, 95); p.addColorStop(0, '#a9c0c8'); p.addColorStop(1, '#4b5d66'); c.fillStyle = '#5d6066'; c.beginPath(); c.arc(w / 2, 235, 106, 0, 7); c.fill(); c.fillStyle = p; c.beginPath(); c.arc(w / 2, 235, 84, 0, 7); c.fill();
+      c.fillStyle = '#e9e5dc'; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; c.beginPath(); c.arc(w / 2 + Math.cos(a) * 95, 235 + Math.sin(a) * 95, 5, 0, 7); c.fill(); }
+      stencil(c, text, w / 2, 420, 50, '#2c2a26', 'center', w - 100); stencil(c, 'KEEP CLOSED', w / 2, 468, 26, '#b5532b', 'center');
+      c.fillStyle = '#4b4e54'; rrect(c, w - 150, 540, 90, 34, 17); c.fill(); c.fillStyle = '#c25a24'; rrect(c, w - 145, 543, 80, 16, 8); c.fill();
+    });
+    [[0, 'HAB-01', 1], [L, 'GREENHOUSE', -1]].forEach(([x, text, dir]) => {
+      const sh = new THREE.Shape(); sh.absarc(0, cy, r + 0.12, 0, Math.PI * 2); sh.holes.push(outline(new THREE.Path(), DW, DH, rr));
+      const plate = new THREE.ShapeGeometry(sh, 48);
+      for (const [side, mat] of [[dir, unlit(0xb7b2a6)], [-dir, lam(0xcac6bc)]]) { const m = new THREE.Mesh(plate, mat); m.rotation.y = side * Math.PI / 2; m.position.x = x + side * 0.03; if (side === dir || x) g.add(m); }       // in the room the wall stands there
+      const fs = outline(new THREE.Shape(), DW + 0.2, DH + 0.1, rr + 0.08); fs.holes.push(outline(new THREE.Path(), DW - 0.02, DH - 0.01, rr));      // raised frame with rounded edges
+      const frame = new THREE.ExtrudeGeometry(fs, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 4, curveSegments: 16 });
+      for (const [side, mat] of [[dir, unlit(0x8a867c)], [-dir, lam(0x8d8a84)]]) { const m = new THREE.Mesh(frame, mat); m.rotation.y = side * Math.PI / 2; m.position.x = x + side * 0.03; if (side === dir || x) g.add(m); }
+      const piv = new THREE.Group(); piv.position.set(x, 0, DW / 2); g.add(piv);
+      const leaf = new THREE.Mesh(rgeo(0.07, DH - 0.04, DW - 0.04, 0.03), lam(0xc9c4b8)); leaf.position.set(0, DH / 2, -DW / 2); piv.add(leaf);
+      const outl = new THREE.ShapeGeometry(outline(new THREE.Shape(), DW - 0.06, DH - 0.06, rr), 20), uv = outl.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / (DW - 0.06) + 0.5, uv.getY(i) / (DH - 0.06));
+      for (const [side, mat] of [[dir, unlit(0xffffff, { map: face(text) })], [-dir, lam(0xffffff, { map: face(x ? 'TO HAB-01' : 'GREENHOUSE') })]]) { const m = new THREE.Mesh(outl, mat); m.rotation.y = side * Math.PI / 2; m.position.set(side * 0.039, 0.03, -DW / 2); piv.add(m); }
+      holes.push({ piv, dir });
+    });
+    const k = [0, 0];
+    // open: which hatch should stand open (0 habitat, 1 greenhouse, -1 none); dt = 0 puts them there at once
+    const swing = (open, dt) => holes.forEach((h, i) => { const to = open === i ? 1 : 0; k[i] = dt ? k[i] + (to - k[i]) * Math.min(1, dt * 9) : to; h.piv.rotation.y = h.dir * 1.7 * k[i]; });
+    return { g, swing };
+  }
+  // The greenhouse is in the scene outside, at its true place; past the middle of the tunnel you walk there
+  const GH = { L: 4.4, X0: R, Z: 1, W0: 7.7, CX: 18, CZ: 1 }; GH.SHIFT = GH.W0 - GH.X0;     // X0 / W0: where the tunnel starts in the room's scene / outside
+  const inGreenhouse = s => !!s.player.indoor && s.player.x > (GH.X0 + GH.W0 + GH.L) / 2;
+  // Why the greenhouse hatch stays shut, or null
+  function sealed(s) {
+    if ((s.base.broken || {}).gh) return 'The greenhouse hatch is locked: the rover damaged the frame and the glazing, and the air has escaped. Repair the greenhouse from outside with the wrench (5).';
+    if (!s.player.suit && !(s.base.gh.active && s.sw.gh) && MS.sim.env(s).sinEl < 0.02) return 'The greenhouse is not heated and the night cold has got in. Come back by day, or put on the suit.';
+    return null;
+  }
+  let toldAt = -1e9, wasIn = null;
+  function moveGreenhouse(s, dx, dz) {
+    const p = s.player, end = GH.W0 + GH.L; let nx = p.x + dx, nz = p.z + dz;
+    if (p.x < end + 0.15) {                                                     // in the tunnel or in its hatch
+      nz = Math.max(GH.Z - 0.3, Math.min(GH.Z + 0.3, nz));
+      if (nx < GH.W0 + GH.L / 2) { p.x = nx - GH.SHIFT; p.z = nz; return null; }
+      if (p.x <= end - 0.4 && nx > end - 0.4) { const why = sealed(s); if (why) { nx = end - 0.4; if (performance.now() - toldAt > 6000) { toldAt = performance.now(); MS.ui.toast(why, 'warn'); } } }
+      p.x = nx; p.z = nz; return null;
+    }
+    let lx = nx - GH.CX, lz = nz - GH.CZ; const ox = p.x - GH.CX, oz = p.z - GH.CZ, was = Math.hypot(ox, oz);
+    for (const [bx, bz, br] of [[0, -1.6, 0.9], [1.26, -1.75, 0.4], [-1.45, -1.7, 0.45], [1.5, -0.95, 0.15]]) {      // tank, pump, heater, control panel
+      const ex = lx - bx, ez = lz - bz, d = Math.hypot(ex, ez) || 1, q = br + 0.3; if (d < q) { lx = bx + ex / d * q; lz = bz + ez / d * q; }
+    }
+    let r = Math.hypot(lx, lz);
+    for (const ring of [3.2, 4.6]) if (Math.abs(r - ring) < 0.4 && Math.abs(lz) > 0.5) {      // the rings of tubes, open at the walkway
+      if (Math.abs(was - ring) < 0.4 && Math.abs(oz) <= 0.5) lz = Math.sign(lz) * 0.5;
+      else { const to = was < ring ? ring - 0.4 : ring + 0.4; lx *= to / r; lz *= to / r; }
+      r = Math.hypot(lx, lz);
+    }
+    if (r > 5.65 && !(lx < 0 && Math.abs(lz) < 0.4)) { lx *= 5.65 / r; lz *= 5.65 / r; }
+    p.x = lx + GH.CX; p.z = lz + GH.CZ; return null;
+  }
+  // which hatch stands open for a player at this place
+  function hatch(s) {
+    const p = s.player; if (Math.abs(p.z - GH.Z) > 1.5) return -1;
+    if (!inGreenhouse(s)) return p.x > GH.X0 - 2 && p.x < GH.X0 + 1.4 ? 0 : -1;
+    const end = GH.W0 + GH.L; return p.x > end - 1.4 && p.x < end + 2 && (p.x > end - 0.4 || !sealed(s)) ? 1 : -1;
   }
 
   // ---- live screens
@@ -410,6 +519,7 @@ MS.interior = (function () {
   }
 
   function targets(s) {
+    if (inGreenhouse(s)) return [{ id: 'gh-reactor', kind: 'bioreactor', name: s.base.gh.active ? 'Algae photobioreactor' : 'Algae photobioreactor: start the culture', x: GH.CX + 0.6, z: GH.CZ - 1.3, r: 1.3 }];
     const p = s.player, list = [
       { id: 'in-console', kind: 'console', name: 'Base console', x: 0, z: -4.3, r: 1.2 },
       { id: 'in-bunk', kind: 'bunk', name: 'Bunk: sleep', x: -4.3, z: -1.0, r: 1.1 },
@@ -424,17 +534,23 @@ MS.interior = (function () {
   }
 
   // Walking inside: the round wall, the furniture and racks, and the airlock doors, which open only at the right pressure
-  const RACKS = [[-2.35, 0.62], [-1.12, 0.58], [2.2, 0.55], [1.18, 0.45]];
+  const RACKS = [[-2.35, 0.62], [-1.12, 0.58], [2.2, 0.55], [1.08, 0.45]];
   const blocks = [[0, -4.6, 1.3], [-4.4, -1.0, 1.0], [4.45, -1.0, 1.0], [-2.9, 4.3, 0.55], [3.0, 4.4, 0.7]]
     .concat(RACKS.map(([a, d]) => [Math.sin(a) * (R - 0.2), Math.cos(a) * (R - 0.2), d + 0.15]));
   function move(s, dx, dz) {
+    if (inGreenhouse(s)) return moveGreenhouse(s, dx, dz);
     const p = s.player, innerOpen = s.airlock !== 'mars' && !cyc, outerOpen = s.airlock === 'mars' && !cyc;
     let nx = p.x + dx, nz = p.z + dz;
+    if (p.x > R - 0.45 && Math.abs(p.z - GH.Z) < 0.5) {                          // in the tunnel to the greenhouse
+      nz = Math.max(GH.Z - 0.3, Math.min(GH.Z + 0.3, nz));
+      p.x = nx > GH.X0 + GH.L / 2 ? nx + GH.SHIFT : nx; p.z = nz; return null;
+    }
     if (p.z < TUBE0) {
       // in the room: the round wall, with a passage through the door when it is open
       const r = Math.hypot(nx, nz), lim = R - 0.35;
       const passage = innerOpen && Math.abs(nx) < 0.55 && nz > 4.0;
-      if (!passage && r > lim) { nx *= lim / r; nz *= lim / r; }
+      const east = nx > 4.6 && Math.abs(nz - GH.Z) < 0.42;                       // the hatch of the tunnel opens as you come near
+      if (!passage && !east && r > lim) { nx *= lim / r; nz *= lim / r; }
     } else {
       // in the airlock tube
       nx = Math.max(-0.8, Math.min(0.8, nx));
@@ -461,6 +577,8 @@ MS.interior = (function () {
     const p = s.player, Ut = U(), now = performance.now() / 1000;
     if (cyc && (performance.now() - cyc.t0) / 1000 >= CYCLE_S) { cyc = null; if (MS.audio) MS.audio.sfx('clunk'); }
     const innerOpen = s.airlock !== 'mars' && !cyc, outerOpen = s.airlock === 'mars' && !cyc;
+    if (wasIn !== false) dyn.tunnel.swing(wasIn == null ? hatch(s) : -1, 0);
+    wasIn = false; dyn.tunnel.swing(hatch(s), dt || 0.016);
     dyn.suit.visible = !p.suit;
     dyn.inner.position.x += ((innerOpen ? 1.6 : 0) - dyn.inner.position.x) * Math.min(1, (dt || 0.016) * 6);
     dyn.outer.visible = !outerOpen;
@@ -492,5 +610,8 @@ MS.interior = (function () {
     renderer.render(scene, camera);
   }
 
-  return { build: () => { if (!scene) build(); return scene; }, render, targets, move, startCycle, cycling, airlockPressure, TUBE0, TUBE1, R };
+  // js/world.js keeps the second copy of the tunnel and tells when the player is on that side
+  function greenhouseHatch(s, tun, dt) { if (wasIn !== true) tun.swing(wasIn == null ? hatch(s) : -1, 0); wasIn = true; tun.swing(hatch(s), dt); }
+
+  return { GH, tunnel, inGreenhouse, sealed, greenhouseHatch, build: () => { if (!scene) build(); return scene; }, render, targets, move, startCycle, cycling, airlockPressure, TUBE0, TUBE1, R };
 })();

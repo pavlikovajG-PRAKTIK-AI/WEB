@@ -22,7 +22,8 @@ MS.main = (function () {
     const s = MS.state.get();
     const start = () => {
       const p = s.player;
-      if (p.indoor) MS.ui.toast(p.suit ? 'You are in HAB-01, in your suit.' : 'You are inside HAB-01. Console on the desk, suit rack by the airlock: walk up and press E.');
+      if (MS.interior.inGreenhouse(s)) MS.ui.toast('You are in the greenhouse. The tunnel at the west end leads back to HAB-01.');
+      else if (p.indoor) MS.ui.toast(p.suit ? 'You are in HAB-01, in your suit.' : 'You are inside HAB-01. Console on the desk, suit rack by the airlock: walk up and press E.');
       MS.ui.handleEvents(MS.sim.advance(0.01, {}));
     };
     MS.ui.showIntro(start);

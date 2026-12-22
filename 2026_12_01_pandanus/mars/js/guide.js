@@ -108,11 +108,11 @@ MS.guide = (function () {
         { q: 'Have you eaten?', ok: s => (s.vit.food ?? 75) >= 65, yes: s => `Food ${f(s.vit.food ?? 75)} %.`,
           act: 'Eat a meal', how: s => out(s) ? 'Go in, take off the suit at the rack, then E at the galley.' : (s.player.suit ? 'Take off the suit at the rack, then E at the galley.' : 'Galley, E.'), why: 'You tire faster when you are hungry.' },
         { q: 'Is the algae culture running?', ok: s => s.base.gh.active, yes: s => `Yes, ${f(s.base.gh.health * 100)} % healthy.`,
-          act: 'Start the algae culture', how: s => `Greenhouse east of the habitat (${far(s, 'greenhouse')}): E.`, why: s => s.base.water < 40 + s.base.reserve * 0.3 ? 'It needs 40 kg of water first: get water.' : 'It fills its tubes with 40 kg of water.' },
+          act: 'Start the algae culture', how: s => `${out(s) ? 'Go in through the airlock. ' : ''}Take the tunnel in the east wall of the habitat, by the galley, to the greenhouse. At the photobioreactor: E.`, why: s => s.base.water < 40 + s.base.reserve * 0.3 ? 'It needs 40 kg of water first: get water.' : 'It fills its tubes with 40 kg of water.' },
         { q: 'Is the greenhouse heating on?', when: s => s.base.gh.active, ok: s => s.sw.gh, yes: 'Yes.', act: 'Switch on the greenhouse heating', how: 'Base console (H) → Power → Greenhouse heating ON.', why: 'The culture dies in the cold.' },
         { q: 'Is the culture healthy?', when: s => s.base.gh.active, ok: s => s.base.gh.health >= 0.5, yes: 'Yes.',
           act: 'Give it warmth and light', how: 'Keep the heating on and the power up; it recovers in sunny weather.', why: 'Algae need light and warmth; dust storms and power cuts hurt them.' },
-        { q: 'Is the greenhouse undamaged?', when: s => (s.base.broken || {}).gh, ok: () => false, act: 'Repair the greenhouse', how: `Wrench (${TOOL.wrench}), E on the greenhouse.` },
+        { q: 'Is the greenhouse undamaged?', when: s => (s.base.broken || {}).gh, ok: () => false, act: 'Repair the greenhouse', how: `Wrench (${TOOL.wrench}), E on the greenhouse from outside.` },
       ],
     },
     {

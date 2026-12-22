@@ -14,8 +14,8 @@ MS.solid = (function () {
   // the base (sizes as built in js/world.js)
   add(0, 0, 6.3, { tag: 'hab', big: true }); add(0, 0, 7.5, { tag: 'hab', big: true, when: s => s.base.berm > 0 });
   add(0, 7.85, 1.65, { hz: 1.2, tag: 'hab', big: true });
-  add(-15, -3, 4.8, { tag: 'hab', big: true }); pipe(-10.5, -2, -5.5, -1, 1.4, { tag: 'hab' }); pipe(5.8, 0.5, 12.2, -0.5, 1.4, { tag: 'gh' });
-  add(18, -2, 6.9, { tag: 'gh', big: true });
+  add(-15, -3, 4.8, { tag: 'hab', big: true }); pipe(-10.5, -2, -5.5, -1, 1.4, { tag: 'hab' }); pipe(5.8, 1, 12.2, 1, 1.45, { tag: 'gh' });
+  add(18, 1, 6.9, { tag: 'gh', big: true });
   for (const x of [-32, -28.5, -25]) add(x, -24, 1.4, { tag: 'plant' });
   add(-28.5, -20.2, 1.1, { hx: 1.6, tag: 'plant' }); add(-28, -16.5, 0.2, { hx: 2.1, hz: 1.3, tag: 'plant' });
   add(-22, -18.5, 0.2, { hx: 1.6, hz: 1, tag: 'plant' }); add(-18, -13.5, 0.3, { hx: 0.95, hz: 0.95, tag: 'plant' });

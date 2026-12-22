@@ -321,7 +321,8 @@ MS.sim = (function () {
     const spe = s.weather.spe > 0;
     if (spe) s.weather.spe = Math.max(0, s.weather.spe - dtMin);
     let doseRate = P.DOSE_DAY / 24 + (spe ? 1.0 : 0);          // mSv per hour outside
-    if (inside) doseRate *= shieldFactor(s); else if (pl.driving) doseRate *= 0.9;
+    if (inside) doseRate *= MS.interior && MS.interior.inGreenhouse(s) ? 1 : shieldFactor(s);   // the thin glass of the greenhouse stops next to nothing
+    else if (pl.driving) doseRate *= 0.9;
     const dose = doseRate * dt;
     s.dose.total += dose; s.dose.today += dose; if (!inside) s.dose.eva += dose;
     if (inside) {
