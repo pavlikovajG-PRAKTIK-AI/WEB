@@ -150,13 +150,13 @@ MS.audio = (function () {
   // Every frame: the beds follow where you are and what runs
   function update(s, dt, moved, running) {
     if (!ready || !s) return;
-    const p = s.player, t = ctx.currentTime, set = (g, v, tc) => g.gain.setTargetAtTime(v, t, tc || 0.25);
+    const p = s.player, t = ctx.currentTime, set = (g, v, tc) => { if (Number.isFinite(v)) g.gain.setTargetAtTime(v, t, tc || 0.25); };   // a missing reading must not stop the sound
     const L = MS.sim.last() || {}, fr = L.fr || {}, kw = L.kw || {};
     const indoor = !!p.indoor, inTube = indoor && p.z > MS.interior.TUBE0 - 0.1;
     // the air around you carries the room's sound: full at habitat pressure, ~1 % of it at Mars pressure
     let air = 1;
-    if (inTube) air = Math.max(0.01, MS.interior.airlockPressure(s) / Math.max(1, s.base.habP));
-    const life = (fr.life == null ? 1 : fr.life) * (MS.faults && MS.faults.is(s, 'fan') ? 0 : 1);   // a failed cabin fan falls silent
+    if (inTube) air = Math.max(0.01, MS.interior.airlockPressure(s) / Math.max(1, s.base.habP)) || 1;
+    const life = (Number.isFinite(fr.life) ? fr.life : 1) * (MS.faults && MS.faults.is(s, 'fan') ? 0 : 1);   // a failed cabin fan falls silent
     set(bed.room, indoor ? air * (inTube ? 0.5 : 1) : 0);
     set(bed.fan.g, 0.22 * life); set(bed.fanHum, 0.05 * life);
     bed.fanOsc[0].frequency.setTargetAtTime(80 + 38 * life, t, 0.8); bed.fanOsc[1].frequency.setTargetAtTime(160 + 76 * life, t, 0.8); bed.fanOsc[2].frequency.setTargetAtTime(40 + 19 * life, t, 0.8);

@@ -18,9 +18,16 @@ MS.sim = (function () {
     REACTOR_KW: 10,
     EDS_T: 0.95, EDS_KEEP: 0.15, EDS_KWH: 0.02,  // ~ shield glass lets 95 % of the light through; a pulse leaves 15 % of the settled dust; energy per row per pulse
     ROVER_KW: 1.5, ROVER_CAP: 20, SUIT_BAT: 4, SUIT_O2: 0.7,
-    O2_SOL: 0.84, CO2_SOL: 1.0, WATER_SOL: 3.6, RECYCLE: 0.92,   // ✓ O2 0.84, CO2 1.01 kg/day (NASA BVAD Rev 2, Table 3-23); water and recycling ~ game values
-    DOSE_SOL: 0.64,                        // ✓ mSv per day on the surface (Curiosity RAD, Hassler 2014); applied per sol
+    // Supplies for 8 hours of work in the suit. ✓ Water: at least 240 mL per EVA hour (NASA-STD-3001, V2 11030); a 64 oz (1.9 L) bag is being
+    // considered, today's holds about 1 L. ✓ Food: 400–600 kcal in the suit (NASA, Recommendations for In-Suit Nutrition, 2022).
+    SUIT_WATER: 1.9, SUIT_FOOD: 400, POUCH: 200,
+    // ✓ Working in the suit: 0.086 kg O2, 0.24 kg water and 1.062 MJ = 254 kcal an hour (NASA BVAD Rev 2, 2022, Table 4-70)
+    EVA_KCAL: 254, EVA_O2: 0.086, EVA_WATER: 0.24, FOOD_EMPTY: 5000, DRINK_EMPTY: 4,
+    O2_SOL: 0.84, CO2_SOL: 1.0, WATER_SOL: 1.1, RECYCLE: 0.92,   // ✓ O2 0.84, CO2 1.01 kg/day (NASA BVAD Rev 2, Table 3-23); washing water and recycling ~ game values
+    DOSE_DAY: 0.67,                        // ✓ mSv per Earth day on the surface from cosmic rays (Curiosity RAD, Hassler 2014; SwRI release)
   };
+  // kcal an hour outside: ~ standing 150, driving 170, loping 400; ✓ walking and working 254
+  const outBurn = (pl, ctx) => pl.driving ? 170 : ctx.running ? 400 : ctx.still ? 150 : P.EVA_KCAL;
   let last = {};   // flows from the latest step, for the UI
 
   function lsAt(s) { return (D.LS0 + D.LS_PER_SOL * ((s.sol - 1) + s.minute / D.SOL_MIN)) % 360; }
@@ -72,9 +79,12 @@ MS.sim = (function () {
 
   function unlock(s, id, ev) {
     if (s.notes[id]) return;
+    (MS.notes.byId[id].needs || []).forEach(k => unlock(s, k, null));      // first the simpler notes it builds on, without a message
     s.notes[id] = true; s.newNotes.push(id);
     if (ev) ev.push({ type: 'note', id });
   }
+  // during the first days only the notes that help with the tasks are announced
+  const early = s => !!(s.mission && s.mission.phase === 1);
   function shieldFactor(s) { return Math.max(0.42, 0.78 - s.base.berm * 0.012); }
   function habUA(s) { return Math.max(11, P.HAB_UA0 - s.base.berm * 0.36) * (s.base.broken && s.base.broken.hab ? 1.4 : 1); }   // ~ a dented hull panel lets 40 % more heat out
   function reactorReady(s) { return s.reactor.radiator && s.reactor.cable && s.reactor.controller; }
@@ -93,6 +103,22 @@ MS.sim = (function () {
     return removed / rows.length;
   }
 
+  // --- the front of a dust storm: a wall of dust that crosses the plain and passes over the base.
+  // Speed 14 m/s, as measured for dust spreading in the 2018 storm (Sánchez-Lavega et al. 2019, arXiv 1906.00963: 14 ± 4 m/s)
+  const FRONT_V = 14 * 60, FRONT_SEEN = 32000;                      // metres a minute; metres from which the wall shows above the mesas
+  const now = s => s.sol * D.SOL_MIN + s.minute;
+  const hhmm = at => { const m = Math.round((at % D.SOL_MIN) / D.SOL_MIN * 24 * 12) * 5; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const side = az => az < -1.95 ? 'south-west' : az > -1.2 ? 'north-west' : 'west';
+  // direction x, z towards the storm, distance in metres and strength, or null when no front is in sight
+  function front(s) {
+    const st = s.weather.storm; if (!st || !st.at) return null;
+    const d = (st.at - now(s)) * FRONT_V; if (d <= 0 || d > FRONT_SEEN) return null;
+    return { x: Math.sin(st.az), z: -Math.cos(st.az), d, k: U.smooth(FRONT_SEEN, FRONT_SEEN * 0.8, d), side: side(st.az), eta: hhmm(st.at), min: d / FRONT_V };
+  }
+
+  // is the dust already over the base?
+  const inStorm = s => !!s.weather.storm && !(s.weather.storm.at && now(s) < s.weather.storm.at);
+
   // --- once per sol: weather, dust, events
   function newSol(s, ev) {
     const R = U.rng(s.seed + s.sol * 7919);
@@ -101,17 +127,18 @@ MS.sim = (function () {
     s.dose.today = 0;
     if (w.storm) {
       w.storm.left--;
-      if (w.storm.left <= 0) { ev.push({ type: 'toast', text: 'The dust storm is over. The sky clears day by day.' }); w.storm = null; }
+      if (w.storm.left <= 0) { ev.push({ type: 'toast', text: 'The dust storm is over. The sky will clear day by day.' }); w.storm = null; }
     } else if (w.global && s.sol === w.global.start) {
-      w.storm = { kind: 'planet-wide', peak: w.global.peak, left: w.global.len, len: w.global.len };
+      w.storm = { kind: 'planet-wide', peak: w.global.peak, left: w.global.len, len: w.global.len, at: 0 };
       ev.push({ type: 'storm', text: 'Orbiters report a planet-wide dust storm. The Sun will be a dim smudge for weeks.' });
     } else {
       const chance = ls >= 180 ? 0.05 : 0.02;
-      if (R() < chance) {
+      if (R() < chance && !(early(s) && s.sol <= 8)) {            // no storm while the player is still securing the base
         const regional = ls >= 180;
         const len = regional ? 4 + Math.floor(R() * 6) : 1 + Math.floor(R() * 3);
-        w.storm = { kind: regional ? 'regional' : 'local', peak: regional ? 2 + R() * 1.5 : 1 + R() * 0.5, left: len, len };
-        ev.push({ type: 'storm', text: `A ${w.storm.kind} dust storm is rolling in (optical depth up to ${U.f(w.storm.peak, 1)}).` });
+        w.storm = { kind: regional ? 'regional' : 'local', peak: regional ? 2 + R() * 1.5 : 1 + R() * 0.5, left: len, len,
+          at: s.sol * D.SOL_MIN + (9.8 + R() * 5) / 24 * D.SOL_MIN, az: -Math.PI / 2 + (R() - 0.5) * 1.6 };             // the front arrives by daylight, from the west
+        ev.push({ type: 'storm', text: `Orbiters see a ${w.storm.kind} dust storm heading for the base (optical depth up to ${U.f(w.storm.peak, 1)}). Its front should arrive at about ${hhmm(w.storm.at)} from the ${side(w.storm.az)}.` });
       }
     }
     if (w.storm) unlock(s, 'storm', ev);
@@ -120,7 +147,7 @@ MS.sim = (function () {
     for (let i = 0; i < 10; i++) s.base.dust[i] = Math.min(0.9, s.base.dust[i] + settle);
     if (ls < 180 && !w.storm && R() < 0.05) {
       for (let i = 0; i < 10; i++) s.base.dust[i] *= 0.6;
-      ev.push({ type: 'toast', text: 'A dust devil swept across the solar array last night and blew off part of the dust.' });
+      ev.push({ type: 'toast', text: 'A dust devil swept across the solar array yesterday and blew off some of the dust.' });
     }
     if (s.sw.eds) pulseEds(s, ev, true);
     if (MS.faults) MS.faults.daily(s, ev, R);            // something in the habitat may break later today
@@ -132,13 +159,16 @@ MS.sim = (function () {
     }
   }
 
-  function updateTau(s) {
-    const w = s.weather, base = tauBase(lsAt(s));
+  function updateTau(s, ev) {
+    const w = s.weather, base = tauBase(lsAt(s)), st = w.storm, since = st && st.at ? now(s) - st.at : 1e9;
+    if (st && st.at && ev && !st.seen && front(s)) { st.seen = 1; ev.push({ type: 'storm', text: `A wall of dust has risen on the ${side(st.az)}ern horizon. It is about ${Math.round(front(s).d / 1000)} km away and will reach you at about ${hhmm(st.at)}.` }); }
+    if (st && st.at && ev && !st.here && since >= 0) { st.here = 1; ev.push({ type: 'storm', text: 'The dust front is passing over the base. The wind exerts little force in this thin air, but the daylight is fading.' }); }
+    if (st && since < 0) { w.tau += (base - w.tau) * 0.002; return; }                // the front is still on its way
     if (w.storm) {
       const age = w.storm.len - w.storm.left;                   // sols since it started
       const rise = Math.min(1, (age + 0.6) / Math.max(1, w.storm.len * 0.15));
       const fall = Math.min(1, w.storm.left / Math.max(1, w.storm.len * 0.4));
-      w.tau = Math.max(base, w.storm.peak * Math.min(rise, fall));
+      w.tau = U.lerp(base, Math.max(base, w.storm.peak * Math.min(rise, fall)), U.smooth(-5, 50, since));
     } else {
       w.tau += (base - w.tau) * 0.002;                           // per minute, relaxes after a storm
     }
@@ -170,9 +200,11 @@ MS.sim = (function () {
     }
     const liquids = b.lch4 > 0.01 || b.lox > 0.01;
     const hasMat = b.hopper.ice > 0.01 || b.hopper.gyp > 0.01;
-    const canElec = b.water > b.reserve && b.h2 < 40 && !bk.plant;
-    const canSab = s.plant.catalyst && b.h2 > 0.005 && !bk.plant;
-    const canLiq = b.ch4gas > 0.01 || b.o2gas > P.O2_KEEP + 0.01;
+    // Full tanks stop the plant: the electrolyser when neither product is needed any more, the Sabatier reactor with the methane tank
+    const fullCH4 = b.lch4 >= D.TARGET_CH4, fullLOX = b.lox >= D.TARGET_LOX, ready = fullCH4 && fullLOX;
+    const canElec = b.water > b.reserve && (b.h2 < 40 || fullCH4) && !(ready && b.o2gas >= P.O2_KEEP) && !bk.plant;
+    const canSab = s.plant.catalyst && b.h2 > 0.005 && !fullCH4 && !bk.plant;
+    const canLiq = (b.ch4gas > 0.01 && !fullCH4) || (b.o2gas > P.O2_KEEP + 0.01 && !fullLOX);
     const roverCharge = s.rover.hasBattery && s.rover.bat < P.ROVER_CAP - 0.01 && roverNearCharger(s);
     const suitCharge = inside && s.suit.bat < P.SUIT_BAT - 0.001;
     const loads = [
@@ -187,14 +219,15 @@ MS.sim = (function () {
       ['liq', s.sw.liq && canLiq ? P.LIQ_KW : 0],
       ['rover', roverCharge ? P.ROVER_KW : 0],
     ];
-    // Essential loads may empty the battery; production loads leave it at least 30 % full
+    // Essential loads may empty the battery. Production runs only while the charge is above the night reserve:
+    // below it, the panels fill the battery first
     const essential = { life: 1, heat: 1, suit: 1, hold: 1, gh: 1 };
-    const keep = b.batCap * 0.3;
+    const keep = b.batCap * (b.keep ?? 0.3);
     let budget = gen * dt + Math.min(b.battery, 14 * dt), used = 0;
     const fr = {}, kw = {};
     for (const [id, d] of loads) {
       const want = d * dt;
-      const avail = essential[id] ? budget : Math.min(budget, Math.max(0, gen * dt - used) + Math.max(0, Math.min(b.battery - keep, 14 * dt) - Math.max(0, used - gen * dt)));
+      const avail = essential[id] ? budget : b.battery <= keep ? 0 : Math.min(budget, Math.max(0, gen * dt - used) + Math.max(0, Math.min(b.battery - keep, 14 * dt) - Math.max(0, used - gen * dt)));
       const give = Math.max(0, Math.min(want, avail));
       budget -= give; used += give;
       fr[id] = want > 0 ? give / want : 0;
@@ -208,7 +241,7 @@ MS.sim = (function () {
     // Habitat temperature: C·dT/dt = P_heat + P_internal − UA·(T − T_out)
     const pIn = (kw.heat + fr.life * FL.lifeKW + (inside ? 0.1 : 0)) * 1000;
     // Thermal control loop: above the setpoint, a pumped fluid loop dumps heat to the external radiator
-    // (a fault: the radiator bypass valve stuck open keeps the loop dumping heat even when the habitat is cold)
+    // (a fault: the radiator valve stuck open keeps the loop dumping heat even when the habitat is cold)
     const reject = (b.habT > b.setT + 0.5 && fr.life > 0.3 ? Math.min(3000, (b.habT - b.setT - 0.5) * 900) : 0) + FL.rejectW * fr.life;
     const dTdt = (pIn - reject - ua * (b.habT - e.tOut)) / P.HAB_C * 3600;   // K per hour
     b.habT += dTdt * dtMin / 60;
@@ -226,6 +259,7 @@ MS.sim = (function () {
     b.pCO2 = Math.max(0.3, b.pCO2 - 2.0 * perSol * lifeOK * FL.co2);   // (a stopped cabin fan: no air through the scrubber)
     if (MS.faults) MS.faults.gas(s, dtMin);                      // leaks and the pressure controller (buffer gas)
     b.water = Math.max(0, b.water - P.WATER_SOL * perSol * (1 - P.RECYCLE * lifeOK));
+    if (inside) b.water += (pl.asleep ? 0.05 : 0.1) * dt * P.RECYCLE * lifeOK;      // what you breathe out, sweat and pass as urine goes through the recycler too
     // food leaves the stores only when you eat a meal (actions.eat)
 
     // Water extractor: melt ice-rich regolith, then bake gypsum
@@ -243,7 +277,7 @@ MS.sim = (function () {
     // Electrolysis: 2 H2O → 2 H2 + O2
     if (fr.elec > 0) {
       const w = Math.min(P.ELEC_KW * dt * fr.elec / P.KWH_ELEC, b.water - b.reserve);
-      if (w > 0) { b.water -= w; b.h2 += w * 0.1119; b.o2gas += w * 0.8881; unlock(s, 'electrolysis', ev); }
+      if (w > 0) { b.water -= w; b.h2 = Math.min(41, b.h2 + w * 0.1119); b.o2gas += w * 0.8881; if (!early(s)) unlock(s, 'electrolysis', ev); }
     }
     // Sabatier: CO2 + 4 H2 → CH4 + 2 H2O
     if (fr.sab > 0) {
@@ -253,16 +287,21 @@ MS.sim = (function () {
     // Liquefier and cryocooler
     if (fr.liq > 0) {
       let kwh = P.LIQ_KW * dt * fr.liq;
-      const c = Math.min(b.ch4gas, kwh / P.KWH_LCH4);
+      const had = ready, c = Math.min(b.ch4gas, kwh / P.KWH_LCH4, Math.max(0, D.TARGET_CH4 - b.lch4));
       b.ch4gas -= c; b.lch4 += c; kwh -= c * P.KWH_LCH4;
-      const o = Math.min(Math.max(0, b.o2gas - P.O2_KEEP), kwh / P.KWH_LOX);
+      if (b.lch4 >= 50) unlock(s, 'rocket', ev);                         // a tenth of the propellant is made: what is it for?
+      const o = Math.min(Math.max(0, b.o2gas - P.O2_KEEP), kwh / P.KWH_LOX, Math.max(0, D.TARGET_LOX - b.lox));
       if (o > 0) { b.o2gas -= o; b.lox += o; }
+      if (b.lch4 > D.TARGET_CH4 - 1e-6) b.lch4 = D.TARGET_CH4;
+      if (b.lox > D.TARGET_LOX - 1e-6) b.lox = D.TARGET_LOX;
+      if (!had && b.lch4 >= D.TARGET_CH4 && b.lox >= D.TARGET_LOX && !s.flags.fuelled) { s.flags.fuelled = true; ev.push({ type: 'toast', text: 'Both propellant tanks are full. The plant stops by itself; the liquefier only keeps the tanks cold, so leave it on.' }); }
     }
     if (liquids && fr.hold < 0.5) {
       const lc = Math.min(b.lch4, P.BOIL_CH4 * perSol), lo = Math.min(b.lox, P.BOIL_LOX * perSol);
       b.lch4 -= lc; b.lox -= lo;
       if (lc + lo > 0) unlock(s, 'cryo', ev);
     }
+    b.o2gas = Math.min(b.o2gas, 200);                              // ~ the gas tank holds 200 kg; the relief valve lets the rest out
     // Greenhouse: algae photobioreactor
     if (b.gh.active) {
       const warm = s.sw.gh ? fr.gh : 0;
@@ -271,7 +310,7 @@ MS.sim = (function () {
       const kcal = e.horiz * P.GH_AREA * P.GH_GLAZE * P.GH_EFF * dt / 1000 * 860 * b.gh.health * (bk.gh ? 0 : 1);
       b.food += kcal; b.gh.made += kcal; b.o2gas += kcal * 0.00034;
       b.water = Math.max(0, b.water - 0.5 * perSol);
-      if (b.gh.health <= 0) { b.gh.active = false; ev.push({ type: 'alarm', text: 'The algae culture froze and died. You have ' + b.gh.vials + ' starter vials left.' }); }
+      if (b.gh.health <= 0) { b.gh.active = false; ev.push({ type: 'alarm', text: 'The algae culture froze and died. Starter vials left: ' + b.gh.vials + '.' }); }
     }
     // Rover charging
     if (fr.rover > 0) s.rover.bat = Math.min(P.ROVER_CAP, s.rover.bat + P.ROVER_KW * dt * fr.rover * 0.9);
@@ -281,7 +320,7 @@ MS.sim = (function () {
     const v = s.vit;
     const spe = s.weather.spe > 0;
     if (spe) s.weather.spe = Math.max(0, s.weather.spe - dtMin);
-    let doseRate = P.DOSE_SOL / 24.66 + (spe ? 1.0 : 0);          // mSv per hour outside
+    let doseRate = P.DOSE_DAY / 24 + (spe ? 1.0 : 0);          // mSv per hour outside
     if (inside) doseRate *= shieldFactor(s); else if (pl.driving) doseRate *= 0.9;
     const dose = doseRate * dt;
     s.dose.total += dose; s.dose.today += dose; if (!inside) s.dose.eva += dose;
@@ -298,43 +337,44 @@ MS.sim = (function () {
       // Night outside: against the mission rules. A warning at dusk; after sunset the suit heaters drain the battery.
       if (e.sinEl < 0.06 && e.hour > 12 && !pl.duskWarned) { pl.duskWarned = true; ev.push({ type: 'alarm', text: 'The Sun is setting. Mission rule: no work outside at night. Go back inside (airlock, E).' }); }
       if (e.sinEl < 0) { s.suit.bat -= 0.6 * dt; v.fatigue += 4 * dt; }
-      const work = ctx.running ? 1.4 : 1;
-      v.fatigue += (ctx.running ? 9 : 5.5) * dt;
-      if (pl.driving) { s.suit.o2 -= 0.068 * dt; }
-      else {
-        s.suit.o2 -= 0.085 * work * dt;
+      v.fatigue += (ctx.running ? 9 : ctx.still ? 3.5 : 5.5) * dt;
+      s.suit.o2 -= P.EVA_O2 * outBurn(pl, ctx) / P.EVA_KCAL * dt;   // the body burns food with oxygen: both follow the effort
+      if (!pl.driving) {
         s.suit.bat -= (0.35 + (e.tOut < -50 ? 0.1 : 0)) * dt;
       }
       if (s.suit.o2 <= 0) { s.suit.o2 = 0; v.health -= 8 * dtMin; }
       if (s.suit.bat <= 0) { s.suit.bat = 0; v.health -= 1 * dtMin; }
     }
     // Water and food, as the body handles them. The body keeps count of two things:
-    //   dehyd: litres of water lost and not replaced. You lose ~0.1 L/h at rest (≈ 2.4 L a sol), less asleep, 0.2–0.3 L/h
+    //   dehyd: litres of water lost and not replaced. You lose ~0.1 L/h at rest (≈ 2.4 L a sol), less asleep, 0.24 L/h
     //   working in the suit (sweat, even with the cooling garment). Thirst is felt after ~1 L (≈ 1.5 % of body mass),
     //   work suffers beyond ~2 L, the body begins to fail beyond ~4 L (≈ 6 %), and without any water most people die
     //   in about three days.
     //   kcalDef: food energy owed. You burn ~100 kcal/h awake inside (≈ 2,500 kcal a sol, a ~120 W heat source),
-    //   ~65 asleep, ~300 walking in the suit and ~450 loping. Hunger is felt within hours, but a body with normal fat
+    //   ~65 asleep, 254 walking or working in the suit (✓ BVAD), ~400 loping. Hunger is felt within hours, but a body with normal fat
     //   reserves lasts weeks without food: health starts to fall only after about four days, and death takes weeks.
-    // The Food and Drink bars show how you feel: 100 % = fed / drunk, 0 % = 1,800 kcal or 4 L short.
-    const DRINK_EMPTY = 4, FOOD_EMPTY = 1800;
+    // The Food and Drink bars show how you feel: 100 % = fed / drunk, 0 % = 5,000 kcal (about two days without
+    // food) or 4 L short. A full day's work in the suit after breakfast takes about 40 % of the Food bar.
+    const DRINK_EMPTY = P.DRINK_EMPTY, FOOD_EMPTY = P.FOOD_EMPTY;
     if (v.dehyd == null) v.dehyd = (100 - (v.drink ?? 70)) / 100 * DRINK_EMPTY;
     if (v.kcalDef == null) v.kcalDef = (100 - (v.food ?? 75)) / 100 * FOOD_EMPTY;
-    if (s.suit.water == null) s.suit.water = 1;
+    if (s.suit.water == null) s.suit.water = P.SUIT_WATER;
+    if (s.suit.food == null) s.suit.food = P.SUIT_FOOD;
     const f0 = v.food, d0 = v.drink;
-    const lossL = pl.asleep ? 0.05 : inside ? 0.1 : pl.driving ? 0.14 : ctx.running ? 0.32 : 0.22;
-    const burn = pl.asleep ? 65 : inside ? 100 : pl.driving ? 130 : ctx.running ? 450 : 300;
+    const lossL = pl.asleep ? 0.05 : inside ? 0.1 : P.EVA_WATER * outBurn(pl, ctx) / P.EVA_KCAL;
+    const burn = pl.asleep ? 65 : inside ? 100 : outBurn(pl, ctx);
     v.dehyd += lossL * dt; v.kcalDef += burn * dt;
-    // outside you sip from the suit's drink bag (about 1 L) whenever you begin to feel thirsty
+    // outside you sip from the suit's drink bag whenever you begin to feel thirsty, and suck a pouch of liquid food when you are about 1,000 kcal short
+    if (!inside && v.kcalDef > 1000 && s.suit.food >= P.POUCH) { s.suit.food -= P.POUCH; v.kcalDef -= P.POUCH; ev.push({ type: 'toast', text: `You drank a ${P.POUCH} kcal pouch of liquid food through the tube in your helmet (${s.suit.food > 0 ? 'one more left' : 'that was the last one'}).` }); }
     if (!inside && v.dehyd > 1 && s.suit.water >= 0.25) { s.suit.water -= 0.25; v.dehyd -= 0.25; }
     v.drink = U.clamp(100 - v.dehyd / DRINK_EMPTY * 100, 0, 100);
     v.food = U.clamp(100 - v.kcalDef / FOOD_EMPTY * 100, 0, 100);
     if (v.dehyd > 2) v.fatigue += 1.5 * (v.dehyd - 2) * dt;                    // dehydration tires you
-    if (v.kcalDef > 1200) v.fatigue += Math.min(3, (v.kcalDef - 1200) / 2000) * dt;
+    if (v.kcalDef > 2500) v.fatigue += Math.min(3, (v.kcalDef - 2500) / 2000) * dt;
     if (v.dehyd > DRINK_EMPTY) v.health -= 3.2 * dt;                           // from ~40 h without water: death after ~3 days
     if (v.kcalDef > 10000) v.health -= 0.12 * dt;                              // from ~4 days without food: death after weeks
     for (const [now, was, what, how, warn] of [
-      [v.food, f0, 'hungry', 'Eat a meal in the habitat (console → 🍽 Eat).', 'you tire quickly. The body lives on its fat for weeks, but you work worse every day.'],
+      [v.food, f0, 'hungry', 'Eat a meal in the habitat (console → 🍽 Eat).', 'you tire quickly. The body lives on its fat for weeks, but you grow weaker every day.'],
       [v.drink, d0, 'thirsty', inside ? 'Drink (console → 💧 Drink).' : 'Your suit drink bag is empty: go inside and drink.', 'you have lost about 3.5 litres of water. Beyond 4 litres your body starts to fail; without water you would die in about three days.']]) {
       if (now < 30 && was >= 30) { ev.push({ type: 'toast', text: `You are getting ${what}. ${how}` }); unlock(s, 'body', ev); }
       if (now < 10 && was >= 10) ev.push({ type: 'alarm', text: `You are very ${what}: ${warn} ${how}` });
@@ -348,10 +388,19 @@ MS.sim = (function () {
     // Time
     s.minute += dtMin;
     if (s.minute >= D.SOL_MIN) { s.minute -= D.SOL_MIN; s.sol++; newSol(s, ev); }
-    updateTau(s);
+    updateTau(s, ev);
     // Night falls: the first one outside earns a note on temperature
     if (!inside && e.sinEl < -0.02) unlock(s, 'temperature', ev);
     if (!inside && e.sinEl < 0.08 && e.sinEl > -0.08) unlock(s, 'sky', ev);
+  }
+
+  // the propulsion team's review: what is in the tanks and what the plant must still make each sol
+  function fuelReview(s) {
+    const b = s.base, sols = Math.max(1, D.TOTAL_SOLS - s.sol), need = D.TARGET_CH4 - b.lch4, rate = need / sols;
+    const max = P.ELEC_KW * D.SOL_MIN / 60 / P.KWH_ELEC * 0.1119 / 0.503;      // the electrolyser running day and night sets the limit
+    if (need <= 0) return `Propellant review: the methane tank is full${b.lox >= D.TARGET_LOX ? ' and so is the oxygen tank' : ''}. Excellent work. Keep the liquefier on: without cooling, a little of the propellant boils off every sol.`;
+    return `Propellant review: we read ${U.f(b.lch4)} of ${D.TARGET_CH4} kg of methane. ${U.f(need)} kg in ${sols} sols is ${U.f(rate, 1)} kg a sol. With the electrolyser running day and night, your plant can make about ${U.f(max, 1)} kg a sol. ` +
+      (rate > max ? 'The tanks can no longer be filled in time, but every kilogram shortens the crew’s wait.' : rate > max * 0.75 ? 'That leaves very little to spare: the plant needs power at night too, and it must not run out of water.' : 'You are on schedule if the plant keeps its power and its water.');
   }
 
   function deliverMessages(s, ev) {
@@ -361,10 +410,11 @@ MS.sim = (function () {
       const due = (m.sol - 1) * D.SOL_MIN + m.min + (m.sol === 1 ? 0 : e.delayMin);
       const now = (s.sol - 1) * D.SOL_MIN + s.minute;
       if (now < due) break;
-      s.inbox.unshift({ sol: s.sol, min: Math.round(s.minute), from: m.from, text: m.text, delay: e.delayMin, unread: true });
       s.msgSent++;
+      if (m.if && !m.if(s)) continue;
+      s.inbox.unshift({ sol: s.sol, min: Math.round(s.minute), from: m.from, text: typeof m.text === 'function' ? m.text(s) : m.text, delay: e.delayMin, unread: true });
       ev.push({ type: 'msg', from: m.from });
-      unlock(s, 'light', ev);
+      if (!early(s)) unlock(s, 'light', ev);
     }
     if (MS.report) MS.report.deliver(s, ev);   // answers to the player's status reports
   }
@@ -378,8 +428,9 @@ MS.sim = (function () {
       else if (!s.player.inHab && s.suit.bat <= 0) cause = 'Your suit battery died and the cold got in.';
       else if (b.pO2 < 14) cause = 'The oxygen in the habitat ran out.';
       else if (b.pCO2 > 3) cause = 'Carbon dioxide built up in the habitat.';
+      else if (s.vit.fatigue >= 100 && (10 - b.habT) * 0.15 < 2) cause = 'You collapsed from exhaustion: you went too long without sleep.';
       else if (b.habT < 10) cause = 'The habitat froze.';
-      else if (s.vit.dehyd > 4) cause = b.water <= b.reserve + 0.25 ? 'You ran out of drinking water and died of thirst.' : 'You died of thirst: you did not drink for days.';
+      else if (s.vit.dehyd > 4) cause = b.water <= 0.25 ? 'You ran out of drinking water and died of thirst.' : 'You died of thirst: you did not drink for days.';
       else if (s.vit.kcalDef > 10000) cause = b.food <= 0 ? 'You ran out of food and starved.' : 'You starved: you did not eat for weeks.';
       s.over = { dead: true, cause, sol: s.sol };
       return;
@@ -414,5 +465,5 @@ MS.sim = (function () {
     return ev;
   }
 
-  return { pulseEds, P, env, advance, lsAt, season, unlock, last: () => last, reactorReady, rocksOnPad, shieldFactor, habUA, roverNearCharger };
+  return { fuelReview, front, inStorm, hhmm, pulseEds, P, env, advance, lsAt, season, unlock, last: () => last, reactorReady, rocksOnPad, shieldFactor, habUA, roverNearCharger };
 })();

@@ -1416,7 +1416,8 @@ PS.world = (function () {
     return true;
   }
 
-  const WALK_PACE = 1.4 * 1.3;   // m/s on level ground, unloaded
+  // Walking pace on the screen, m/s on level ground, unloaded: a real 1.4 m/s, sped up like the clock while you walk (WALK_CLOCK)
+  const WALK_CLOCK = 2.5, WALK_PACE = 1.4 * WALK_CLOCK;
   function movePlayer(dt, keys, physMods) {
     const s = PS.state.get();
     let fwd = (keys['w'] || keys['ArrowUp'] ? 1 : 0) - (keys['s'] || keys['z'] || keys['ArrowDown'] ? 1 : 0);
@@ -1427,7 +1428,7 @@ PS.world = (function () {
     if ((fwd !== 0 || strafe !== 0) && lyingAt != null) { setLying(null); return false; }   // a step gets you up
     if (fwd !== 0 || strafe !== 0) {
       const len = Math.hypot(fwd, strafe) || 1, mag = Math.min(1, len);
-      // Walking pace 1.82 m/s (a real 1.4 m/s raised by 30% so the island is quicker to cross); load and condition come in via walkSpeedMult, the slope via Tobler's hiking rule.
+      // Load and condition come in via walkSpeedMult, the slope via Tobler's hiking rule.
       const sy = Math.sin(s.player.yaw), cy = Math.cos(s.player.yaw);
       const dirX = -sy * (fwd / len) + cy * (strafe / len), dirZ = -cy * (fwd / len) - sy * (strafe / len);
       const h0 = getTerrainHeight(s.player.x, s.player.z), grade = (getTerrainHeight(s.player.x + dirX * 0.8, s.player.z + dirZ * 0.8) - h0) / 0.8;
@@ -1440,7 +1441,7 @@ PS.world = (function () {
         return false;
       }
       const sandals = s.gear && s.gear.sandals ? (waterDepthAt(s.player.x, s.player.z) > 0.05 ? 1.1 : isOnVolcano(s.player.x, s.player.z) || isLavaField(s.player.x, s.player.z) ? 1.2 : 1.3) : 1;   // coir sandals: +30% on the ground, +20% on the volcano, +10% in water
-      const speed = WALK_PACE * (physMods ? (swim ? Math.min(1.3, physMods.walkSpeedMult) : physMods.walkSpeedMult) : 1.0) * (swim ? 1 : sandals) * slopeFactor * dt * mag;   // a sprint in the water is only a little faster
+      const speed = (swim ? 1.82 : WALK_PACE) * (physMods ? (swim ? Math.min(1.3, physMods.walkSpeedMult) : physMods.walkSpeedMult) : 1.0) * (swim ? 1 : sandals) * slopeFactor * dt * mag;   // a sprint in the water is only a little faster
       let nx = s.player.x + dirX * speed;
       let nz = s.player.z + dirZ * speed;
       const allCol = staticColliders.concat(structColliders);
@@ -1976,7 +1977,7 @@ PS.world = (function () {
     checkPitSite, getFelledState, getStumpSprout, stumpFateText, stumpStatusText, sproutsDue, getMicroclimate, getBrookPath, getBrookFalls, isNearStream, uprootRandomTree,
     getFaunaPositions: id => worldEntries.filter(e => e.kind === 'fauna' && e.id === id).map(e => ({ x: e.curX, z: e.curZ })),
     getResourcePositions: id => worldEntries.filter(e => e.kind === 'resource' && e.id === id).map(e => ({ x: e.visual.position.x, z: e.visual.position.z })),
-    getSlopeFactor: () => slopeFactor, getLastGrade: () => lastGrade,
+    WALK_CLOCK, getSlopeFactor: () => slopeFactor, getLastGrade: () => lastGrade,
     getNearestVent: (x, z) => VENTS.map(v => Object.assign({ dist: Math.hypot(x - v.x, z - v.z) }, v)).sort((a, b) => a.dist - b.dist)[0]
   };
 })();

@@ -29,7 +29,7 @@ MS.report = (function () {
     num('bat', 'Battery', 'The base battery holds', b.battery, 1, `kWh of ${b.batCap} kWh,`, 'Console (H) → Power, or the top left of the screen.');
     word('batdir', '', 'and it is', (L.net || 0) >= 0 ? 'charging' : 'discharging', [(L.net || 0) >= 0 ? 'discharging' : 'charging', 'discharged'], 'at the moment.', 'Charging: more power comes in than goes out. Discharging: the opposite.');
     num('gen', 'Power', 'The base is generating', L.gen || 0, 0.1, 'kW.', 'Console (H) → Power: generation.');
-    num('dust', 'Dust', 'Dust is dimming the solar array by about', dirt * 100, 1, '%.', 'Console (H) → Power: the dust on each row.');
+    num('dust', 'Dust', 'Dust is cutting the output of the solar array by about', dirt * 100, 1, '%.', 'Console (H) → Power: the dust on each row.');
     num('water', 'Water', 'We have', b.water, 5, `kg of water in the tanks, ${f(b.reserve)} kg of it kept as a reserve.`, 'Console (H) → Life support.');
     num('food', 'Food', 'The food stores will last about', foodSols, 1, 'sols at the current ration.', 'Console (H) → Life support: food.');
     num('ch4', 'Propellant', 'The tanks hold', b.lch4, 5, `kg of liquid methane (target ${D.TARGET_CH4} kg).`, 'Console (H) → Propellant plant.');
@@ -39,16 +39,19 @@ MS.report = (function () {
       ['sab', 'Plant', 'In the Sabatier reactor, hydrogen', 'reacts', ['dissolves', 'evaporates'], 'with carbon dioxide to give methane and water.', 'A chemical reaction: CO₂ + 4 H₂ → CH₄ + 2 H₂O.'],
       ['berm', 'Shielding', 'The regolith bags', 'reduce', ['raise', 'reflect'], 'the radiation dose inside the habitat.', 'Matter between you and the radiation absorbs part of it.'],
       ['boil', 'Plant', 'Without the cryocooler, the liquid oxygen', 'boils off', ['freezes', 'condenses'], 'as heat leaks into the tank.', 'Boil-off: a cryogenic liquid evaporates as heat leaks in.'],
-      ['delay', 'Link', 'Our messages', 'take', ['last', 'spend'], `about ${f(e.delayMin, 0)} minutes to reach you.`, '“Take” + time: how long a journey needs. Radio waves travel at the speed of light.'],
+      ['delay', 'Link', 'Our messages', 'take', ['last', 'spend'], `about ${f(e.delayMin, 0)} minutes to reach you.`, '“Take” + time: how long something needs to happen or arrive. Radio waves travel at the speed of light.'],
       ['mass', 'Physics', 'A rock has the same', 'mass', ['weight', 'gravity'], 'on Mars as on Earth.', 'Mass is the amount of matter; weight is the force of gravity on it, smaller on Mars.'],
-      ['tau', 'Weather', `The optical depth of the dust is about ${f(e.tau, 1)}, so the sky is`, e.tau > 1.5 ? 'very hazy' : 'fairly clear', [e.tau > 1.5 ? 'fairly clear' : 'very hazy', 'overcast with clouds'], 'today.', 'Optical depth τ: how much the dust in the air dims the sunlight. Below about 1 the sky is fairly clear.'],
+      ['tau', 'Weather', `The optical depth of the dust is about ${f(e.tau, 1)}, so the sky is`, e.tau > 1.5 ? 'very hazy' : 'fairly clear', [e.tau > 1.5 ? 'fairly clear' : 'very hazy', 'overcast with clouds'], 'today.', 'Optical depth τ: how much the dust in the air dims the sunlight. Below about 1.5 the sky counts as fairly clear here.'],
     ];
     for (const w of shuffle(W, R).slice(0, 2)) word(...w);
     return { sol: s.sol, items, plans: planOptions(s, e) };
   }
+  // steps whose short wording needs its card to make sense: a full form for the report; '' = not something to announce as a plan for the day
+  const PLAN = { 'Give it warmth and light': 'keep the algae culture warm and lit', 'Charge it': 'charge the rover', 'Switch it on': 'switch on the reactor', 'Get in and drive': 'take the rover out',
+    'Eat and drink first': 'eat and drink before I go out', 'Sleep first': 'rest before I go out', 'Head back now': '', 'Go in before dark': '', 'Go inside': '', 'Walk out': '' };
   function planOptions(s, e) {
     const o = MS.guide.activities.map(a => { const r = MS.guide.evaluate(a, s, e); return r.next ? (typeof r.next.st.act === 'function' ? r.next.st.act(s, e) : r.next.st.act) : null; }).filter(Boolean);
-    return [...new Set(o)].slice(0, 6).map(x => x.replace(/ \(see .*\)$/, '').toLowerCase());
+    return [...new Set(o.map(x => x.replace(/ \((see|or) .*\)$/, '')).map(x => x in PLAN ? PLAN[x] : x.charAt(0).toLowerCase() + x.slice(1)).filter(Boolean))].slice(0, 6);
   }
 
   function html() {
@@ -73,7 +76,7 @@ MS.report = (function () {
     const wrong = draft.items.filter(it => pick(it.id) !== it.answer);
     const plan = pick('plan'), free = (document.getElementById('rep-free').value || '').trim();
     const e = MS.sim.env(s);
-    const lines = [`Copy your sol ${s.sol} report. ${draft.items.length - wrong.length} of ${draft.items.length} entries match our telemetry and the dictionary.`];
+    const lines = [`We copy your sol ${s.sol} report. ${draft.items.length - wrong.length} of ${draft.items.length} entries match our telemetry and the dictionary.`];
     for (const it of wrong) lines.push(`${it.label || 'Battery'}: ${it.kind === 'num' ? `telemetry shows ${it.answer}, not ${pick(it.id)}` : `“${it.answer}”, not “${pick(it.id)}”`}. ${it.why}`);
     if (plan) lines.push(`Your plan to ${plan} is noted.`);
     if (free) lines.push('Remarks received, thank you.');
@@ -101,7 +104,7 @@ MS.report = (function () {
   // ---- Glossary: terms by the physics note in which they are met
   const G = {
     sol: [['sol', 'a Martian solar day: 24 h 39 min 35 s.'], ['solar longitude (Ls)', 'the position of Mars in its orbit, measured as an angle from the northern spring equinox (Ls 0°); Ls 90° is the start of northern summer.']],
-    energy: [['power', 'the rate at which energy is produced or used, in watts (W) or kilowatts (kW).'], ['energy', 'power multiplied by time; 1 kWh is 1 kW for one hour.']],
+    energy: [['power', 'the rate at which energy is transferred or converted, in watts (W) or kilowatts (kW).'], ['energy', 'power multiplied by time; 1 kWh is 1 kW for one hour.']],
     solar: [['irradiance', 'the power of sunlight falling on one square metre, in W/m².'], ['optical depth (τ)', 'a measure of how much the dust in the air dims sunlight; with the Sun overhead, direct sunlight falls to e^−τ of its value.']],
     dust: [['dust deposition', 'the settling of dust from the air onto surfaces such as solar panels.']],
     eds: [['electrodynamic dust shield', 'a transparent cover with built-in electrodes; a changing voltage pushes charged dust particles off the surface.']],
@@ -110,7 +113,7 @@ MS.report = (function () {
     airlock: [['ideal gas law', 'pV = nRT: pressure × volume = amount of gas (in moles) × the gas constant × the absolute temperature.'], ['partial pressure', 'the pressure that one gas in a mixture would exert on its own.']],
     leak: [['pressure-decay test', 'a leak measurement: the gas supply is shut off and the fall of pressure over time gives the rate of loss.'], ['choked flow', 'flow through a narrow opening that has reached the speed of sound; the mass flow then depends only on the upstream conditions (pressure and temperature) and the size of the opening, not on the pressure downstream.']],
     co2: [["Dalton's law", 'the total pressure of a gas mixture is the sum of the partial pressures of its gases.'], ['CO₂ scrubber', 'a device that removes carbon dioxide from the air blown through it.']],
-    balance: [['energy balance', 'an account of all energy flowing in and out; what does not balance is stored or goes by an uncounted path.'], ['heat capacity', 'the energy needed to raise the temperature of a body by one kelvin, in J/K.'], ['time constant', 'the time in which an exponential change covers about 63 % of the way to its final value.']],
+    balance: [['energy balance', 'an account of all energy flowing in and out; what does not balance is stored or goes by an uncounted path.'], ['heat capacity', 'the energy needed to raise the temperature of a body by one kelvin, in J/K.'], ['time constant', 'the time in which a quantity changing exponentially goes about 63 % of the way to its final value.']],
     heat: [['U-value', 'the heat flow through one square metre of a wall for each kelvin of temperature difference, in W/(m²·K).'], ['insulation', 'material that slows the flow of heat.']],
     temperature: [['thermal radiation', 'the energy every body emits as electromagnetic waves, mostly infrared at everyday temperatures.'], ['emissivity', 'how well a surface emits thermal radiation compared with an ideal black body, from 0 to 1.']],
     sky: [['scattering', 'the change of direction of light when it meets particles or molecules in the air.']],
@@ -119,10 +122,10 @@ MS.report = (function () {
     electrolysis: [['electrolysis', 'splitting a compound with an electric current; water gives hydrogen and oxygen.']],
     sabatier: [['Sabatier reaction', 'CO₂ + 4 H₂ → CH₄ + 2 H₂O, run with a nickel or ruthenium catalyst.'], ['catalyst', 'a substance that speeds up a reaction without being used up.']],
     cryo: [['boil-off', 'the loss of a cryogenic liquid that evaporates as heat leaks into its tank.'], ['cryocooler', 'a refrigerator that reaches cryogenic temperatures.']],
-    radiation: [['sievert (Sv)', 'the unit of radiation dose that takes the effect on the body into account; 1 mSv = 0.001 Sv.'], ['galactic cosmic rays', 'high-energy charged particles that come from outside the solar system.'], ['shielding', 'matter between you and a radiation source that absorbs part of the radiation.']],
+    radiation: [['sievert (Sv)', 'the unit of radiation dose that takes the effect on the body into account; 1 mSv = 0.001 Sv.'], ['galactic cosmic rays', 'high-energy charged particles that come from outside the Solar System.'], ['shielding', 'matter between you and a radiation source that absorbs part of the radiation.']],
     light: [['light-time delay', 'the time a radio signal needs to cover a distance at the speed of light; between Earth and Mars about 3 to 22 minutes one way.'], ['astronomical unit (AU)', 'the mean distance between Earth and the Sun, about 149.6 million km.']],
     reactor: [['nuclear fission', 'the splitting of heavy atomic nuclei, such as uranium-235, which releases heat.'], ['waste heat', 'heat that is not turned into electricity and must be got rid of, here by a radiator.']],
-    rocket: [['rocket equation', 'Δv = vₑ · ln(m₀ / m_f): the change in speed depends on the exhaust speed and on the ratio of the full to the empty mass.'], ['propellant', 'the fuel and the oxidiser that a rocket burns.']],
+    rocket: [['rocket equation', 'Δv = vₑ · ln(m₀ / m_f), where the exhaust speed vₑ = Isp · g₀: the change in speed depends on the exhaust speed and on the ratio of the full to the empty mass.'], ['propellant', 'the fuel and the oxidiser that a rocket burns.']],
     perchlorate: [['perchlorate', 'a salt containing the ClO₄⁻ ion, common in Martian soil; harmful to the human thyroid; it releases oxygen when strongly heated.']],
     algae: [['photosynthesis', 'the use of light energy to turn carbon dioxide and water into sugars and oxygen.'], ['photobioreactor', 'closed transparent tubes or tanks in which algae grow in light.']],
     storm: [['dust storm', 'wind lifting dust into the air over a large area; on Mars regional or planet-wide.'], ['dust devil', 'a small whirlwind made visible by the dust it lifts.']],
@@ -132,7 +135,7 @@ MS.report = (function () {
     for (const [id, terms] of Object.entries(G)) for (const t of terms) (s.notes[id] ? known : hidden).push({ term: t[0], def: t[1], note: (MS.notes.byId[id] || {}).title || id });
     known.sort((a, b) => a.term.localeCompare(b.term));
     return `<div class="card"><p class="muted">Terms from the physics notes you have found, with a short definition. ${hidden.length} more to discover.</p>
-      <dl class="glossary">${known.map(k => `<dt>${k.term}</dt><dd>${k.def} <span class="muted">(${k.note})</span></dd>`).join('')}</dl></div>`;
+      <dl class="glossary">${known.map(k => `<dt>${k.term} ${MS.handbook.CZ[k.term] ? MS.handbook.cz(MS.handbook.CZ[k.term]) : ''}</dt><dd>${k.def} <span class="muted">(${k.note})</span></dd>`).join('')}</dl></div>`;
   }
 
   return { canWrite, html, send, deliver, glossaryHTML, open: () => { document.getElementById('report-body').innerHTML = html(); MS.ui.open('report'); } };

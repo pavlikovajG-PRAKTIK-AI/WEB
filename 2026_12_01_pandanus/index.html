@@ -34,7 +34,7 @@
   .era.live::before { background: var(--leaf); border-color: var(--leaf); }
 
   .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
   .card svg { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--border); }
   .body { padding: 18px 18px 20px; display: flex; flex-direction: column; flex: 1; }
   .card h2 { font-family: var(--serif); font-weight: normal; font-size: 1.45rem; line-height: 1.2; }
@@ -44,7 +44,10 @@
   .tags li { font-size: 0.8rem; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
   .act { margin-top: auto; }
   .btn { display: inline-block; text-decoration: none; font-weight: 600; color: #fff; background: var(--leaf); border-radius: 8px; padding: 9px 18px; }
-  .btn:hover, .btn:focus-visible { background: #22603a; }
+  .btn::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }   /* the link covers the whole card */
+  .card:has(.btn) { transition: box-shadow 0.15s, border-color 0.15s; }
+  .card:has(.btn):hover { border-color: var(--leaf); box-shadow: 0 6px 20px rgba(46, 70, 50, 0.18); }
+  .card:hover .btn, .btn:hover, .btn:focus-visible { background: #22603a; }
   .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   .soon { display: inline-block; font-weight: 600; color: var(--muted); border: 1px dashed var(--muted); border-radius: 8px; padding: 8px 16px; }
 
@@ -87,7 +90,7 @@
       <span class="era-inline">Bronze Age</span>
       <h2>Santorini</h2>
       <div class="sub">Thera before the eruption</div>
-      <p class="desc">Live on Thera in the Late Bronze Age, shortly before the great eruption. Read the warning signs in the ground, the springs and the air, and leave the island in time. The frescoes of Akrotiri are your guide to its plants and animals.</p>
+      <p class="desc">Live on Thera in the Late Bronze Age, shortly before the great eruption. Read the warning signs in the ground, the springs and the air, convince your neighbours, and leave the island in time. The frescoes of Akrotiri are your guide to its plants and animals.</p>
       <ul class="tags"><li>History</li><li>Natural history</li><li>Volcanoes</li></ul>
       <div class="act"><span class="soon">In development</span></div>
     </div>
@@ -100,8 +103,8 @@
       <h2>Pandanus Shore</h2>
       <div class="sub">A tropical island in the Indian Ocean</div>
       <p class="desc">You have been shipwrecked. Identify plants with a key, tell food plants from their poisonous look-alikes, build a camp and find a way home.</p>
-      <ul class="tags"><li>Tropical botany</li><li>English vocabulary</li></ul>
-      <div class="act"><a class="btn" href="shore/index.html">Play</a></div>
+      <ul class="tags"><li>Tropical botany</li><li>Survival</li></ul>
+      <div class="act"><a class="btn" href="shore/index.html" aria-label="Play Pandanus Shore">Play</a></div>
     </div>
   </article>
 
@@ -112,7 +115,7 @@
       <h2>Costa Rica</h2>
       <div class="sub">From the Caribbean to the Pacific</div>
       <p class="desc">Cross Costa Rica on foot, with nothing but what you carry and what you find. Ten stages, each ending at a night's camp, take you from lowland rainforest over the mountains to the Pacific. Learn the biology of the land you cross, and how to travel through it.</p>
-      <ul class="tags"><li>Biology</li><li>Ecology</li><li>Fieldcraft</li></ul>
+      <ul class="tags"><li>Tropical biology</li><li>Ecology</li><li>Fieldcraft</li></ul>
       <div class="act"><span class="soon">In development</span></div>
     </div>
   </article>
@@ -124,8 +127,8 @@
       <h2>Mars: Mesa Station</h2>
       <div class="sub">One Earth year alone on Mars</div>
       <p class="desc">Keep an ageing base running for a year. Learn physics from the systems that keep you alive: energy, heat, gases, radiation, and rocket propellant made from ice and the thin Martian air.</p>
-      <ul class="tags"><li>Physics</li><li>Secondary school</li></ul>
-      <div class="act"><a class="btn" href="mars/index.html">Play</a></div>
+      <ul class="tags"><li>Physics</li><li>Planetary exploration</li></ul>
+      <div class="act"><a class="btn" href="mars/index.html" aria-label="Play Mars: Mesa Station">Play</a></div>
     </div>
   </article>
 

@@ -27,7 +27,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #c9a27e; c
 #hud-badges { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: none; }
 .badge { background: var(--bg); border: 1px solid var(--accent); border-radius: 12px; padding: 3px 10px; }
 #target { position: fixed; left: 50%; top: calc(50% + 28px); transform: translateX(-50%); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; display: none; pointer-events: none; }
-#toasts { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; flex-direction: column-reverse; gap: 6px; width: min(640px, 90vw); pointer-events: none; }
+#toasts { z-index: 6; position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; flex-direction: column-reverse; gap: 6px; width: min(640px, 90vw); pointer-events: none; }
 .toast { background: var(--bg); border: 1px solid var(--line); border-left: 4px solid #8c7a66; border-radius: 6px; padding: 7px 12px; transition: opacity 1s; }
 .toast.warn { border-left-color: var(--bad); }
 .toast.good { border-left-color: var(--good); }
@@ -77,6 +77,10 @@ td.num { text-align: right; white-space: nowrap; }
 .note-list .locked { color: #9a9088; padding: 4px 10px; font-size: 13px; }
 .note-body { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px; overflow: auto; line-height: 1.55; }
 .note-body p { margin: 8px 0; }
+.note-level { font-weight: 700; font-size: 14px; margin: 10px 0 2px; padding: 0 4px; }
+.note-level:first-child { margin-top: 0; }
+.note-needs, .note-next { flex-wrap: wrap; align-items: center; }
+.note-next { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
 .eq { font-family: Cambria, "Times New Roman", serif; font-size: 17px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; margin: 8px 0; display: inline-block; }
 .live { background: #fff; border-left: 4px solid var(--accent); padding: 6px 10px; margin: 10px 0 4px; }
 .map-panel { width: auto; }
@@ -119,7 +123,7 @@ body.visor-on #hud-left, body.visor-on #hud-right { display: none; }
 #visor-top { position: absolute; top: 9vh; left: 50%; transform: translateX(-50%); background: rgba(250,249,245,.92); color: #222;
   padding: 3px 12px; border-radius: 12px; font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .vz-col { position: absolute; bottom: 15vh; display: flex; flex-direction: column; gap: 5px; }
-#visor-left { left: 9vw; } #visor-right { right: 9vw; align-items: flex-end; }
+#visor-left { left: 9vw; }
 .vz-ind { display: flex; align-items: center; gap: 7px; background: rgba(250,249,245,.92); color: #222; padding: 3px 10px; border-radius: 10px;
   font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .vz-ind span { color: #555; } .vz-ind b { font-weight: 600; }
@@ -134,8 +138,8 @@ body.visor-on #hud-left, body.visor-on #hud-right { display: none; }
 .first-card b { font-size: 15px; }
 
 /* tools in hand (as in Pandanus Shore) */
-#hand { position: fixed; right: 19vw; bottom: 0; z-index: 4; width: 260px; height: 260px; pointer-events: none; display: none; }
-#toolbelt { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); display: none; gap: 5px; z-index: 5; }
+#hand { position: fixed; right: 5vw; bottom: 0; z-index: 4; width: 400px; height: 400px; pointer-events: none; display: none; }
+#toolbelt { position: fixed; right: 10px; top: 46%; transform: translateY(-50%); display: none; flex-direction: column; gap: 6px; z-index: 5; }
 .tslot { position: relative; width: 50px; height: 50px; padding: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 .tslot.on { border: 2px solid #c25b1e; background: #fff3e6; }
 .tslot span { position: absolute; left: 4px; top: 1px; font-size: 11px; color: var(--muted); }
@@ -185,3 +189,66 @@ dl.glossary dd { margin: 0 0 0 16px; }
 .fault-fb.bad { border-left-color: var(--bad); }
 .fault-opts { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 6px; }
 .fault-opts button { text-align: left; padding: 7px 12px; }
+
+/* 💡 hints and ◆ hard difficulty (19 Dec 2026) */
+.hint-btn { margin-top: 8px; }
+.hint { background: #fffbea; border: 1px solid #e6d9a8; border-left: 4px solid #c9a227; border-radius: 6px; padding: 8px 12px; margin: 10px 0 6px; line-height: 1.5; }
+.hint ol { margin: 6px 0 8px 20px; padding: 0; }
+.hint li { margin: 3px 0; }
+.hard-tag { display: inline-block; font-size: 12px; font-weight: 700; color: #6b3d00; background: #fdebd3; border: 1px solid #e3b98a; border-radius: 10px; padding: 0 7px; vertical-align: 1px; }
+.hard-part { border: 1px dashed #d9a86c; border-radius: 6px; padding: 6px 10px; margin: 8px 0; background: #fffaf3; }
+.hard-part > summary { cursor: pointer; color: #6b3d00; font-weight: 600; }
+.hard-head { color: #6b3d00; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.diff-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.diff-btn { flex: 1 1 220px; text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; }
+.diff-btn span { font-size: 13px; font-weight: normal; line-height: 1.4; }
+.diff-btn.active { outline: 2px solid #c9a227; background: #fff6d8; }
+
+/* the first days: task card on the screen and the task in the F1 sheet (22 Dec 2026) */
+#mission-card { position: fixed; left: 10px; top: 158px; width: 300px; display: none; flex-direction: column; gap: 4px; text-align: left; padding: 10px 14px; background: #fffdf8; border: 2px solid var(--accent); border-radius: 10px; font-size: 15px; line-height: 1.4; z-index: 5; }
+#mission-card b { font-size: 17px; line-height: 1.25; }
+.mc-head { font-size: 13px; font-weight: 600; color: var(--muted); }
+.mc-head.bad { color: var(--bad); }
+.mc-foot { display: flex; align-items: center; justify-content: space-between; }
+.mc-more { font-size: 13px; color: var(--muted); }
+.mc-dir { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+.mc-dir svg { fill: var(--accent); vertical-align: middle; }
+.mc-hl { background: #fff3c4; outline: 2px solid #c9a227; border-radius: 6px; padding: 2px 6px; }
+body.visor-on #mission-card { top: 10px; }
+.intro-goals { margin: 6px 0 8px 24px; line-height: 1.6; font-size: 15px; }
+#advice .panel { width: min(900px, 94vw); font-size: 15px; }
+.ms-task .adv-title { font-size: 20px; }
+.ms-task .g-do { font-size: 16px; margin-bottom: 8px; }
+.ms-ex { margin: 8px 0; }
+.ms-ex ul { margin: 2px 0 8px 20px; }
+.ms-q { background: #fff; }
+.ms-q td, .ms-q th { line-height: 1.35; padding: 5px 8px; }
+.ms-ans { flex-direction: row; flex-wrap: wrap; }
+.ms-ans button { flex: 1; text-align: center; font-weight: 600; font-size: 16px; }
+.ms-list { columns: 2; column-gap: 28px; margin: 12px 0 12px 22px; line-height: 1.6; }
+.ms-list li.ok { color: var(--good); }
+.ms-list li.cur { font-weight: 700; }
+.ms-urgent { margin-bottom: 8px; }
+.ms-other summary { cursor: pointer; font-weight: 600; margin: 8px 0; }
+
+/* Start stays in sight on a low screen */
+#intro .panel { padding-bottom: 0; }
+.intro-go { position: sticky; bottom: 0; background: #fdfbf7; border-top: 1px solid #e2d8c8; padding: 10px 0 12px; margin-top: 10px; }
+.intro-go button { font-size: 16px; }
+#mission-card .mc-note { border-top: 1px solid var(--line); padding-top: 5px; line-height: 1.4; }
+/* V: clear view */
+body.clear :is(#hud-left, #hud-right, #hud-badges, #keys, #help-bar, #mission-card, #target, #toolbelt, #visor-top, #visor-left, #toasts .toast:not(.warn):not(.keep)) { display: none !important; }
+
+/* physics handbook (K) and the card beside a symbol on the screen */
+.term { pointer-events: auto; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+.term:hover { background: #fff; }
+.cz { font-size: 13px; padding: 2px 8px; border-style: dashed; }
+.cz.open { border-style: solid; background: #fff; font-weight: 600; }
+.hb-sym { font-family: Cambria, "Times New Roman", serif; font-size: 26px; margin-right: 4px; }
+.note-body .hb-t { width: 100%; background: #fff; border-collapse: collapse; font-size: 15px; margin: 8px 0; }
+.hb-t th { text-align: left; white-space: nowrap; width: 110px; vertical-align: top; }
+.hb-t th, .hb-t td { font-size: 16px; padding: 8px 10px; border-bottom: 1px solid var(--line); line-height: 1.45; }
+#term-card { position: fixed; z-index: 20; width: min(380px, 92vw); background: #fffdf8; border: 2px solid var(--accent); border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); }
+#term-card p { margin: 6px 0; }
+body.clear #term-card { display: none; }
+.note-body:has(.hb-t) p { font-size: 16.5px; }

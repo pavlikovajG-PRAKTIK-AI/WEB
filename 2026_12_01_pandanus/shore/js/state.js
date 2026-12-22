@@ -625,15 +625,14 @@ PS.state = (function () {
     } catch (e) { return false; }
   }
 
+  // Ctrl+S or the button in Settings: a file on any disk (lib/savefile.js)
+  SaveFile.init({
+    name: () => getSaveName(), id: () => activeSlot + ':' + (current && current.startedAt), data: () => { saveGame(); return JSON.stringify(current, null, 2); },
+    load: f => importSaveFile(f), toast: m => { if (PS.ui) PS.ui.showToast(m); },
+  });
   function exportSaveFile() {
     saveGame();
-    const blob = new Blob([JSON.stringify(current, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${getSaveName()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    if (PS.ui) PS.ui.showToast('💾 Offline JSON backup exported.');
+    return SaveFile.save(true);
   }
 
   /** Load a saved game from a file on disk (file picker or drag & drop) into the active slot. */

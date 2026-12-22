@@ -6,22 +6,17 @@ MS.main = (function () {
   const keys = {};
   let canvas, last = 0, t = 0, target = null, saveAcc = 0;
   const look = { nx: 0, ny: 0, inView: false, drag: null, touch: null };
-  const colliders = [
-    { x: 0, z: 0, r: 7.6 }, { x: 0, z: 8, r: 1.7 }, { x: -15, z: -3, r: 5 }, { x: 18, z: -2, r: 6.8 },
-    { x: -28.5, z: -23, r: 5 }, { x: -28, z: -16.5, r: 2.8 }, { x: -22.5, z: -18.5, r: 2 }, { x: -6, z: -26, r: 1.2 },
-    { x: 232, z: -168, r: 1.4 },
-  ];
-  const SPEEDS_OUT = [0.5, 1, 2], SPEEDS_IN = [1, 10, 60];
-  // Panel rows and the charging post block the way too; tag = what a rover crash would damage
-  [[0, 'hab'], [1, 'hab'], [2, 'hab'], [3, 'gh'], [4, 'plant'], [5, 'plant'], [6, 'plant'], [7, null], [8, null]].forEach(([i, tag]) => { colliders[i].tag = tag; });
-  MS.data.panelRows.forEach((r, i) => colliders.push({ x: r.x, z: r.z, r: 2.6, tag: 'row' + i }));
-  colliders.push({ x: 13, z: 17, r: 0.5, tag: null });
   // Looking around: on foot it turns you; in the rover it only turns your head (the rover is steered with A / D)
   function turnView(p, d) { if (p.driving) p.lookOff = U.clamp((p.lookOff || 0) + d, -1.7, 1.7); else p.yaw += d; }
 
   function boot() {
     canvas = MS.world.init(document.getElementById('viewport'));
     MS.ui.init();
+    SaveFile.init({
+      name: () => { const s = MS.state.get(), d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}_${z(d.getMonth() + 1)}_${z(d.getDate())}_MesaStation_Sol${s.sol}`; },
+      id: () => MS.state.get().seed, data: () => JSON.stringify(MS.state.get()), toast: m => MS.ui.toast(m),
+      load: f => f.text().then(x => { if (MS.state.importText(x)) location.reload(); else MS.ui.toast(`⚠️ "${f.name}" is not a Mesa Station saved game.`, 'warn'); }),
+    });
     const loaded = MS.state.load();
     if (!loaded) MS.state.set(MS.state.createInitial());
     const s = MS.state.get();
@@ -79,7 +74,7 @@ MS.main = (function () {
         turnView(s.player, -dx * k); pitchBy(-dy * k * ySign());
         look.nx = 0; look.ny = 0; return;
       }
-      const overUI = ev.target && ev.target.closest && ev.target.closest('button, #help-bar, .hud, #toasts');
+      const overUI = ev.target && ev.target.closest && ev.target.closest('button, #help-bar, .hud, #toasts, #mission-card');
       if (ev.pointerType === 'touch' || overUI) { look.nx = 0; look.ny = 0; return; }
       const r = vp.getBoundingClientRect();
       look.inView = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
@@ -120,7 +115,7 @@ MS.main = (function () {
 
   // Keys follow Pandanus Shore: F1 decisions, E / click use, I study (spectrometer), R rest, B backpack (Drop there),
   // H base (homestead), G guide (physics notes), J journal (messages), M map, O where am I, N new game, U about,
-  // V clear view, F fullscreen, P pointer lock, + / − time speed. Mars only: X rover. Tab, Q, 1–8, C, L, T, K
+  // V clear view, F fullscreen, P pointer lock, + / − time speed. Mars only: X rover, K physics handbook. Tab, Q, C, L, T
   // are Pandanus keys for things Mars does not have, so they do nothing here.
   function onKey(ev) {
     const s = MS.state.get(); if (!s) return;
@@ -143,6 +138,7 @@ MS.main = (function () {
     if (k === 'b') { toggle('pack', MS.ui.openPack); return; }
     if (k === 'h') { consoleTab('power'); return; }
     if (k === 'g') { consoleTab('notes'); return; }
+    if (k === 'k') { consoleTab('handbook'); return; }
     if (k === 'j') { consoleTab('earth'); return; }
     if (k === 'n') { if (!ev.repeat) MS.ui.requestNewGame(); return; }
     if (k === 'u') { MS.ui.closeAll(); MS.ui.showIntro(); return; }
@@ -183,53 +179,77 @@ MS.main = (function () {
     if (Math.abs(look.ny) > dzy) { const m = (Math.abs(look.ny) - dzy) / (1 - dzy); s.player.pitch = U.clamp(s.player.pitch - Math.sign(look.ny) * m * m * 1.45 * c.sensitivity * (c.invertY ? -1 : 1) * dt, -1.35, 1.2); }
   }
 
+  // On a long way with nothing to do, the clock and your steps speed up together (cruise 1 → D.CRUISE on foot, D.CRUISE_ROVER at the wheel) and ease off again
+  // before a place of work, so the pace in km/h and the oxygen used per metre stay true. With a load or tired you walk
+  // slower by the clock, not on the screen: the clock runs faster instead.
+  let cruise = 1;
+  const slow = s => (1 - 0.45 * Math.min(1, MS.items.mass(s.carry) / D.CARRY_CAP)) * (s.vit.fatigue > 85 ? 0.6 : 1);
+  const footClock = s => Math.max(D.WALK_CLOCK, s.speed);
+  function openGround(s) {
+    const p = s.player, back = keys.KeyS || keys.k_z || keys.ArrowDown ? -1 : 1, fx = -Math.sin(p.yaw) * back, fz = -Math.cos(p.yaw) * back; let d = 1e9;
+    // what lies ahead counts in full, what you pass or leave behind much less
+    const see = (x, z, r) => { const q = Math.hypot(x - p.x, z - p.z), c = ((x - p.x) * fx + (z - p.z) * fz) / (q || 1); d = Math.min(d, (q - r) * (c > 0.8 ? 1 : 4)); };
+    for (const q of D.places) see(q.x, q.z, q.r);
+    for (const q of D.panelRows) see(q.x, q.z, 2);
+    for (const g of s.ground) if (g) see(g.x, g.z, 0);
+    if (!p.driving) see(s.rover.x, s.rover.z, 2);
+    return U.smooth(4, 26, d);
+  }
+  function setCruise(s, dt, on) {
+    const top = s.player.driving ? D.CRUISE_ROVER : Math.max(1, D.CRUISE * D.WALK_CLOCK / footClock(s));
+    let to = on ? 1 + (top - 1) * openGround(s) : 1;
+    if (to > 1 && s.player.driving) {                                            // the rover also slows down for whatever stands in its way
+      const p = s.player, k = Math.sign(s.rover.v || 1), fx = -Math.sin(p.yaw) * k, fz = -Math.cos(p.yaw) * k;
+      for (let a = 3; a <= 24; a += 3) if (MS.solid.rover(s, p.x + fx * a, p.z + fz * a)) { to = Math.min(to, 1 + (D.CRUISE_ROVER - 1) * U.smooth(9, 24, a)); break; }
+    }
+    cruise = to < cruise ? Math.max(to, cruise - dt * 12) : Math.min(to, cruise + dt * 1.6);
+    return cruise;
+  }
   function move(s, dt) {
     const p = s.player;
     const kturn = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
-    if (p.driving) return drive(s, dt, kturn);
+    if (p.driving) {
+      const c = setCruise(s, dt, Math.abs(s.rover.v || 0) > 1), n = Math.max(1, Math.ceil(Math.abs(s.rover.v || 0) * c * dt / 0.4));
+      let r = { moved: false, running: false }; for (let i = 0; i < n && p.driving; i++) { r = drive(s, dt / n, kturn, cruise); if (!r.moved) cruise = 1; }
+      return r;
+    }
     p.yaw += kturn * dt * 1.8;
     if (p.indoor) {
+      cruise = 1;
       const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.k_z || keys.ArrowDown ? 1 : 0), sd = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
       if (!f && !sd) return { moved: false, running: false };
-      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), l = Math.hypot(f, sd), v = (p.suit ? 1.4 : 2.0) * dt;
+      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), l = Math.hypot(f, sd), v = D.WALK_IN * D.CLOCK_IN * (p.suit ? 0.8 : 1) * dt;
       if (MS.interior.move(s, (fx * f - fz * sd) / l * v, (fz * f + fx * sd) / l * v) === 'exit') { MS.act.leaveHab(); MS.world.forceSync(s); }
       return { moved: true, running: false };
     }
     const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.k_z || keys.ArrowDown ? 1 : 0);
     const side = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-    if (!fwd && !side) return { moved: false, running: false };
+    if (!fwd && !side) { cruise = 1; return { moved: false, running: false }; }
+    setCruise(s, dt, true);
     const running = !!keys.Space;
-    const mass = MS.items.mass(s.carry);
-    let v;
-    if (p.driving) {
-      v = s.rover.bat > 0.05 ? (running ? 9 : 6) : 1.2;
-    } else {
-      // In the suit a loping gait is fastest; load and fatigue slow you down. Paces are raised for play (as in Pandanus Shore) so the base is quicker to cross
-      v = (running ? 6.0 : 3.4) * (1 - 0.45 * mass / D.CARRY_CAP) * (s.vit.fatigue > 85 ? 0.6 : 1);
-    }
+    // The real pace in the suit times the speed of the clock; load and fatigue slow you down
+    const v = (running ? D.LOPE : D.WALK) * footClock(s) * cruise;                       // on the screen; clock() adds the time that load and fatigue cost
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     let dx = (fx * fwd + -fz * side), dz = (fz * fwd + fx * side);
     const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+    const n = Math.max(1, Math.ceil(v * dt / 0.35)), step = v * dt / n; let dist = 0;      // short steps, so that no boulder is jumped over
+    for (let i = 0; i < n; i++) {
     const h0 = MS.world.height(p.x, p.z);
-    const step = v * dt;
-    let nx = p.x + dx * step, nz = p.z + dz * step;
-    const grade = (MS.world.height(nx, nz) - h0) / Math.max(step, 1e-4);
-    if (grade > 0.9) return { moved: false, running };        // too steep
-    if (grade > 0.15) { nx = p.x + dx * step * 0.6; nz = p.z + dz * step * 0.6; }
-    for (const c of colliders) {
-      const r = c.r + (p.driving ? 1.6 : 0.4), ddx = nx - c.x, ddz = nz - c.z, d = Math.hypot(ddx, ddz);
-      if (d < r) { nx = c.x + ddx / (d || 1) * r; nz = c.z + ddz / (d || 1) * r; }
+    const grade = (MS.world.height(p.x + dx * step, p.z + dz * step) - h0) / Math.max(step, 1e-4);
+    if (grade > 0.9) break;                                   // too steep
+    const q = MS.solid.walk(s, p.x, p.z, dx, dz, grade > 0.15 ? step * 0.6 : step);   // round boulders and other solid things
+    const nx = U.clamp(q.x, -1150, 1150), nz = U.clamp(q.z, -1150, 1150);
+    dist += Math.hypot(nx - p.x, nz - p.z); p.x = nx; p.z = nz;
     }
-    nx = U.clamp(nx, -1150, 1150); nz = U.clamp(nz, -1150, 1150);
-    const dist = Math.hypot(nx - p.x, nz - p.z);
-    p.x = nx; p.z = nz;
-    if (p.driving) s.rover.bat = Math.max(0, s.rover.bat - dist * 0.00025);   // ~0.25 kWh per km
-    return { moved: dist > 0, running };
+    return { moved: dist > 0.02 * v * dt, running };
   }
+  let walking = false;
+  MS.clockNow = () => clock(MS.state.get(), walking);                              // cruise is 1 whenever you stand still
+  MS.walkStep = (dt, held) => { const old = Object.assign({}, keys); Object.assign(keys, held || {}); const r = move(MS.state.get(), dt); walking = r.moved; for (const k in keys) keys[k] = old[k]; return r; };   // for testing without frames
 
   // Driving: W throttle, S brake and reverse, A / D (or arrows) steer, Space faster. The rover has momentum:
   // hitting something faster than about 2 m/s damages the rover, above 3 m/s also what it hits.
-  function drive(s, dt, kturn) {
+  function drive(s, dt, kturn, fast) {
     const p = s.player, r = s.rover;
     if (r.v == null) r.v = 0; if (r.hp == null) r.hp = 100;
     const thr = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.k_z || keys.ArrowDown ? 1 : 0);
@@ -242,16 +262,18 @@ MS.main = (function () {
     else if (thr < 0) r.v = r.v > 0 ? Math.max(0, r.v - 4 * dt) : Math.max(-2, r.v - 1.2 * dt);
     else r.v -= Math.sign(r.v) * Math.min(Math.abs(r.v), 0.9 * dt);              // rolls to a stop
     if (r.v > vmax) r.v = Math.max(vmax, r.v - 3 * dt);
-    p.yaw += steer * r.v * 0.12 * dt;                                            // turns faster the faster it goes
+    p.yaw += steer * r.v * 0.12 * dt * Math.sqrt(fast || 1);                                            // turns faster the faster it goes
     if (Math.abs(r.v) < 0.01) return { moved: false, running: false };
-    const step = r.v * dt, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+    const step = r.v * dt * (fast || 1), fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     let nx = p.x + fx * step, nz = p.z + fz * step;
     const grade = (MS.world.height(nx, nz) - MS.world.height(p.x, p.z)) / Math.max(Math.abs(step), 1e-4);
     if (grade > 0.5) { r.v *= 0.3; return { moved: false, running }; }
     if (grade > 0.15) r.v *= 1 - 0.8 * dt;
-    const obstacles = colliders.concat(s.pad.rocks.filter(k => !k.carried).map(k => ({ x: k.x, z: k.z, r: 0.35 + Math.cbrt(k.kg) * 0.12, tag: null, rock: true })));
-    for (const c of obstacles) {
-      if (Math.hypot(nx - c.x, nz - c.z) < c.r + 1.6) { crash(s, Math.abs(r.v), c); r.v *= -0.25; return { moved: false, running }; }
+    const hit = MS.solid.rover(s, nx, nz);
+    if (hit) {
+      const into = -(fx * hit.nx + fz * hit.nz) * Math.sign(r.v);                  // 1 = head-on, 0 = just brushing past
+      if (into > 0.45) { crash(s, Math.abs(r.v) * into / D.ROVER_CLOCK, hit.c); r.v *= -0.25; return { moved: false, running }; }
+      nx += hit.nx * hit.depth; nz += hit.nz * hit.depth; r.v *= 1 - Math.min(1, 1.5 * dt);
     }
     nx = U.clamp(nx, -1150, 1150); nz = U.clamp(nz, -1150, 1150);
     const dist = Math.hypot(nx - p.x, nz - p.z);
@@ -270,14 +292,18 @@ MS.main = (function () {
     let broke = '';
     if (c.tag && v >= 3 && !(c.tag.startsWith('row') && +c.tag.slice(3) >= s.base.rows)) {
       s.base.broken = s.base.broken || {}; s.base.broken[c.tag] = true;
-      broke = ` ${what[0].toUpperCase() + what.slice(1)} is damaged: aim at it and press E to repair.`;
+      broke = ` ${what[0].toUpperCase() + what.slice(1)} is damaged: take the wrench (5), aim at it and press E to repair it.`;
     }
-    MS.ui.toast(`Crash at ${U.f(v * 3.6)} km/h into ${what}! Rover ${U.f(r.hp)} %.${broke}${r.hp <= 0 ? ' The rover is wrecked: get out (X) and repair it (E).' : ''}`, 'warn');
+    MS.ui.toast(`You crashed into ${what} at ${U.f(v * 3.6)} km/h! Rover body ${U.f(r.hp)} %.${broke}${r.hp <= 0 ? ' The rover is wrecked: get out (X), take the wrench (5) and repair it (E).' : ''}`, 'warn');
   }
+
+  // How many times faster than real time the clock runs now: the same factor as the steps on the screen
+  const clock = (s, moved) => s.player.driving ? D.ROVER_CLOCK * cruise : s.player.indoor && moved ? D.CLOCK_IN : moved ? footClock(s) * cruise / slow(s) : s.speed;
 
   function loop(now) {
     requestAnimationFrame(loop);
-    const dt = Math.min(0.25, Math.max(0.001, (now - last) / 1000)); last = now;   // up to 0.25 s, so walking keeps its pace on slow computers (4 fps and more)
+    const dt = Math.min(1, Math.max(0.001, (now - last) / 1000)); last = now;   // up to 1 s, so walking keeps its pace on slow computers too
+    if (!document.hidden) MS.world.ease(dt);
     t += dt;
     const s = MS.state.get(); if (!s) return;
     const introOpen = document.getElementById('intro').classList.contains('open');
@@ -288,11 +314,11 @@ MS.main = (function () {
       MS.act.stepTask(dt);
     } else if (!paused) {
       freeLook(s, dt);
-      mv = move(s, dt);
-      if (!s.player.inHab && s.speed > SPEEDS_OUT[SPEEDS_OUT.length - 1]) s.speed = 1;
-      const ev = MS.sim.advance(dt * s.speed, { running: mv.running && !s.player.driving, stopOn: false });
+      mv = move(s, dt); walking = mv.moved;
+      if (!s.player.inHab && s.speed > D.SPEEDS_OUT[D.SPEEDS_OUT.length - 1]) s.speed = 4;
+      const ev = MS.sim.advance(dt * clock(s, mv.moved) / 60, { running: mv.running && !s.player.driving, still: !mv.moved && !s.player.driving, stopOn: false });
       if (ev.length) MS.ui.handleEvents(ev);
-      if (ev.some(e => e.type === 'storm' || e.type === 'alarm') && s.speed > 1) { s.speed = 1; MS.ui.toast('Time slowed down to 1 s = 1 min.'); }
+      if (ev.some(e => e.type === 'storm' || e.type === 'alarm') && s.speed > 4) { s.speed = 4; MS.ui.toast('The clock slowed down to 4× real time.'); }
       if (!s.player.inHab) {
         if (s.suit.o2 < 0.12 && !s.flags.o2warn) { s.flags.o2warn = true; MS.ui.toast('Suit oxygen low: about an hour left. Head for the airlock!', 'warn'); }
         if (s.suit.o2 > 0.2) s.flags.o2warn = false;

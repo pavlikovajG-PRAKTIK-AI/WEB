@@ -3,7 +3,7 @@ window.MS = window.MS || {};
 
 MS.state = (function () {
   const KEY = 'mesaStation.save.v1';   // the key stays; the version inside the save (v) says which migrations it needs
-  const VERSION = 4;
+  const VERSION = 11;
   let S = null;
 
   function createInitial() {
@@ -19,20 +19,20 @@ MS.state = (function () {
     // Planet-wide dust storm: likely, but not certain, during the storm season
     const globalStorm = R() < 0.65 ? { start: 190 + Math.floor(R() * 70), len: 40 + Math.floor(R() * 25), peak: 5 + R() * 2.5 } : null;
     return {
-      v: VERSION, seed, sol: 1, minute: 7 * 60 + 30, over: null, speed: 1,
-      player: { x: 0, z: 0.5, yaw: Math.PI, pitch: -0.05, inHab: true, indoor: true, suit: false, tool: 0, driving: false, asleep: false },
+      v: VERSION, seed, sol: 1, minute: 7 * 60 + 30, over: null, speed: 4,          // speed: how many times faster than real time the clock runs
+      player: { x: -2.6, z: -0.9, yaw: -Math.PI / 2, pitch: -0.05, inHab: true, indoor: true, suit: false, tool: 0, driving: false, asleep: false },
       airlock: 'hab',                    // pressure in the airlock: 'hab' (inner door opens) or 'mars' (outer door opens)
-      suit: { o2: 0.7, bat: 4.0, water: 1.0 },                    // drink bag in the suit, litres
-      vit: { health: 100, fatigue: 15, food: 75, drink: 70, kcalDef: 450, dehyd: 1.2 },   // kcal owed, litres of water lost     // food and drink: how full you are, 0-100 %
+      suit: { o2: 0.7, bat: 4.0, water: 1.9, food: 400 },         // drink bag in the suit, litres; liquid food, kcal
+      vit: { health: 100, fatigue: 15, food: 82, drink: 70, kcalDef: 900, dehyd: 1.2 },   // kcal owed, litres of water lost     // food and drink: how full you are, 0-100 %
       dose: { total: 0, today: 0, eva: 0 },
       carry: [], ground: [],
       rover: { x: 13, z: 21, yaw: Math.PI, hasBattery: false, bat: 0, cargo: [] },
       base: {
-        battery: 55, batCap: 80, rows: 6,
+        battery: 55, batCap: 80, keep: 0.3, rows: 6,      // keep: the night reserve, the share of the charge production never touches
         dust: [0.28, 0.31, 0.26, 0.3, 0.27, 0.29, 0, 0, 0, 0],
         habT: 21, setT: 21, habP: 70, pO2: 18.6, pCO2: 0.35,
         buffer: 50, water: 300, reserve: 100,
-        o2gas: 120, h2: 0, ch4gas: 0, lch4: 40, lox: 150,
+        o2gas: 80, h2: 0, ch4gas: 0, lch4: 40, lox: 150,
         food: 255 * 2500, ration: 2500, berm: 0,
         hopper: { ice: 0, gyp: 0 },
         gh: { active: false, health: 0, vials: 3, made: 0 },
@@ -50,6 +50,8 @@ MS.state = (function () {
       inbox: [], msgSent: 0,
       stats: { solarKWh: 0, reactorKWh: 0, evaMin: 0, ice: 0 },
       faults: { active: null, pending: null, next: 10 + Math.floor(R() * 5), log: [] },   // the first fault comes on sol 10–14
+      difficulty: 'standard',            // physics difficulty: 'standard' or 'hard' (◆ demanding calculations left to the player)
+      mission: { phase: 1, done: {}, ask: null },   // the tasks of the first days (js/mission.js)
       flags: {},
     };
   }
@@ -88,6 +90,28 @@ MS.state = (function () {
     3(s) {
       if (!s.faults) s.faults = { active: null, pending: null, next: s.sol + 5, log: [] };
     },
+    // v4 → v5: physics difficulty (standard / hard) with hints; old games continue in standard difficulty
+    4(s) {
+      if (s.difficulty !== 'hard') s.difficulty = 'standard';
+    },
+    // v5 → v6: the tasks of the first days and an adjustable night reserve; games past the first sols skip the tasks
+    5(s) {
+      if (s.base.keep == null) s.base.keep = 0.3;
+      if (!s.mission) s.mission = { phase: s.sol > 3 ? 2 : 1, done: {}, ask: null };
+      // the first days begin inside the habitat, also for a game saved outside
+      const p = s.player;
+      if (s.mission.phase === 1 && !p.inHab) { Object.assign(p, { x: -2.6, z: -0.9, yaw: -Math.PI / 2, pitch: -0.05, inHab: true, indoor: true, suit: false, driving: false }); s.airlock = 'hab'; }
+    },
+    // v6 → v7: the clock runs at a multiple of real time that matches the walking pace
+    6(s) { s.speed = 4; },
+    // v7 → v8: the heating fault begins with an easier question about the walls; a fault in progress goes on where it was
+    7(s) { const a = s.faults && s.faults.active; if (a && a.kind === 'heater') a.stage++; },
+    // v8 → v9: water for 8 hours and liquid food in the suit
+    8(s) { s.suit.food = 400; if (!s.player.suit) s.suit.water = 1.9; },
+    // v9 → v10: breakfast is ticked off by the meal itself; in a game under way the stores show whether you have eaten
+    9(s) { const m = s.mission, gh = s.base.gh; if (m && m.phase === 1 && (s.sol > 1 || s.base.food - ((gh && gh.made) || 0) < 255 * 2500 - 800)) m.ate = m.drank = true; },
+    // v10 → v11: more messages from Earth: carry on from today, without the ones whose day has passed
+    10(s) { const i = MS.data.messages.findIndex(m => m.sol > s.sol); s.msgSent = i < 0 ? MS.data.messages.length : Math.max(i, Math.min(s.msgSent, 4)); },
   };
   function migrate(s) {
     while (s.v < VERSION) { const step = MIGRATIONS[s.v]; if (!step) return false; step(s); s.v++; }
@@ -105,5 +129,12 @@ MS.state = (function () {
   // New game: drop the save and stop saving, or the page would write the old game back while it reloads (pagehide)
   let wiped = false;
   function wipe() { wiped = true; try { localStorage.removeItem(KEY); } catch (e) {} }
-  return { createInitial, get, set, save, load, wipe, migrate, VERSION, KEY };
+  // A saved game from a file: checked and brought up to date, stored as the current game; the page then reloads with it
+  function importText(text) {
+    let s; try { s = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) { return false; }
+    if (!s || typeof s.v !== 'number' || s.v > VERSION || !s.base || !s.lander || !s.player || !s.vit || !migrate(s)) return false;
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { return false; }
+    wiped = true; return true;
+  }
+  return { importText, createInitial, get, set, save, load, wipe, migrate, VERSION, KEY };
 })();

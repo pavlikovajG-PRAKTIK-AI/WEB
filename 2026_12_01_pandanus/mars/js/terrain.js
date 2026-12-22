@@ -6,11 +6,15 @@ MS.terrain = (function () {
   const SIZE = 2400, HALF = 1200;
 
   function mesa(x, z, cx, cz, R, edge, H) {
-    const d = Math.hypot(x - cx, z - cz) + (U.fbm(x * 0.012 + 3, z * 0.012 - 5, 3) - 0.5) * 70;
+    if (Math.abs(x - cx) > R + 170 || Math.abs(z - cz) > R + 170) return 0;
+    // bays and buttresses in the outline
+    const d = Math.hypot(x - cx, z - cz) + (U.fbm(x * 0.012 + 3, z * 0.012 - 5, 3) - 0.5) * 70 + (U.fbm(x * 0.045 - 8, z * 0.045 + 4, 3) - 0.5) * 26;
     const top = 1 - U.smooth(R - edge, R, d);
     // layered cliff: small steps in the slope
     const steps = top > 0.02 && top < 0.98 ? Math.round(top * 6) / 6 * 0.35 + top * 0.65 : top;
-    return H * steps;
+    // a slope of fallen rock at the foot, steeper towards the wall
+    const foot = 1 - U.smooth(R - edge, R + 75, d);
+    return H * (0.74 * steps + 0.26 * foot * foot);
   }
   function crater(x, z, cx, cz, R, Dp) {
     const d = Math.hypot(x - cx, z - cz) / R;

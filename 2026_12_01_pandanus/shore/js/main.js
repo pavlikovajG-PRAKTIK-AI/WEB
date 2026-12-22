@@ -80,19 +80,19 @@ PS.main = (function () {
 
     if (!modalOpen) {
       PS.input.updateCamera(dt);
-      // Space = run: 1.7× speed while stamina lasts, costs much more exertion
+      // Space = run: 1.8× speed while stamina lasts, costs much more exertion
       sprinting = PS.input.isSprinting() && s.vitals.stamina > 8;
-      const movePhys = sprinting ? Object.assign({}, phys, { walkSpeedMult: phys.walkSpeedMult * 2.3 }) : phys;
+      const movePhys = sprinting ? Object.assign({}, phys, { walkSpeedMult: phys.walkSpeedMult * 1.8 }) : phys;
       moved = PS.world.movePlayer(dt, PS.input.getKeys(), movePhys);
       if (moved) {
-        walkBob += dt * 6.2 * movePhys.walkSpeedMult * PS.world.getSlopeFactor();
+        walkBob += dt * 8.5 * movePhys.walkSpeedMult * PS.world.getSlopeFactor();
         const stepPhase = Math.floor(walkBob / Math.PI);
         if (stepPhase !== lastStepPhase) { lastStepPhase = stepPhase; PS.audio.playStep(PS.world.getSurfaceAt(s.player.x, s.player.z), PS.world.waterDepthAt(s.player.x, s.player.z)); }
       }
     }
 
     if (!modalOpen && s.speed > 0) {
-      const res = PS.sim.advanceMinutes((dt / 60) * s.speed, { exertion: moved ? (sprinting ? 0.45 : 0.16) + Math.max(0, Math.min(0.4, PS.world.getLastGrade() * 0.5)) : 0.05, allowAutoPause: s.speed >= 60 });
+      const res = PS.sim.advanceMinutes((dt / 60) * (moved ? Math.max(s.speed, PS.world.WALK_CLOCK) : s.speed), { exertion: moved ? (sprinting ? 0.45 : 0.16) + Math.max(0, Math.min(0.4, PS.world.getLastGrade() * 0.5)) : 0.05, allowAutoPause: s.speed >= 60 });
       if (res.autoPausedReason) {
         PS.audio.play('warn'); PS.ui.showAutoPauseNotice(res.autoPausedReason, res.minutesElapsed); PS.ui.updateHUD();
       }

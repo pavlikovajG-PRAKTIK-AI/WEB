@@ -9,6 +9,8 @@ MS.study = (function () {
   const U = MS.util, f = U.f, D = MS.data;
   const avgDust = s => s.base.dust.slice(0, s.base.rows).reduce((a, c) => a + c, 0) / Math.max(1, s.base.rows);
 
+  // seq: the order of the questions, from the easiest to the most demanding (indexes; saved games keep the indexes)
+  const SEQ = { dust: [0, 2, 1, 3], weight: [0, 1, 2, 3], pressure: [2, 0, 1, 3], heat: [0, 1, 2, 3], radiation: [0, 2, 1, 3], electrolysis: [1, 2, 0, 3] };
   const topics = [
     {
       id: 'dust', note: 'dust', kinds: ['row'], icon: '☀️', title: 'Why do the panels give less power?',
@@ -18,13 +20,13 @@ MS.study = (function () {
         { q: 'The sky is clear. Row 1, which you brushed yesterday, gives more power than row 3 next to it. Why?', a: [
           { t: 'Dust has settled on row 3.', ok: true, why: 'Fine dust settles out of the air all the time. On landed missions a loss of about 0.2 % of panel output per sol is typical.' },
           { t: 'Row 3 has turned away from the Sun.', why: 'The rows do not move. They are fixed and tilted 30° to the south.' },
-          { t: 'Row 3 is further from the battery.', why: 'The battery only stores energy. It does not change how much power a panel makes.' } ] },
+          { t: 'Row 3 is farther from the battery.', why: 'The battery only stores energy. It does not change how much power a panel makes.' } ] },
         { q: 'Dust costs about 0.2 % of the output each sol. Roughly how much is lost after 100 sols if nobody cleans the panels?', a: [
           { t: 'About 2 %', why: '0.2 % a sol for 100 sols is 100 × 0.2 % = 20 %, not 2 %.' },
           { t: 'About 20 %', ok: true, why: '100 × 0.2 % = 20 %, so a fifth of the power could be lost.' },
           { t: 'About 50 %', why: 'That would need 0.5 % a sol. Observed rates range from 0.05 % to 2 %, but 0.2 % is typical.' } ] },
         { q: 'What can clean the panels without your help?', a: [
-          { t: 'A strong gust or a dust devil.', ok: true, why: 'Such ‘cleaning events’ helped the rovers Spirit and Opportunity keep working for years.' },
+          { t: 'A strong gust or a dust devil.', ok: true, why: 'Such "cleaning events" helped the rovers Spirit and Opportunity keep working for years.' },
           { t: 'Rain.', why: 'It does not rain on Mars.' },
           { t: 'Nothing: dust only ever builds up.', why: 'Wind sometimes sweeps the panels clean. Spirit and Opportunity recorded such cleaning events.' } ] },
       ],
@@ -36,9 +38,9 @@ MS.study = (function () {
       sight: 'The habitat wall, wrapped in shiny insulation. Outside it is bitterly cold, and the air is extremely thin.',
       measure: (s, e) => { const ua = MS.sim.habUA(s); return `Inside <b>${f(s.base.habT, 1)} °C</b>, outside <b>${f(e.tOut)} °C</b>. The habitat is losing heat at <b>${f(ua * (s.base.habT - e.tOut))} W</b>: ${f(ua, 1)} W for every degree of difference.`; },
       questions: [
-        { q: 'The air on Mars is very thin. How does most of the heat leave the habitat?', a: [
-          { t: 'The walls radiate it away as infrared.', ok: true, why: 'Every surface radiates in the infrared. In such thin air this is the main way heat leaves.' },
-          { t: 'The wind blowing past the walls carries it away.', why: 'The air is so thin that it carries little heat away by convection.' },
+        { q: 'The air on Mars is very thin. How can the habitat still lose heat through its walls?', a: [
+          { t: 'The walls radiate it away as infrared.', ok: true, why: 'Every surface radiates in the infrared, and radiation needs no air at all. In thin air it matters far more than on Earth.' },
+          { t: 'The wind blowing past the walls carries it all away.', why: 'Martian air is about 75 times less dense than Earth\'s, so it carries far less heat away by convection. Radiation works even without air.' },
           { t: 'It does not leave: there is almost no air outside to take it.', why: 'Radiation needs no air at all. A bare surface at 294 K (21 °C) radiates up to 424 W per m².' } ] },
         { q: 'Why do regolith bags stacked against the walls keep you warmer?', a: [
           { t: 'They cut the heat lost through the walls.', ok: true, why: 'Like the shiny insulation, a layer of bags reduces the heat loss per degree of difference.' },
@@ -63,8 +65,8 @@ MS.study = (function () {
           { t: 'Water cannot boil at such low pressure.', why: 'It boils more easily, not less: at low pressure the boiling point drops.' } ] },
         { q: 'Why do you need a pressure suit rather than just an oxygen mask?', a: [
           { t: 'Because saliva, tears and the moisture in your lungs would boil.', ok: true, why: 'Below 6.3 kPa exposed body fluids boil away. That is the Armstrong limit: the vapour pressure of water at 37 °C. Mars is far below it.' },
-          { t: 'Because your blood would boil.', why: 'Blood in the vessels stays liquid because it is under pressure. The danger is the fluids exposed to the outside.' },
-          { t: 'Because the air is too cold to breathe.', why: 'Cold is a danger too, but warm clothes and a mask would not help: the pressure is far too low.' } ] },
+          { t: 'Because your blood would boil.', why: 'Blood does not simply boil: the vessel walls keep it under some pressure. The fluids exposed to the outside boil first.' },
+          { t: 'Because the air is too cold to breathe.', why: 'Cold is a danger too, but warm clothes and a mask would not be enough: the pressure is far too low.' } ] },
         { q: 'Why does the glacier by the mesas survive at all?', a: [
           { t: 'It lies under a cover of rock and dust.', ok: true, why: 'Exposed ice slowly turns into vapour (sublimates). The cover protects the ice below.' },
           { t: 'It is made of frozen carbon dioxide.', why: 'Orbital radar shows that the debris aprons in Deuteronilus Mensae are mostly water ice.' },
@@ -105,7 +107,7 @@ MS.study = (function () {
         { q: 'Kilogram for kilogram, which shields best against cosmic rays?', a: [
           { t: 'Water.', ok: true, why: 'Materials rich in hydrogen, like water and polyethylene, shield better per kilogram.' },
           { t: 'Iron or lead.', why: 'Heavy metals produce more secondary particles when cosmic rays break up their nuclei.' },
-          { t: 'They all shield the same.', why: 'They do not: materials rich in hydrogen work better per kilogram than metals.' } ] },
+          { t: 'They all shield equally well.', why: 'They do not: materials rich in hydrogen work better per kilogram than metals.' } ] },
         { q: 'Mission Control warns of a solar particle event. What do you do?', a: [
           { t: 'Go inside and stay there.', ok: true, why: 'These bursts of protons from the Sun are easier to stop than cosmic rays, so walls and bags cut the dose.' },
           { t: 'Finish the work outside quickly.', why: 'During the event the dose outside rises. Walls stop these protons more easily than cosmic rays, so go in.' },
@@ -121,7 +123,7 @@ MS.study = (function () {
       questions: [
         { q: 'You split 9 kg of water. About how much oxygen do you get?', a: [
           { t: 'About 8 kg', ok: true, why: 'Water is 16 parts oxygen to 2 parts hydrogen by mass, so each kilogram of water gives 0.889 kg O₂ and 0.111 kg H₂.' },
-          { t: 'About 4.5 kg', why: 'The molecule has two hydrogen atoms but they are light: almost 90 % of the mass of water is oxygen.' },
+          { t: 'About 4.5 kg', why: 'The molecule has two hydrogen atoms, but they are light: almost 90 % of the mass of water is oxygen.' },
           { t: 'About 1 kg', why: 'That is the hydrogen. The oxygen is the heavy part: about 8 kg.' } ] },
         { q: 'At the very least, how much energy does splitting water need?', a: [
           { t: 'As much as is released when hydrogen burns back to water.', ok: true, why: 'Energy is conserved: 286 kJ per mole, 4.4 kWh per kg of water.' },
@@ -133,12 +135,102 @@ MS.study = (function () {
           { t: 'It is stored in the water.', why: 'The water is used up. The energy that does not go into splitting the molecules ends up as heat.' } ] },
       ],
       reward: { name: 'Production forecast', desc: 'In the base console (H) → Mission: how much oxygen the electrolyser makes per sol at today\'s power.',
-        live: (s, e) => { const L = MS.sim.last(), kw = (L.kw && L.kw.elec) || 0; const o2 = kw / 6.3 * 0.889 * 24.66; return `Electrolyser now ${f(kw, 2)} kW → about <b>${f(o2, 1)} kg O₂ per sol</b> if it kept running at this rate all sol.`; } },
+        live: (s, e) => { const L = MS.sim.last(), kw = (L.kw && L.kw.elec) || 0; const o2 = kw / 6.3 * 0.889 * 24.66; return `Electrolyser now ${f(kw, 2)} kW → about <b>${f(o2, 1)} kg O₂ per sol</b> if it kept running at this rate for a whole sol.`; } },
     },
   ];
+  // Hints (💡, decision of 18 Dec 2026): every question gets a step-by-step hint; calculations show the formula,
+  // the values with units and the order of the steps, but leave the last step to the player.
+  const HINTS = {
+    dust: [
+      ['Both rows face the same sky at the same moment, so the same sunlight reaches them.', 'The rows are fixed. What differs between a row brushed yesterday and one that was not?', 'Panel power: P = G · A · η · (1 − dust). G, A and η are the same for both rows; only the dust term differs.'],
+      ['Loss per sol: 0.2 % = 0.002 of the output.', 'Number of sols: 100.', 'While the losses stay small they simply add up: total ≈ 100 × 0.2 %.', 'Compare your result with the three answers.'],
+      ['What on Mars moves across the ground and can lift dust?', 'Think of the dust storms and of the whirlwinds you can see on the plain.'],
+    ],
+    heat: [
+      ['Heat travels in three ways: conduction (through matter), convection (carried by a moving gas or liquid) and radiation (infrared light).', 'Which of the three needs no air at all?', 'Stefan–Boltzmann law: P/A = ε σ T⁴, σ = 5.67·10⁻⁸ W/(m²·K⁴). A black surface at T = 294 K radiates about 424 W/m².'],
+      ['Heat loss of the habitat: P = U·A · (T<sub>in</sub> − T<sub>out</sub>).', 'Which factor can a layer of bags outside the wall change: U·A, T<sub>in</sub> or T<sub>out</sub>?', 'An extra layer slows the heat flow through the wall: U·A (W/K) gets smaller.'],
+      ['When the temperature stays steady, heat in = heat out.', 'Heat in: the equipment (most of the electrical energy it uses ends as heat) and your body (roughly 100 W).', 'Heat out through the walls: U·A · (T<sub>in</sub> − T<sub>out</sub>).', 'If the heat coming in is larger than the wall loss, the rest must be pumped out, or the room warms up.'],
+    ],
+    pressure: [
+      ['Water boils when its vapour pressure equals the pressure around it.', 'At 101 kPa that happens at 100 °C; at the triple point, 0.61 kPa, at 0.01 °C.', '0.8 kPa is only a little above 0.61 kPa, so the boiling point is only a little above 0.01 °C.'],
+      ['Armstrong limit: 6.3 kPa, the vapour pressure of water at 37 °C.', 'Mars: under 1 kPa, far below 6.3 kPa.', 'Which body fluids are open to the pressure around you, and which are held under pressure inside the body?'],
+      ['In thin, dry air, ice far below 0 °C does not melt: it turns straight into vapour (sublimation).', 'What could slow down the vapour escaping from the ice surface?'],
+    ],
+    weight: [
+      ['Weight: W = m · g.', 'Mars: W = 60 kg × 3.73 m/s² ≈ 224 N.', 'Earth: W = 60 kg × 9.81 m/s² ≈ 589 N.', 'Ratio: 224 N ÷ 589 N, or simply 3.73 ÷ 9.81.'],
+      ['Newton\'s second law: F = m · a.', 'Does m or a depend on gravity? m is the mass, a is the change of speed you want each second.', 'Same m and same a (stopping in the same time) → the same F.'],
+      ['Weight (m · g) is smaller here; inertia (m) is not.', 'What makes a swinging 60 kg load dangerous: its weight or its mass?'],
+    ],
+    radiation: [
+      ['What shields us from cosmic rays on Earth? Think of two things around the planet.', 'Mars: no global magnetic field, and a surface pressure under 1 kPa (Earth: 101 kPa).'],
+      ['A cosmic-ray nucleus that hits a heavy nucleus (iron, lead) can break it into many secondary particles.', 'A hydrogen nucleus is a single proton: it cannot break into fragments.', 'Which of the answers holds the most hydrogen per kilogram?'],
+      ['Solar particle events are mostly protons, easier to stop than galactic cosmic rays.', 'Particles that are easier to stop need less material.', 'Where is there the most material between you and space?'],
+    ],
+    electrolysis: [
+      ['Molar masses: H₂O 18 g/mol, H₂ 2 g/mol, O₂ 32 g/mol.', '2 H₂O → 2 H₂ + O₂: 36 g of water give 32 g of O₂.', 'Share of oxygen: 32 ÷ 36 = 0.889.', 'm(O₂) = 9 kg × 0.889 = ?'],
+      ['Energy is conserved: splitting water and burning hydrogen back to water are the same process run in opposite directions.', 'Burning hydrogen releases 286 kJ per mole of water formed.', 'Per kilogram: 1000 g ÷ 18 g/mol = 55.6 mol; 55.6 mol × 286 kJ/mol ≈ 15.9 MJ; 15.9 MJ ÷ 3.6 MJ/kWh ≈ 4.4 kWh.'],
+      ['Efficiency: η = useful energy ÷ energy supplied = 4.4 kWh ÷ 6.3 kWh ≈ 0.70.', 'The other 30 % is not destroyed: energy is conserved.', 'In what form do electrical machines usually lose energy?'],
+    ],
+  };
+  // ◆ Hard difficulty (decision of 18 Dec 2026): one extra multi-step calculation per topic. All are upper-secondary
+  // physics (no calculus); they are "hard" because they need several steps and unit care. They count towards
+  // mastering a topic only in hard difficulty.
+  const HARD = {
+    dust: { q: 'One row has A = 10 m² of panels with an efficiency η = 24 %. G = 400 W/m² of sunlight reaches it, and dust dims it by 20 %. What power does the row give?',
+      hint: ['P = G · A · η · (1 − dust)', 'G = 400 W/m², A = 10 m², η = 0.24, dust = 0.20', 'P = 400 W/m² × 10 m² × 0.24 × (1 − 0.20)', 'Check the unit: W/m² × m² = W.'],
+      a: [
+        { t: 'About 770 W', ok: true, why: '400 W/m² × 10 m² = 4,000 W of sunlight; × 0.24 = 960 W; × (1 − 0.20) = 768 W.' },
+        { t: 'About 960 W', why: 'That is the clean row. The dust takes away 20 % of it: 960 W × 0.80 = 768 W.' },
+        { t: 'About 190 W', why: 'Dust dims the light by 20 %, so 80 % of it still counts: multiply by (1 − 0.20) = 0.80, not by 0.20.' },
+        { t: 'About 3.2 kW', why: 'The panels turn only η = 24 % of the light into electricity: multiply by 0.24 as well.' } ] },
+    heat: { q: 'A surface radiates P/A = ε σ T⁴. If its absolute temperature fell by half, from 294 K to 147 K, how much would it radiate per square metre?',
+      hint: ['P/A = ε σ T⁴: the temperature appears to the fourth power.', 'Use kelvin, not °C: 294 K → 147 K is exactly half.', 'ε and σ stay the same, so P/A changes by the factor (1/2)⁴ = 1/2 × 1/2 × 1/2 × 1/2 = ?'],
+      a: [
+        { t: 'A sixteenth as much', ok: true, why: '(147/294)⁴ = (1/2)⁴ = 1/16. A colder surface radiates far less: about 424 W/m² at 294 K, only about 26 W/m² at 147 K (for ε = 1).' },
+        { t: 'Half as much', why: 'That would be true if P/A grew in proportion to T. In the Stefan–Boltzmann law T is raised to the fourth power.' },
+        { t: 'A quarter as much', why: 'That is (1/2)², the square. The law has T⁴: (1/2)⁴ = 1/16.' },
+        { t: 'The same, because ε and σ do not change', why: 'ε and σ stay the same, but T⁴ changes: (1/2)⁴ = 1/16.' } ] },
+    pressure: { q: 'Inside the habitat the pressure is 70 kPa, outside 0.7 kPa. What is the net outward force on a window measuring 0.50 m × 0.50 m?',
+      hint: ['Pressure is force per area: p = F / A, so F = Δp · A.', 'Δp = 70 kPa − 0.7 kPa = 69.3 kPa = 69,300 Pa.', 'A = 0.50 m × 0.50 m = 0.25 m².', 'F = 69,300 Pa × 0.25 m² (1 Pa × 1 m² = 1 N).'],
+      a: [
+        { t: 'About 17 kN', ok: true, why: 'F = 69,300 Pa × 0.25 m² ≈ 17,300 N, as much as the weight of about 1.8 tonnes on Earth. Habitat windows must be thick and well supported.' },
+        { t: 'About 17 N', why: 'The pressure must be in pascals: 69.3 kPa = 69,300 Pa. With kPa in the formula the force comes out 1000 times too small.' },
+        { t: 'About 35 kN', why: 'The area is 0.50 m × 0.50 m = 0.25 m², not 0.50 m².' },
+        { t: 'About 69 kN', why: 'That is the force on a whole square metre. Multiply by the window\'s area, 0.25 m².' } ] },
+    weight: { q: 'You drop a wrench from a height of 1.5 m. How long does it take to reach the ground on Mars? (Ignore air resistance.)',
+      hint: ['Free fall from rest: h = ½ g t², so t = √(2h / g).', 'h = 1.5 m, g = 3.73 m/s².', '2h / g = 3.0 m ÷ 3.73 m/s² ≈ 0.80 s².', 't = √(0.80 s²) = ?'],
+      a: [
+        { t: 'About 0.9 s', ok: true, why: 't = √(2 × 1.5 m / 3.73 m/s²) = √0.80 s² ≈ 0.90 s. On Earth it would take √(3.0 / 9.81) ≈ 0.55 s: things fall more slowly here, so you have more time to catch them.' },
+        { t: 'About 0.55 s', why: 'That is the time on Earth, with g = 9.81 m/s². On Mars g = 3.73 m/s².' },
+        { t: 'About 0.8 s', why: '0.80 s² is t², not t. Take the square root: √0.80 ≈ 0.90 s.' },
+        { t: 'About 0.63 s', why: 'The factor 2 is missing: from h = ½ g t² you get t = √(2h / g), not √(h / g).' } ] },
+    radiation: { q: 'Outside, the dose rate is 0.67 mSv per day (24 h). The habitat lets through half of it. In one sol (24.66 h) you spend 4 h outside and the rest inside. What dose do you get in that sol?',
+      hint: ['Dose rate outside: 0.67 mSv ÷ 24 h ≈ 0.028 mSv per hour.', 'Outside: 4 h × 0.028 mSv/h.', 'Inside: (24.66 h − 4 h) × 0.028 mSv/h × 0.5.', 'Add the two parts.'],
+      a: [
+        { t: 'About 0.40 mSv', ok: true, why: 'Outside 4 h × 0.0279 mSv/h ≈ 0.11 mSv; inside 20.66 h × 0.0279 mSv/h × 0.5 ≈ 0.29 mSv; together about 0.40 mSv.' },
+        { t: 'About 0.69 mSv', why: 'That is a whole sol outside: 24.66 h × 0.0279 mSv/h. Inside, the habitat halves the dose.' },
+        { t: 'About 0.34 mSv', why: 'That is a whole sol inside. For the 4 hours outside you get the full rate.' },
+        { t: 'About 0.11 mSv', why: 'That is only the time outside. You also get a dose inside, half the outside rate, for the other 20.66 hours.' } ] },
+    electrolysis: { q: 'The electrolyser draws 3 kW for 6 hours and needs 6.3 kWh per kilogram of water. How much oxygen does it make?',
+      hint: ['Energy: E = P · t = 3 kW × 6 h = 18 kWh.', 'Water split: 18 kWh ÷ 6.3 kWh/kg ≈ 2.86 kg.', 'Oxygen is 0.889 of the mass of water: 2.86 kg × 0.889 = ?'],
+      a: [
+        { t: 'About 2.5 kg', ok: true, why: '18 kWh ÷ 6.3 kWh/kg = 2.86 kg of water; × 0.889 = 2.54 kg of O₂ (and 0.32 kg of H₂).' },
+        { t: 'About 2.9 kg', why: 'That is the water split. Only 0.889 of its mass is oxygen.' },
+        { t: 'About 0.32 kg', why: 'That is the hydrogen, 0.111 of the water. The oxygen is the heavy part.' },
+        { t: 'About 16 kg', why: 'Kilowatt-hours are not kilograms: first divide the energy by 6.3 kWh per kg to get the water.' } ] },
+  };
+  topics.forEach(T => {
+    T.questions.forEach((Q, i) => { Q.hint = HINTS[T.id][i]; });
+    const H = HARD[T.id]; if (H) T.questions.push(Object.assign({ hard: true }, H));
+  });
+  topics.sort((a, b) => Object.keys(SEQ).indexOf(a.id) - Object.keys(SEQ).indexOf(b.id));      // simple topics first (F1 suggests the first one open)
+  const hardOn = s => !!s && s.difficulty === 'hard';
+  // the questions that count in the current difficulty (indexes into T.questions)
+  function visible(s, T) { return SEQ[T.id].filter(i => !T.questions[i].hard || hardOn(s)); }
+
   const byId = {}; topics.forEach(t => { byId[t.id] = t; });
   function forKind(kind) { return topics.find(t => t.kinds.includes(kind)); }
   function st(s, id) { if (!s.study) s.study = {}; if (!s.study[id]) s.study[id] = { stage: 0, done: [], wrong: {}, order: {} }; return s.study[id]; }
   function mastered(s, id) { return !!(s.study && s.study[id] && s.study[id].stage >= 2); }
-  return { topics, byId, forKind, st, mastered };
+  return { topics, byId, forKind, st, mastered, visible, hardOn, HINTS, HARD };
 })();
