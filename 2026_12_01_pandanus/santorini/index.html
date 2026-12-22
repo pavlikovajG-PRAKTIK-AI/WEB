@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thera: Read the Signs</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="viewport"></div>
+<div id="crosshair"></div>
+<div id="hud-left" class="hud"></div>
+<div id="hud-right" class="hud"></div>
+<div id="target"></div>
+<div id="toasts"></div>
+<div id="help-bar" class="hud-interactive"><button data-act="time" class="primary">⏳ Let time pass (R)</button><button data-act="advice">🧭 Decisions (F1)</button><button data-act="pack">📝 Evidence (B)</button><button data-act="journal">📖 Journal (J)</button><button data-act="guide">📜 Guide (G)</button><button data-act="help">❓ Keys (F2)</button><button data-act="settings" title="Mouse, touchpad and sound">⚙️</button></div>
+
+<div id="intro" class="modal">
+  <div class="panel narrow">
+    <h1>Thera: Read the Signs</h1>
+    <p class="sub">Akrotiri, a harbour town in the Aegean, some 3,600 years ago</p>
+    <p>You live on the island that is now called Santorini. Under it lies a volcano, but nobody in your town knows that. <b>Find six signs that something is coming, convince your neighbours, and leave the island with them in time.</b></p>
+    <p>The story has seven stops. At first months pass between them, then weeks, then days. Time runs faster and faster towards something, and nobody can tell you when it will come.</p>
+    <p class="note"><b>True and invented.</b> The town, the earthquake, the thin fall of pumice and the empty houses are real. Your character, the assembly and some of the signs are invented. The game labels each sign, so you always know which is which.</p>
+    <button id="intro-start" class="primary">Start</button>
+  </div>
+</div>
+
+<div id="stage" class="modal"><div class="panel narrow"><div id="stage-body"></div><button id="stage-go" class="primary">Go (E)</button></div></div>
+<div id="clue" class="modal"><div class="panel"><div class="row"><h2 id="clue-title"></h2><span class="spacer"></span><button data-close="clue">Close (Esc)</button></div><div id="clue-task"></div><div id="clue-q"></div></div></div>
+<div id="assembly" class="modal"><div class="panel"><div id="assembly-body"></div></div></div>
+
+<div id="guide" class="modal">
+  <div class="panel wide">
+    <div class="row"><h2>📜 The painters’ guide (G)</h2><span class="spacer"></span><button data-close="guide">Close (G)</button></div>
+    <div class="split"><div id="guide-list"></div><div id="guide-detail"></div></div>
+  </div>
+</div>
+
+<div id="fresco" class="modal">
+  <div class="panel wide">
+    <div class="row"><h2>🖌 Painted room</h2><span class="spacer"></span><button data-close="fresco">Close (Esc)</button></div>
+    <div id="fresco-body"></div>
+  </div>
+</div>
+
+<div id="journal" class="modal">
+  <div class="panel">
+    <div class="row"><h2>⚠ Journal (J)</h2><span class="spacer"></span><button data-close="journal">Close (J)</button></div>
+    <div id="journal-body"></div>
+  </div>
+</div>
+
+<div id="pack" class="modal">
+  <div class="panel narrow">
+    <div class="row"><h2>📝 Your evidence (B)</h2><span class="spacer"></span><button data-close="pack">Close (B)</button></div>
+    <div id="pack-body"></div>
+  </div>
+</div>
+
+<div id="map" class="modal">
+  <div class="panel map-panel">
+    <div class="row"><h2>Map of the town (M)</h2><span class="spacer"></span><button data-close="map">Close (M)</button></div>
+    <canvas id="map-canvas" width="1200" height="892"></canvas>
+    <p id="map-note" class="muted"></p>
+  </div>
+</div>
+
+<div id="advice" class="modal">
+  <div class="panel">
+    <div class="row"><h2>🧭 Decisions (F1)</h2><span class="spacer"></span><button data-close="advice">Close (F1)</button></div>
+    <div id="advice-body"></div>
+  </div>
+</div>
+
+<div id="settings" class="modal">
+  <div class="panel narrow">
+    <div class="row"><h2>⚙️ Mouse, touchpad &amp; sound</h2><span class="spacer"></span><button data-close="settings">Close (Esc)</button></div>
+    <div id="settings-body"></div>
+  </div>
+</div>
+
+<div id="confirm" class="modal">
+  <div class="panel narrow"><div id="confirm-body"></div><div class="row"><button id="confirm-yes" class="primary">Yes</button><span class="spacer"></span><button data-close="confirm">Cancel</button></div></div>
+</div>
+
+<div id="help" class="modal">
+  <div class="panel">
+    <div class="row"><h2>❓ Controls (F2)</h2><span class="spacer"></span><button data-close="help">Close (Esc)</button></div>
+    <p class="muted">The keys are the same as in the other Pandanus games. No key needs Shift.</p>
+    <div class="card"><b>Moving and looking</b><br><b>W / ↑</b> forward · <b>S / Z / ↓</b> back · <b>A / D</b> sideways · <b>← / →</b> turn · <b>Space</b> run (hold)<br>Move the cursor towards the edge of the view to turn; the middle is a calm zone. A two-finger sideways swipe turns the view too. <b>Double-click</b> or <b>P</b> locks the pointer (Esc releases it).</div>
+    <div class="card"><b>Doing things</b><br><b>E</b> or a <b>click</b>: use or examine what is in front of you, talk to people, enter painted rooms · <b>I</b>: study a plant, an animal or an object · <b>R</b>: let time pass and go on to the next stop</div>
+    <div class="card"><b>Panels</b><br><b>F1</b> decisions · <b>F2</b> keys · <b>B</b> your evidence · <b>J</b> journal · <b>G</b> painters’ guide · <b>M</b> map · <b>O</b> where am I · <b>U</b> about the game · <b>N</b> new game · <b>F</b> full screen · <b>V</b> hide the panels · <b>Ctrl+S</b> save to a file · <b>Esc</b> closes a window</div>
+    <p class="muted">The game also saves itself in this browser.</p>
+  </div>
+</div>
+
+<div id="end" class="modal"><div class="panel"><div id="end-body"></div></div></div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/savefile.js"></script>
+<script src="js/species.js"></script>
+<script src="js/frescoes.js"></script>
+<script src="js/stages.js"></script>
+<script src="js/state.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/tasks.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
