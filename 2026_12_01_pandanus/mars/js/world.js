@@ -437,14 +437,8 @@ MS.world = (function () {
 
   function buildFar() {
     const GREY = 0x9a9893;
-    // Cargo lander wreck
-    const lx = -262, lz = 186;
-    const body = cyl(2.6, 2.9, 9, 0xd9d6cf, 24); body.rotation.z = 1.15; body.rotation.y = 0.5; put(body, lx, lz, 1.9);
-    const shield = new THREE.Mesh(new THREE.ConeGeometry(4.2, 1.4, 24, 1, true), lam(0x4d3b2e, { side: THREE.DoubleSide })); shield.rotation.x = 2.6; put(shield, lx + 9, lz - 5, 0.5);
-    for (let i = 0; i < 3; i++) { const leg = cyl(0.12, 0.12, 3.4, GREY, 6); leg.rotation.z = 0.4 + i; leg.rotation.x = i * 0.7; put(leg, lx - 3 + i * 3, lz + 3 - i, 0.6); }
-    for (let i = 0; i < 9; i++) { const d = box(0.4 + Math.random() * 1.2, 0.1, 0.4 + Math.random(), 0xbfbbb3); d.rotation.y = i; put(d, lx + Math.cos(i * 2.1) * (6 + i * 1.5), lz + Math.sin(i * 2.1) * (6 + i * 1.5), 0.05); }
-    dyn.crates = [];
-    for (let i = 0; i < 10; i++) { const c = box(1.0, 0.7, 0.8, 0xc9a24a); c.rotation.y = i * 0.8; put(c, lx + 4 + (i % 4) * 1.4, lz + 5 + Math.floor(i / 4) * 1.2, 0.35); dyn.crates.push(c); }
+    // Cargo lander wreck (js/wreck.js)
+    dyn.crates = MS.wreck.build(scene, H, groundColor);
     // Meridian-1 fission reactor behind its berm
     const rx = 232, rz = -168;
     const core = cyl(0.7, 0.8, 2.6, 0xb4b2ad, 48); put(core, rx, rz, 1.3);

@@ -22,8 +22,8 @@ MS.solid = (function () {
   add(-6, -26, 0.2); add(8, -12, 0.15); add(13, 17, 0.25); add(-43, 17, 0.15, { hx: 3.65, hz: 0.45 });
   D.panelRows.forEach((r, i) => add(r.x, r.z, 0.15, { hx: 2.4, hz: 0.75, tag: 'row' + i }));
   add(D.PAD.x, D.PAD.z, 0.15, { when: s => s.pad.beacon });
-  // the wreck of the cargo lander: hull, heat shield, crates still there
-  add(-262, 186, 2.5, { hx: 2.4, yaw: 0.5, big: true }); add(-253, 181, 3.4, { big: true });
+  // the wreck of the cargo lander (js/wreck.js): hull, descent stage, heat shield, crates still there
+  add(-262, 186, 2.6, { hx: 1.9, yaw: 0.5, big: true }); add(-269.5, 177.5, 2.9, { big: true }); add(-258.5, 173.5, 3.4, { big: true });
   for (let i = 0; i < 10; i++) add(-258 + (i % 4) * 1.4, 191 + Math.floor(i / 4) * 1.2, 0.1, { hx: 0.4, hz: 0.3, yaw: i * 0.8, h: 0.7, when: s => i < Object.values(s.lander).reduce((a, b) => a + b, 0) });
   // the reactor, the ice blocks and the outcrops
   add(232, -168, 0.95); add(235, -166.5, 0.75, { when: s => s.reactor.cable }); add(229.8, -166.8, 0.1, { hx: 0.3, hz: 0.15, when: s => s.reactor.controller });
