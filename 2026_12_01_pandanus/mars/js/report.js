@@ -13,9 +13,9 @@ MS.report = (function () {
   const shuffle = (a, R) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // a number and three wrong ones near it, all rounded the same way
   function numOpts(v, step, R) {
-    const r = x => Math.round(x / step) * step, c = r(v), set = new Set([c]);
+    const r = x => Math.round(x / step) * step, c = r(Number.isFinite(v) ? v : 0), set = new Set([c]);
     for (const k of [0.5, 0.7, 1.4, 2, 0.25, 3]) { if (set.size >= 4) break; const w = r(v * k + (k > 1 ? step : -step)); if (w >= 0 && w !== c) set.add(w); }
-    while (set.size < 4) set.add(c + step * set.size);
+    for (let i = 1; set.size < 4; i++) set.add(r(c + step * i));      // always a new number, so it cannot go round for ever
     return { opts: shuffle([...set], R).map(x => f(x, step < 1 ? 1 : 0)), answer: f(c, step < 1 ? 1 : 0) };
   }
 
@@ -37,7 +37,7 @@ MS.report = (function () {
     const W = [
       ['elec', 'Plant', 'The electrolyser', 'splits', ['melts', 'burns'], 'water into hydrogen and oxygen.', 'Electrolysis splits a compound with an electric current.'],
       ['sab', 'Plant', 'In the Sabatier reactor, hydrogen', 'reacts', ['dissolves', 'evaporates'], 'with carbon dioxide to give methane and water.', 'A chemical reaction: CO₂ + 4 H₂ → CH₄ + 2 H₂O.'],
-      ['berm', 'Shielding', 'The regolith bags', 'reduce', ['raise', 'reflect'], 'the radiation dose inside the habitat.', 'Matter between you and the radiation absorbs part of it.'],
+      ['berm', 'Shielding', 'The regolith bags', 'reduce', ['raise', 'reflect'], 'the dose at your bunk in a solar particle event.', 'Matter between you and the protons absorbs part of their energy.'],
       ['boil', 'Plant', 'Without the cryocooler, the liquid oxygen', 'boils off', ['freezes', 'condenses'], 'as heat leaks into the tank.', 'Boil-off: a cryogenic liquid evaporates as heat leaks in.'],
       ['delay', 'Link', 'Our messages', 'take', ['last', 'spend'], `about ${f(e.delayMin, 0)} minutes to reach you.`, '“Take” + time: how long something needs to happen or arrive. Radio waves travel at the speed of light.'],
       ['mass', 'Physics', 'A rock has the same', 'mass', ['weight', 'gravity'], 'on Mars as on Earth.', 'Mass is the amount of matter; weight is the force of gravity on it, smaller on Mars.'],

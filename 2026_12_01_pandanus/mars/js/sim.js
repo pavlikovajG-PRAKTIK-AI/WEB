@@ -8,7 +8,7 @@ MS.sim = (function () {
     PANEL_EFF: 0.24, PANEL_TILT: 30,       // ~ multi-junction panels, tilted to the south
     LIFE_KW: 0.9,                          // ~ CO2 removal, fans, water recycler, computers, lights
     HEAT_MAX: 4, HAB_C: 3.0e6,             // ~ heater kW, thermal capacity J/K
-    HAB_UA0: 22,                           // ~ W/K heat loss coefficient without regolith
+    HAB_UA0: 22,                           // ~ W/K heat loss coefficient
     GH_MAX: 3, GH_UA_DAY: 50, GH_UA_NIGHT: 14, GH_AREA: 25, GH_GLAZE: 0.7, GH_EFF: 0.02,
     EXT_KW: 2.0, ICE_WATER: 0.7, KWH_ICE: 0.25, GYP_WATER: 0.18, KWH_GYP: 1.3,
     ELEC_KW: 3.0, KWH_ELEC: 6.3,           // ✓ 4.4 kWh/kg theoretical, ~70 % efficient
@@ -85,10 +85,17 @@ MS.sim = (function () {
   }
   // during the first days only the notes that help with the tasks are announced
   const early = s => !!(s.mission && s.mission.phase === 1);
-  function shieldFactor(s) { return Math.max(0.42, 0.78 - s.base.berm * 0.012); }
-  function habUA(s) { return Math.max(11, P.HAB_UA0 - s.base.berm * 0.36) * (s.base.broken && s.base.broken.hab ? 1.4 : 1); }   // ~ a dented hull panel lets 40 % more heat out
+  // Radiation. Galactic cosmic rays: on the surface of Mars extra shielding brings no meaningful reduction below several hundred
+  // g/cm² (✓ Slaba et al. 2013, NASA/TP-2013-217983), so the bags do nothing against them; ~ 0.95 for the hull with its water and plastics.
+  // Solar particles: 20 g/cm² of regolith cut the dose of the February 1956 event from 9.9 to 6.3 rem (✓ Simonsen & Nealy 1991, NASA TP-3079, p. 23).
+  // The shelter: 30 bags of 40 kg over about 6 m² of roof above the bunk = 200 kg/m² = 20 g/cm². ~ 0.9 for the hull alone.
+  const HULL_GCR = 0.95, HULL_SPE = 0.9, SHELTER_M2 = 6;
+  const areal = s => s.base.berm * 40 / SHELTER_M2 / 10;                       // g/cm²
+  const atBunk = s => !!s.player.inHab && (!!s.player.asleep || Math.hypot(s.player.x + 4.3, s.player.z + 1) < 1.8);
+  function shielding(s) { return { gcr: HULL_GCR, hull: HULL_SPE, bunk: HULL_SPE * Math.pow(6.3 / 9.9, areal(s) / 20), areal: areal(s), atBunk: atBunk(s) }; }
+  function habUA(s) { return P.HAB_UA0 * (s.base.broken && s.base.broken.hab ? 1.4 : 1); }   // ~ a dented hull panel lets 40 % more heat out
   function reactorReady(s) { return s.reactor.radiator && s.reactor.cable && s.reactor.controller; }
-  function roverNearCharger(s) { return Math.hypot(s.rover.x - 13, s.rover.z - 17) < 9 && !s.player.driving; }
+  function roverNearCharger(s) { return Math.hypot(s.rover.x - 13, s.rover.z - 17) < 9 && (!s.player.driving || !!s.rover.docked); }
 
   // Electrodynamic dust shields: one short pulse lifts most of the charged dust off every fitted row (auto: once a sol, at midnight)
   function pulseEds(s, ev, auto) {
@@ -153,8 +160,8 @@ MS.sim = (function () {
     if (MS.faults) MS.faults.daily(s, ev, R);            // something in the habitat may break later today
     // Solar particle event: rare, announced by the space weather service
     if (R() < 1 / 110) {
-      w.spe = 10 * 60;
-      ev.push({ type: 'storm', text: 'Space weather alert: a solar particle event is hitting Mars. Stay inside for the next 10 hours.' });
+      w.spe = 10 * 60; w.speRate = 0.8 * Math.pow(12, R());   // ~ 8 to 96 mSv in ten hours outside: from about the event of May 2024 (✓ 8.1 mGy, NASA) to that of February 1956 (✓ 99 mSv, NASA TP-3079)
+      ev.push({ type: 'storm', text: `Space weather alert: a solar particle event is hitting Mars (about ${U.f(w.speRate, 1)} mSv per hour outside). Go inside and stay at your bunk for the next 10 hours: the regolith bags above it are your storm shelter.` });
       unlock(s, 'radiation', ev);
     }
   }
@@ -320,9 +327,8 @@ MS.sim = (function () {
     const v = s.vit;
     const spe = s.weather.spe > 0;
     if (spe) s.weather.spe = Math.max(0, s.weather.spe - dtMin);
-    let doseRate = P.DOSE_DAY / 24 + (spe ? 1.0 : 0);          // mSv per hour outside
-    if (inside) doseRate *= MS.interior && MS.interior.inGreenhouse(s) ? 1 : shieldFactor(s);   // the thin glass of the greenhouse stops next to nothing
-    else if (pl.driving) doseRate *= 0.9;
+    const sh = shielding(s), open = !inside || !!(MS.interior && MS.interior.inGreenhouse(s));   // the thin glass of the greenhouse stops next to nothing
+    let doseRate = P.DOSE_DAY / 24 * (open ? 1 : sh.gcr) + (spe ? (s.weather.speRate || 1) * (open ? 1 : sh.atBunk ? sh.bunk : sh.hull) : 0);   // mSv per hour
     const dose = doseRate * dt;
     s.dose.total += dose; s.dose.today += dose; if (!inside) s.dose.eva += dose;
     if (inside) {
@@ -466,5 +472,5 @@ MS.sim = (function () {
     return ev;
   }
 
-  return { fuelReview, front, inStorm, hhmm, pulseEds, P, env, advance, lsAt, season, unlock, last: () => last, reactorReady, rocksOnPad, shieldFactor, habUA, roverNearCharger };
+  return { fuelReview, front, inStorm, hhmm, pulseEds, P, env, advance, lsAt, season, unlock, last: () => last, reactorReady, rocksOnPad, shielding, habUA, roverNearCharger };
 })();

@@ -42,10 +42,10 @@ MS.study = (function () {
           { t: 'The walls radiate it away as infrared.', ok: true, why: 'Every surface radiates in the infrared, and radiation needs no air at all. In thin air it matters far more than on Earth.' },
           { t: 'The wind blowing past the walls carries it all away.', why: 'Martian air is about 75 times less dense than Earth\'s, so it carries far less heat away by convection. Radiation works even without air.' },
           { t: 'It does not leave: there is almost no air outside to take it.', why: 'Radiation needs no air at all. A bare surface at 294 K (21 °C) radiates up to 424 W per m².' } ] },
-        { q: 'Why do regolith bags stacked against the walls keep you warmer?', a: [
-          { t: 'They cut the heat lost through the walls.', ok: true, why: 'Like the shiny insulation, a layer of bags reduces the heat loss per degree of difference.' },
-          { t: 'They stop the wind from cooling the walls.', why: 'The thin air takes little heat by convection anyway. The bags help because they insulate.' },
-          { t: 'They make the air inside the habitat thicker.', why: 'The bags are outside the wall. They do not change the air inside.' } ] },
+        { q: 'Why is the habitat wrapped in many thin, shiny layers?', a: [
+          { t: 'Shiny surfaces radiate little heat.', ok: true, why: 'A shiny surface has a low emissivity ε, and every layer sends part of the infrared back. This lowers the heat loss per degree of difference.' },
+          { t: 'They stop the wind from cooling the walls.', why: 'The thin air takes little heat by convection anyway. The layers help because they hold back radiation.' },
+          { t: 'They make the air inside the habitat thicker.', why: 'The layers are outside the wall. They do not change the air inside.' } ] },
         { q: 'On a sunny afternoon the heater is off, but the cooling loop is running. Why?', a: [
           { t: 'Equipment and your body add heat that must be removed.', ok: true, why: 'Electrical equipment turns most of the energy it uses into heat, and your body gives off heat too. On a sunny afternoon this can be more than the walls lose.' },
           { t: 'It is warmer outside than inside.', why: 'Even in the afternoon it stays far below zero here. At the Viking 1 site the air reached only about −31 °C.' },
@@ -96,9 +96,9 @@ MS.study = (function () {
       reward: { name: 'Load scale', desc: 'In the base console (H) → Mission: the mass of every rock still lying on the landing pad.', live: s => `Rocks on the pad: ${s.pad.rocks.filter(r => !r.carried && Math.hypot(r.x - D.PAD.x, r.z - D.PAD.z) < D.PAD.r).map(r => r.kg + ' kg').join(', ') || 'none'}.` },
     },
     {
-      id: 'radiation', note: 'radiation', kinds: ['berm'], icon: '☢️', title: 'Why stack bags around the habitat?',
-      sight: 'A wall of regolith bags around the habitat. Your dosimeter ticks quietly.',
-      measure: (s, e) => `Your dose so far: <b>${f(s.dose.total, 1)} mSv</b> (today ${f(s.dose.today, 2)}). The habitat now lets through <b>${f(MS.sim.shieldFactor(s) * 100)} %</b> of the outside dose (${s.base.berm}/30 layers).`,
+      id: 'radiation', note: 'radiation', kinds: ['berm'], icon: '☢️', title: 'Why put bags above the bunk?',
+      sight: 'A yellow frame on the roof above your bunk, with places for thirty regolith bags. Your dosimeter ticks quietly.',
+      measure: (s, e) => `Your dose so far: <b>${f(s.dose.total, 1)} mSv</b> (today ${f(s.dose.today, 2)}). There are <b>${s.base.berm}/30</b> bags on the roof: <b>${f(MS.sim.shielding(s).areal, 1)} g/cm²</b> above the bunk. In a solar particle event <b>${f(MS.sim.shielding(s).bunk * 100)} %</b> of the outside dose would reach you there.`,
       questions: [
         { q: 'Why does so much cosmic radiation reach the ground on Mars?', a: [
           { t: 'Mars has no global magnetic field and only a thin atmosphere.', ok: true, why: 'With so little protection, galactic cosmic rays (very fast atomic nuclei) reach the surface. On Earth the magnetic field and the thick atmosphere shield us.' },
@@ -109,7 +109,7 @@ MS.study = (function () {
           { t: 'Iron or lead.', why: 'Heavy metals produce more secondary particles when cosmic rays break up their nuclei.' },
           { t: 'They all shield equally well.', why: 'They do not: materials rich in hydrogen work better per kilogram than metals.' } ] },
         { q: 'Mission Control warns of a solar particle event. What do you do?', a: [
-          { t: 'Go inside and stay there.', ok: true, why: 'These bursts of protons from the Sun are easier to stop than cosmic rays, so walls and bags cut the dose.' },
+          { t: 'Go inside and stay at the bunk, under the bags.', ok: true, why: 'These bursts of protons from the Sun are easier to stop than cosmic rays, so the bags cut the dose.' },
           { t: 'Finish the work outside quickly.', why: 'During the event the dose outside rises. Walls stop these protons more easily than cosmic rays, so go in.' },
           { t: 'Nothing: they cannot be stopped.', why: 'Solar protons are easier to stop than galactic cosmic rays: shelter works.' } ] },
       ],
@@ -148,7 +148,7 @@ MS.study = (function () {
     ],
     heat: [
       ['Heat travels in three ways: conduction (through matter), convection (carried by a moving gas or liquid) and radiation (infrared light).', 'Which of the three needs no air at all?', 'Stefan–Boltzmann law: P/A = ε σ T⁴, σ = 5.67·10⁻⁸ W/(m²·K⁴). A black surface at T = 294 K radiates about 424 W/m².'],
-      ['Heat loss of the habitat: P = U·A · (T<sub>in</sub> − T<sub>out</sub>).', 'Which factor can a layer of bags outside the wall change: U·A, T<sub>in</sub> or T<sub>out</sub>?', 'An extra layer slows the heat flow through the wall: U·A (W/K) gets smaller.'],
+      ['Heat loss of the habitat: P = U·A · (T<sub>in</sub> − T<sub>out</sub>).', 'Radiation: P/A = ε σ T⁴. Which factor does a shiny surface change: ε, σ or T?', 'A smaller ε means less infrared from every square metre, so U·A (W/K) gets smaller.'],
       ['When the temperature stays steady, heat in = heat out.', 'Heat in: the equipment (most of the electrical energy it uses ends as heat) and your body (roughly 100 W).', 'Heat out through the walls: U·A · (T<sub>in</sub> − T<sub>out</sub>).', 'If the heat coming in is larger than the wall loss, the rest must be pumped out, or the room warms up.'],
     ],
     pressure: [

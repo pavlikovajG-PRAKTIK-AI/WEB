@@ -115,7 +115,7 @@ MS.notes = (function () {
       ${eq('P = U·A · (T<sub>in</sub> − T<sub>out</sub>)')}
       <p>U·A (W/K) says how many watts escape for every kelvin of difference. Martian air is about 75 times less dense than Earth's, so it carries far less heat away by convection, and <b>radiation</b>, which needs no air at all, matters much more. Every surface glows in infrared:</p>
       ${eq('P/A = ε σ T⁴ &nbsp;&nbsp; σ = 5.67·10⁻⁸ W/(m²·K⁴), ε = emissivity (0 to 1)')}
-      <p>A wall at 294 K radiates up to 424 W per m². Shiny multi-layer insulation and a layer of regolith bags cut the loss. The equipment and your body also heat the habitat: on a sunny afternoon the cooling loop may have to pump heat out to a radiator.</p>
+      <p>A wall at 294 K radiates up to 424 W per m². Shiny multi-layer insulation cuts the loss. The equipment and your body also heat the habitat: on a sunny afternoon the cooling loop may have to pump heat out to a radiator.</p>
       ${live(`Now: U·A = ${f(ua, 1)} W/K, inside ${f(s.base.habT, 1)} °C, outside ${f(e.tOut)} °C → loss ${f(ua * (s.base.habT - e.tOut))} W. Heater: ${f(MS.sim.last().kw ? MS.sim.last().kw.heat : 0, 2)} kW.`)}`; } },
 
     { id: 'temperature', title: 'Why the nights are so cold', html: (s, e) => `
@@ -165,9 +165,11 @@ MS.notes = (function () {
 
     { id: 'radiation', title: 'Radiation and shielding', html: (s) => `
       <p>Mars has no global magnetic field and only a thin atmosphere. <b>Galactic cosmic rays</b> (very fast atomic nuclei) reach the surface. Curiosity measured an average dose equivalent from cosmic rays of about <b>0.67 mSv per day</b> (Southwest Research Institute, 2013). Over a year that is about 245 mSv, roughly 80 times the worldwide average natural background dose on Earth (about 3 mSv per year in the latest UNSCEAR estimate).</p>
-      <p>Cosmic rays are hard to stop: when they hit matter they break nuclei and produce secondary particles. Materials rich in hydrogen (water, polyethylene) shield better per kilogram than metals, which produce more secondary particles. A thick layer of regolith helps too. <b>Solar particle events</b> are bursts of protons from the Sun; they are easier to stop, so stay inside.</p>
+      <p>Cosmic rays are hard to stop: when they hit matter they break nuclei and produce secondary particles. Materials rich in hydrogen (water, polyethylene) shield better per kilogram than metals, which produce more secondary particles. Under the thin Martian air a thin shield does not help at all: the secondary particles make up for what it stops. A NASA study found that regolith brings little unless there are several hundred grams of it above every square centimetre, that is metres of soil (Slaba and others, 2013).</p>
+      <p><b>Solar particle events</b> are bursts of protons from the Sun that last hours or days. They are easier to stop. For the event of February 1956, a NASA calculation gives 99 mSv on the surface of Mars, and 63 mSv behind 20 g/cm² of regolith, a layer about 13 cm thick (Simonsen and Nealy, 1991). In May 2024 Curiosity measured the strongest event since it landed: 8.1 mGy.</p>
+      <p>That is why you do not wrap the whole habitat, but build a <b>storm shelter</b> over a small place where you can stay for hours: your bunk. Thirty bags of 40 kg are 1,200 kg. Over 6 m² of roof they make 200 kg/m² = 20 g/cm²; spread around the whole habitat, the same bags would be a layer thinner than a finger.</p>
       <p>NASA's career limit for astronauts is 600 mSv.</p>
-      ${live(`Your dose: ${f(s.dose.total, 1)} mSv (today ${f(s.dose.today, 2)} mSv). The habitat lets through ${f(MS.sim.shieldFactor(s) * 100)} % of the outside dose (${s.base.berm}/30 bag layers).`)}` },
+      ${live(`Your dose: ${f(s.dose.total, 1)} mSv (today ${f(s.dose.today, 2)} mSv). Bunk shelter: ${s.base.berm}/30 bags = ${f(MS.sim.shielding(s).areal, 1)} g/cm². In a solar particle event ${f(MS.sim.shielding(s).bunk * 100)} % of the outside dose would reach your bunk, ${f(MS.sim.shielding(s).hull * 100)} % the rest of the habitat (the share for the hull is an estimate).`)}` },
 
     { id: 'light', title: 'Talking to Earth at the speed of light', html: (s, e) => `
       ${eq('t = d / c &nbsp;&nbsp; c = 299,792 km/s, 1 AU = 149.6 million km → 499 s')}

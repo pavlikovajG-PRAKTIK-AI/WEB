@@ -114,7 +114,7 @@ MS.world = (function () {
   const rockMat = () => MS.scenery.rockMaterial();
 
   function buildRocks() {
-    const R = U.rng(424242);
+    const R = U.rng(424242), big = U.rng(77);
     const kinds = ['boulder', 'boulder', 'slab', 'slab', 'angular', 'boulder', 'slab', 'angular'];
     const counts = [800, 800, 700, 700, 450, 500, 500, 300];
     const mat = rockMat();
@@ -133,9 +133,12 @@ MS.world = (function () {
         const s = (kind === 'slab' ? 0.3 : 0.12) + Math.pow(R(), 3) * (kind === 'slab' ? 2.2 : 1.6);
         e.set((R() - 0.5) * 0.3, R() * 6.3, (R() - 0.5) * 0.3); q.setFromEuler(e);           // upright, any heading
         sc.set(s * (0.8 + R() * 0.5), s * (0.6 + R() * 0.5), s * (0.8 + R() * 0.5));
-        p.set(x, H(x, z) + s * 0.12, z);
+        // landing sites are chosen for few boulders: four fifths of the big ones, and all on the old wheel tracks, shrink to stones you drive over
+        const top = s * 0.12 + bb.max.y * sc.y;
+        if (top > 0.28 && (big() < 0.8 || MS.solid.track(x, z))) sc.multiplyScalar((0.12 + big() * 0.13) / top);
+        const sink = Math.min(s, sc.x) * 0.12; p.set(x, H(x, z) + sink, z);
         m.compose(p, q, sc); inst.setMatrixAt(k, m); k++;
-        MS.solid.addRock(x, z, (bb.max.x - bb.min.x) / 2 * sc.x * 0.92, (bb.max.z - bb.min.z) / 2 * sc.z * 0.92, e.y, s * 0.12 + bb.max.y * sc.y);
+        MS.solid.addRock(x, z, (bb.max.x - bb.min.x) / 2 * sc.x * 0.92, (bb.max.z - bb.min.z) / 2 * sc.z * 0.92, e.y, sink + bb.max.y * sc.y);
       }
       inst.receiveShadow = true; inst.castShadow = true;
       scene.add(inst);
@@ -275,18 +278,141 @@ MS.world = (function () {
     g.position.set(x, H(x, z) + Hh / 2 + 1.1, z);
     scene.add(shadowAll(g)); return g;
   }
-  function bermTexture() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-    const g = c.getContext('2d'), R = U.rng(31);
-    g.fillStyle = '#5a3424'; g.fillRect(0, 0, 512, 128);
-    for (let row = 0; row < 4; row++) for (let i = -1; i < 9; i++) {
-      const x = i * 64 + (row % 2) * 32, y = row * 32;
-      const sh = 0.85 + R() * 0.25;
-      g.fillStyle = `rgb(${Math.round(150 * sh)},${Math.round(92 * sh)},${Math.round(62 * sh)})`; roundRect(g, x + 2, y + 2, 60, 28, 12); g.fill();
-      g.fillStyle = 'rgba(255,230,200,0.18)'; roundRect(g, x + 6, y + 4, 50, 8, 4); g.fill();
-      g.strokeStyle = 'rgba(60,35,25,0.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 32, y + 6); g.lineTo(x + 32, y + 26); g.stroke();
+  // ---- The storm shelter above the bunk: a yellow frame on the roof with room for 30 bags (5 × 6, about 2 × 3 m), a ladder up
+  // to it, and on the ground a striped ring and a sign where the bags go. The bags appear one by one.
+  const ROOF = 2.9 + 1.8, roofY = (x, z) => ROOF + 0.3 * Math.sqrt(Math.max(0, 36 - x * x - z * z));     // the domed roof of HAB-01 above its floor point
+  const SH = { x: -3.9, z: -1, w: 2.0, l: 3.0 };
+  function buildShelter() {
+    const y0 = H(0, 0), g = new THREE.Group(), yellow = new THREE.MeshStandardMaterial({ color: 0xe0a81e, roughness: 0.55 }), alu = new THREE.MeshStandardMaterial({ color: 0xb9bcbf, roughness: 0.45, metalness: 0.5 });
+    const pipe = (pts, r, mat) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'), pts.length * 8, r, 12), mat); g.add(m); return m; };
+    const along = (x1, z1, x2, z2, up) => { const o = []; for (let i = 0; i <= 10; i++) { const x = U.lerp(x1, x2, i / 10), z = U.lerp(z1, z2, i / 10); o.push([x, roofY(x, z) + up, z]); } return o; };
+    const x1 = SH.x - SH.w / 2 - 0.06, x2 = SH.x + SH.w / 2 + 0.06, z1 = SH.z - SH.l / 2 - 0.06, z2 = SH.z + SH.l / 2 + 0.06;
+    for (const up of [0.05, 0.3]) for (const c of [[x1, z1, x2, z1], [x2, z1, x2, z2], [x2, z2, x1, z2], [x1, z2, x1, z1]]) pipe(along(...c, up), 0.04, yellow);
+    for (const [x, z] of [[x1, z1], [x2, z1], [x2, z2], [x1, z2], [x1, SH.z], [x2, SH.z]]) pipe([[x, roofY(x, z) - 0.05, z], [x, roofY(x, z) + 0.17, z], [x, roofY(x, z) + 0.34, z]], 0.045, yellow);
+    for (let i = 1; i < 5; i++) { const x = SH.x - SH.w / 2 + i * SH.w / 5; pipe(along(x, z1, x, z2, 0.015), 0.012, yellow); }      // the places for the bags
+    for (let i = 1; i < 6; i++) { const z = SH.z - SH.l / 2 + i * SH.l / 6; pipe(along(x1, z, x2, z, 0.015), 0.012, yellow); }
+    // ladder from the ground to the frame
+    const a = [-6.95, 0, 1.95], b = [-5.75, roofY(-5.5, 1.5) + 0.25, 1.5], c = [-4.75, roofY(-4.75, 0.9) + 0.25, 0.75];
+    for (const s of [-0.24, 0.24]) pipe([a, [U.lerp(a[0], b[0], 0.5), b[1] / 2, U.lerp(a[2], b[2], 0.5)], b, c].map(q => [q[0] + s * 0.35, q[1], q[2] + s]), 0.035, alu);
+    for (let i = 1; i < 16; i++) { const k = i / 16, q = [U.lerp(a[0], b[0], k), b[1] * k, U.lerp(a[2], b[2], k)]; pipe([[q[0] - 0.084, q[1], q[2] - 0.24], [q[0], q[1], q[2]], [q[0] + 0.084, q[1], q[2] + 0.24]], 0.022, alu); }
+    g.position.set(0, y0, 0); scene.add(shadowAll(g));
+    // the bags: soft, a little uneven, each lying along the slope of the roof
+    const geo = U.roundedBoxGeo(0.385, 0.15, 0.485, 0.07, 5), P = geo.attributes.position, R = U.rng(31);
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y > 0) P.setY(i, y * (0.75 + 0.45 * Math.cos(x / 0.385 * 2.4) * Math.cos(z / 0.485 * 2.4)) + 0.02 * (U.fbm(x * 14 + 9, z * 14, 2) - 0.5)); }
+    geo.computeVertexNormals();
+    const bags = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ map: bagTexture(), roughness: 0.95 }), 30), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    for (let i = 0; i < 30; i++) {
+      const x = SH.x + SH.w / 2 - (Math.floor(i / 6) + 0.5) * SH.w / 5, z = SH.z - SH.l / 2 + (i % 6 + 0.5) * SH.l / 6, e = 0.02;
+      const n = new THREE.Vector3(-(roofY(x + e, z) - roofY(x - e, z)) / (2 * e), 1, -(roofY(x, z + e) - roofY(x, z - e)) / (2 * e)).normalize();
+      Q.setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, (R() - 0.5) * 0.12));
+      M.compose(new THREE.Vector3(x, y0 + roofY(x, z), z).addScaledVector(n, 0.085), Q, new THREE.Vector3(1, 0.94 + R() * 0.14, 1)); bags.setMatrixAt(i, M);
+      const k = 0.88 + R() * 0.2; bags.setColorAt(i, col.setRGB(k, k * (0.97 + R() * 0.04), k * (0.95 + R() * 0.05)));
     }
-    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(10, 1); return tex;
+    bags.castShadow = bags.receiveShadow = true; bags.frustumCulled = false; scene.add(bags); dyn.bags = bags;
+    // the place on the ground
+    const q = D.places.find(p => p.id === 'berm'), ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.6, 72, 1), new THREE.MeshLambertMaterial({ map: hazardTexture(), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const uv = ring.geometry.attributes.uv, rp = ring.geometry.attributes.position;
+    for (let i = 0; i < uv.count; i++) { const x = rp.getX(i), y = rp.getY(i), t = i % 73 / 72; uv.setXY(i, t * 10, Math.hypot(x, y) > 1.4 ? 1 : 0); rp.setZ(i, H(q.x + x, q.z - y) - H(q.x, q.z)); }
+    ring.geometry.computeVertexNormals(); ring.rotation.x = -Math.PI / 2; ring.receiveShadow = true; put(ring, q.x, q.z, 0.035);
+    const cv = document.createElement('canvas'); cv.width = 768; cv.height = 512; const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
+    const post = cyl(0.045, 0.05, 2.0, 0x8f8d88, 20); post.castShadow = true; put(post, -9.9, 1.5, 1.0);
+    const board = new THREE.Group(), plate = box(1.44, 0.98, 0.05, 0xd9d4c8, 0.02), face = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 0.92), new THREE.MeshBasicMaterial({ map: tex })); face.position.z = 0.03;
+    board.add(plate, face); board.position.set(-9.9, H(-9.9, 1.5) + 2.2, 1.56); board.rotation.y = 0.12; scene.add(board);
+    let shown = -1;
+    dyn.shelterSign = n => {
+      if (n === shown) return; shown = n; const c = cv.getContext('2d');
+      c.fillStyle = '#f4efe2'; c.fillRect(0, 0, 768, 512); c.fillStyle = '#e0a81e'; c.fillRect(0, 0, 768, 118);
+      c.fillStyle = '#1d1a18'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 84px Segoe UI, Arial'; c.fillText('BUNK SHELTER', 384, 62);
+      c.font = 'bold 62px Segoe UI, Arial'; c.fillText(n < 30 ? 'Regolith bags: press E' : 'Finished', 384, 188); c.fillText(`${n} / 30 on the roof`, 384, 272);
+      for (let i = 0; i < 30; i++) { const x = 100 + (i % 15) * 38.5, y = 336 + Math.floor(i / 15) * 74; c.fillStyle = i < n ? '#9a5a3a' : '#fffdf7'; roundRect(c, x, y, 32, 58, 9); c.fill(); c.strokeStyle = '#5b3424'; c.lineWidth = 3; c.stroke(); }
+      tex.needsUpdate = true;
+    };
+    dyn.shelterSign(0);
+    const lab = labelSprite('BUNK SHELTER · E', 1.9); lab.position.set(q.x - 1.2, H(q.x, q.z) + 3.9, q.z); scene.add(lab);
+  }
+  function hazardTexture() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = '#e0a81e'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#2b2925';
+    for (const x of [-128, 0]) { g.beginPath(); g.moveTo(x + 64, 64); g.lineTo(x + 128, 64); g.lineTo(x + 192, 0); g.lineTo(x + 128, 0); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t;
+  }
+  function bagTexture() {      // woven cloth with dust and a seam
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), R = U.rng(8);
+    g.fillStyle = '#a8714f'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 256; i += 4) { g.fillStyle = `rgba(60,34,22,${0.10 + R() * 0.10})`; g.fillRect(i, 0, 1.6, 256); g.fillRect(0, i, 256, 1.6); }
+    for (let i = 0; i < 260; i++) { g.fillStyle = R() < 0.5 ? 'rgba(214,158,118,0.13)' : 'rgba(74,42,28,0.10)'; g.beginPath(); g.arc(R() * 256, R() * 256, 4 + R() * 22, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(52,30,20,0.75)'; g.lineWidth = 3; g.setLineDash([9, 6]); g.beginPath(); g.moveTo(0, 26); g.lineTo(256, 26); g.stroke();
+    return new THREE.CanvasTexture(c);
+  }
+  // the cable from the charging post to the rover while it charges
+  let cableKey = '';
+  function chargeCable(s) {
+    const r = s.rover, on = r.hasBattery && MS.sim.roverNearCharger(s), key = on ? [r.x, r.z, r.yaw].map(v => v.toFixed(2)).join() : '';
+    if (key === cableKey) return; cableKey = key;
+    if (dyn.cable) { scene.remove(dyn.cable); dyn.cable.geometry.dispose(); dyn.cable = null; }
+    if (!on) return;
+    const dx = r.x - 13, dz = r.z - 17, d = Math.hypot(dx, dz) || 1, e = Math.max(0.6, d - 1.15), at = (k, y) => { const x = 13 + dx / d * k, z = 17 + dz / d * k; return new THREE.Vector3(x, H(x, z) + y, z); };
+    dyn.cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([at(0.2, 1.2), at(0.5, 0.85), at(U.lerp(0.5, e, 0.5), 0.12), at(e - 0.1, 0.6), at(e, 0.85)]), 48, 0.035, 12), new THREE.MeshStandardMaterial({ color: 0xd8691c, roughness: 0.6 }));
+    dyn.cable.castShadow = true; scene.add(dyn.cable);
+  }
+  function bedrockTexture() {      // worn, layered mudstone broken into slabs by fine cracks; the last pixels meet the first
+    const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = U.rng(61), im = g.createImageData(N, N);
+    const pts = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) pts.push([(i + 0.15 + R() * 0.7) / 9 * N, (j + 0.15 + R() * 0.7) / 9 * N, 0.86 + R() * 0.2]);
+    const W1 = d => Math.min(Math.abs(d), N - Math.abs(d));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const wx = x + 26 * (U.fbm(x * 0.02, y * 0.02, 3) - 0.5), wy = y + 26 * (U.fbm(x * 0.02 + 50, y * 0.02, 3) - 0.5);
+      let a = 1e9, b = 1e9, t = 1; const ci = Math.floor(x / N * 9), cj = Math.floor(y / N * 9);
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const p = pts[((ci + i + 9) % 9) * 9 + (cj + j + 9) % 9], d = Math.hypot(W1(wx - p[0]), W1(wy - p[1])); if (d < a) { b = a; a = d; t = p[2]; } else if (d < b) b = d; }
+      const crack = U.smooth(1, 5, b - a), grain = 0.86 + 0.28 * U.fbm(x * 0.09, y * 0.09, 3) + 0.10 * (R() - 0.5), k = (0.42 + 0.58 * crack) * t * grain, o = (y * N + x) * 4;
+      im.data[o] = 176 * k; im.data[o + 1] = 128 * k; im.data[o + 2] = 98 * k; im.data[o + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+  }
+  // ---- White veins in cracked bedrock, after the calcium sulphate veins photographed by Opportunity (“Homestake”) and Curiosity
+  // (“Garden City”): thin pale plates that stand a little above the worn rock between them, and flat broken pieces beside them.
+  function buildVeins(cx, cz) {
+    const R = U.rng(5150), rim = a => 4.0 + 1.5 * U.fbm(Math.cos(a) * 1.3 + 7, Math.sin(a) * 1.3 + 3, 3);
+    const rise = (x, z) => { const k = Math.hypot(x, z) / rim(Math.atan2(z, x)), n = U.fbm(x * 0.55 + 20, z * 0.55, 3); return (0.05 + 0.2 * Math.floor(n * 5 + 0.4 * U.fbm(x * 3, z * 3, 2)) / 4) * U.smooth(1, 0.72, k) - 0.12 * U.smooth(0.85, 1.05, k) + 0.03 * (U.fbm(x * 5, z * 5 + 4, 3) - 0.5); };
+    const y = (x, z) => H(cx + x, cz + z) + rise(x, z), pos = [], col = [], idx = [], uvs = [];
+    const NA = 224, NR = 90;
+    for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) {
+      const a = i / NA * Math.PI * 2, r = j / NR * rim(a) * 1.05, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      pos.push(x, y(x, z) - H(cx, cz), z);
+      const n = 0.84 + 0.4 * (U.fbm(x * 1.2, z * 1.2 + 9, 3) - 0.4); col.push(0.78 * n, 0.76 * n, 0.75 * n); uvs.push(x / 5.5, z / 5.5);
+      if (j < NR && i < NA) { const p = j * (NA + 1) + i; idx.push(p, p + 1, p + NA + 1, p + 1, p + NA + 2, p + NA + 1); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const tex = bedrockTexture(), rock = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: tex, bumpMap: tex, bumpScale: 0.035, roughness: 0.96, side: THREE.DoubleSide })); rock.receiveShadow = true; put(rock, cx, cz, 0);
+    // one vein: a plate standing in its crack; width, height and the broken upper edge vary along it
+    const vp = [], vc = [], vi = [];
+    const vein = (pts, w, h) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1]))), len = curve.getLength(), n = Math.ceil(len / 0.022), seed = R() * 100, base = vp.length / 3;
+      for (let i = 0; i <= n; i++) {
+        const k = i / n, c = curve.getPointAt(k), t = curve.getTangentAt(k), s = k * len, wob = 0.05 * (U.fbm(s * 2.4 + seed, 3, 3) - 0.5), x = c.x - t.z * wob, z = c.z + t.x * wob;
+        const end = U.smooth(0, 0.08, k) * U.smooth(1, 0.92, k), gap = U.smooth(0.30, 0.40, U.fbm(s * 0.9 + seed, 8, 2));
+        const W = w * (0.55 + 0.9 * U.fbm(s * 1.7 + seed, 1, 2)) * (0.3 + 0.7 * end), T = h * Math.max(0.12, 0.1 + 1.5 * U.fbm(s * 3.1 + seed, 5, 3) + 0.9 * (U.fbm(s * 17, seed, 2) - 0.5) - 0.3 * (Math.floor(s * 5 + seed) * 7 % 3 === 0 ? 1 : 0)) * end * (0.15 + 0.85 * gap), b = y(x, z) - H(cx, cz);
+        const lean = 0.25 * (U.fbm(s * 0.7 + seed, 12, 2) - 0.5) * T;
+        for (const [o, up, sh] of [[-0.75, -0.04, 0.6], [-0.5, T * 0.35, 0.8], [-0.36, T, 0.98], [0.3, T * 0.86, 0.94], [0.5, T * 0.3, 0.78], [0.75, -0.04, 0.6]]) {
+          vp.push(x - t.z * (W * o + lean), b + up, z + t.x * (W * o + lean));
+          const d = sh * (0.93 + 0.14 * U.fbm(s * 6 + seed, o * 4, 2)), dust = up < 0 ? 0.35 : 0.1 * U.fbm(s * 2, seed + 4, 2); vc.push(0.93 * d, (0.90 - 0.16 * dust) * d, (0.85 - 0.32 * dust) * d);
+        }
+        if (i < n) for (let q = 0; q < 5; q++) { const p = base + i * 6 + q; vi.push(p, p + 1, p + 6, p + 1, p + 7, p + 6); }
+      }
+    };
+    vein([[-4.2, -1.3], [-2.6, -0.7], [-0.9, -1.0], [0.8, -0.3], [2.5, -0.5], [4.2, 0.4]], 0.040, 0.13);
+    vein([[-3.6, 1.5], [-2.0, 1.1], [-0.4, 1.7], [1.4, 1.2], [3.4, 2.1]], 0.034, 0.11);
+    vein([[-2.7, -3.0], [-2.3, -1.8], [-2.55, -0.7], [-2.0, 0.3], [-2.0, 1.1], [-1.5, 2.6]], 0.024, 0.08);
+    vein([[1.4, -3.4], [1.1, -2.0], [1.55, -0.4], [1.2, 0.5], [1.4, 1.2], [2.0, 3.2]], 0.030, 0.10);
+    for (const p of [[[-0.9, -1.0], [-0.5, 0.2], [-0.4, 1.7]], [[-4.0, 0.2], [-3.0, 0.1], [-2.0, 0.3]], [[1.1, -2.0], [2.2, -1.7], [3.3, -2.1]], [[-2.3, -1.8], [-1.0, -2.2], [1.1, -2.0]], [[2.5, -0.5], [2.7, 0.7], [3.4, 2.1]], [[-0.5, 0.2], [0.4, 0.5], [1.2, 0.5]], [[-0.4, 1.7], [-0.1, 2.6], [0.4, 3.5]]]) vein(p, 0.012 + R() * 0.012, 0.03 + R() * 0.04);
+    const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); vg.setAttribute('color', new THREE.Float32BufferAttribute(vc, 3)); vg.setIndex(vi); vg.computeVertexNormals();
+    const veins = new THREE.Mesh(vg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, flatShading: true, side: THREE.DoubleSide })); veins.castShadow = veins.receiveShadow = true; put(veins, cx, cz, 0);
+    // flat broken plates beside the veins
+    const plate = rockGeometry(5, 'slab', 3), frag = new THREE.InstancedMesh(plate, new THREE.MeshStandardMaterial({ color: 0xf0e8dc, roughness: 0.6 }), 90), m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    for (let i = 0; i < 90; i++) {
+      const v = Math.floor(R() * (vp.length / 18)) * 18, a = R() * 6.3, d = 0.08 + Math.pow(R(), 2) * 0.6, x = vp[v] + Math.cos(a) * d, z = vp[v + 2] + Math.sin(a) * d, s = 0.025 + Math.pow(R(), 2) * 0.09;
+      q.setFromEuler(new THREE.Euler((R() - 0.5) * 0.5, R() * 6.3, (R() - 0.5) * 0.5)); m.compose(new THREE.Vector3(cx + x, y(x, z) + s * 0.12, cz + z), q, new THREE.Vector3(s * 1.5, s * 0.55, s)); frag.setMatrixAt(i, m);
+    }
+    frag.castShadow = frag.receiveShadow = true; frag.frustumCulled = false; scene.add(frag);
   }
 
   // Landing pad: sintered regolith in hexagonal tiles, a painted ring and cross, scorch marks and drifted dust
@@ -397,10 +523,8 @@ MS.world = (function () {
     // Regolith pit
     const pit = new THREE.Mesh(new THREE.CircleGeometry(3.6, 32), new THREE.MeshLambertMaterial({ map: pitTexture(), transparent: true, depthWrite: false })); pit.rotation.x = -Math.PI / 2; pit.receiveShadow = true; put(pit, -9, 19, 0.04);
     for (let i = 0; i < 9; i++) { const a = i * 0.7, d = 3.4 + (i % 3) * 0.4, sp = new THREE.Mesh(rockGeometry(40 + i, 'slab'), rockMat()); sp.scale.setScalar(0.25 + (i % 4) * 0.08); sp.castShadow = true; put(sp, -9 + Math.cos(a) * d, 19 + Math.sin(a) * d, 0.05); }   // spoil heap
-    // Regolith shield wall around the habitat
-    const berm = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 7.4, 1, 64, 1, true), new THREE.MeshStandardMaterial({ map: bermTexture(), roughness: 1, side: THREE.DoubleSide }));
-    berm.castShadow = true; berm.receiveShadow = true;
-    put(berm, 0, 0, 0); dyn.berm = berm;
+    const pitL = labelSprite('REGOLITH PIT · E', 1.9); pitL.position.set(-9, H(-9, 19) + 2.4, 19); scene.add(pitL);
+    buildShelter();
     // Solar array rows
     dyn.rows = [];
     D.panelRows.forEach((r, i) => {
@@ -482,7 +606,7 @@ MS.world = (function () {
       }
     }
     // Minerals
-    for (let i = 0; i < 5; i++) { const g = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6 + i * 0.12, 1), lam(0xe9e3d6)); g.scale.y = 0.75; put(g, 96 + Math.cos(i * 1.3) * 2.2, -86 + Math.sin(i * 1.3) * 2.2, 0.3); }
+    buildVeins(96, -86);
     for (let i = 0; i < 60; i++) { const g = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), lam(0x3c3c44)); put(g, -62 + Math.cos(i * 2.4) * (i * 0.06), 96 + Math.sin(i * 2.4) * (i * 0.06), 0.04); }
     {   // pale layered mound: one smooth lathe, the layers as colour bands with small ledges
       const prof = [[5.0, -0.2], [4.7, 0.3], [4.1, 0.75], [3.75, 1.1], [3.1, 1.55], [2.8, 1.9], [2.0, 2.35], [1.6, 2.7], [0.7, 3.0], [0.05, 3.1]];
@@ -649,6 +773,16 @@ MS.world = (function () {
     g.fillStyle = dg; g.fillRect(0, 30, 512, 98);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
   }
+  function scratchTexture(seed) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'), R = U.rng(seed); g.lineCap = 'round';
+    for (let i = 0; i < 46; i++) {
+      const x = 60 + R() * 760, y = 26 + R() * 200, l = 50 + R() * 230, b = (R() - 0.5) * 34, w = 1 + R() * 4.5;
+      const line = (dy, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x, y + dy); g.quadraticCurveTo(x + l * 0.5, y + b + dy, Math.min(1000, x + l), y + b * 0.4 + dy); g.stroke(); };
+      line(w * 0.6, 'rgba(42,34,29,0.75)', w + 1.5); line(0, 'rgba(198,196,190,0.95)', w * 0.7);
+    }
+    for (let i = 0; i < 9; i++) { const x = 90 + R() * 840, y = 40 + R() * 170; g.fillStyle = 'rgba(96,88,80,0.85)'; g.beginPath(); for (let k = 0; k <= 14; k++) { const a = k / 14 * 6.283, r = 9 + R() * 17; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r * 1.9, y + Math.sin(a) * r); } g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  }
   function buildRover() {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     const mWhite = new THREE.MeshStandardMaterial({ color: 0xe4e1da, roughness: 0.7, metalness: 0.1 });
@@ -683,7 +817,7 @@ MS.world = (function () {
       pts.push(new THREE.Vector3(-0.72 + r, 2.42, 0.56), new THREE.Vector3(0.72 - r, 2.42, 0.56));
       for (let i = 1; i < 6; i++) { const a = Math.PI / 2 - i / 6 * Math.PI / 2; pts.push(new THREE.Vector3(0.72 - r + r * Math.cos(a), 2.42 - r + r * Math.sin(a), 0.56)); }
       pts.push(new THREE.Vector3(0.72, 2.42 - r, 0.56), new THREE.Vector3(0.72, 0.98, 0.56));
-      mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 120, 0.045, 12), mAlu, 0, 0, 0); }
+      RV.bar = mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 120, 0.045, 12), mAlu, 0, 0, 0); }
     // cargo bed with low rails, tie-down hoops
     B(1.9, 0.06, 1.3, mAlu, 0, 1.06, 1.3);
     for (const sx of [-0.93, 0.93]) B(0.04, 0.26, 1.3, mAlu, sx, 1.22, 1.3);
@@ -695,8 +829,35 @@ MS.world = (function () {
     mk(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 16), mAlu, 0.8, 1.85, 1.85);
     const dish = mk(new THREE.SphereGeometry(0.28, 32, 12, 0, Math.PI * 2, 0, 0.9), mWhite, 0.8, 2.62, 1.85); dish.rotation.x = -1.0;
     B(0.18, 0.12, 0.14, mDark, -0.8, 1.55, 1.9);
-    // damage: a dented, scorched fender piece hangs off when the body is below 60 %
-    RV.dent = B(0.5, 0.05, 0.5, new THREE.MeshStandardMaterial({ color: 0x8a7a6e, roughness: 0.9 }), -1.15, 1.0, -1.45); RV.dent.rotation.z = 0.7;
+    // Damage you can see, in four steps as the body gets worse: below 97 % scratches and a dent in the nose, below 80 % a smashed
+    // headlamp and torn side panel with loose cables, below 60 % a bent fender hanging off, below 40 % a buckled roll bar.
+    const mBare = new THREE.MeshStandardMaterial({ color: 0x9c968d, roughness: 0.6, metalness: 0.12, side: THREE.DoubleSide }), mHole = new THREE.MeshStandardMaterial({ color: 0x1b1917, roughness: 1 });
+    const steps = [0, 1, 2, 3].map(() => { const q = new THREE.Group(); q.visible = false; body.add(q); return q; }), into = (k, m) => { steps[k].add(m); return m; };
+    const scr1 = scratchTexture(11), mScr = new THREE.MeshStandardMaterial({ map: scr1, transparent: true, roughness: 0.6, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -2 });
+    const decal = (k, w, h, x, y, z, ry, rx) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mScr); m.position.set(x, y, z); m.rotation.set(rx || 0, ry, 0); return into(k, m); };
+    decal(0, 1.5, 0.34, -0.1, 1.2, -1.932, Math.PI); decal(0, 1.5, 0.32, -1.026, 0.86, -0.5, -Math.PI / 2); decal(0, 1.4, 0.32, 1.026, 0.86, 0.2, Math.PI / 2);
+    // a crumpled dent: a small sheet pushed in, its rim raised
+    const crumple = (k, w, h, deep, x, y, z, ry, seed) => {
+      const geo = new THREE.PlaneGeometry(w, h, 36, 24), P = geo.attributes.position;
+      for (let n = 0; n < P.count; n++) { const u = P.getX(n) / w * 2, v = P.getY(n) / h * 2, d = Math.hypot(u, v), f = U.smooth(1, 0.55, d); P.setZ(n, f * (0.035 + deep * (U.fbm(u * 2.3 + seed, v * 2.3 + seed, 3) - 0.45)) - 0.012 * U.smooth(0.7, 1.1, d)); if (d > 1) { P.setX(n, u / d * w / 2); P.setY(n, v / d * h / 2); } }
+      geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mBare); m.position.set(x, y, z); m.rotation.y = ry; return into(k, m);
+    };
+    crumple(0, 0.62, 0.30, 0.16, 0.12, 1.2, -1.925, Math.PI, 3);
+    // the smashed headlamp: a dark socket with splinters of glass; the torn panel with its cables
+    into(1, new THREE.Mesh(U.roundedBoxGeo(0.35, 0.17, 0.06, 0.03, 3), mHole)).position.set(-0.62, 1.24, -1.942);
+    const glass = new THREE.MeshStandardMaterial({ color: 0xdfe8ea, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide }), RR = U.rng(4);
+    for (let n = 0; n < 11; n++) { const a = n / 11 * 6.283, sh = new THREE.Shape(); sh.moveTo(-0.022, 0); sh.quadraticCurveTo(0, 0.03 + RR() * 0.03, 0.004, 0.055 + RR() * 0.045); sh.quadraticCurveTo(0.016, 0.02, 0.024, 0); const m = into(1, new THREE.Mesh(new THREE.ShapeGeometry(sh), glass)); m.position.set(-0.62 + Math.cos(a) * 0.155, 1.24 + Math.sin(a) * 0.07, -1.978); m.rotation.z = a + Math.PI / 2; }
+    into(1, new THREE.Mesh(U.roundedBoxGeo(0.05, 0.24, 0.7, 0.02, 3), mHole)).position.set(-1.012, 0.87, -0.72);
+    crumple(1, 0.62, 0.34, 0.3, -1.2, 0.74, -0.66, -Math.PI / 2 + 0.5, 9).rotation.z = 0.3;
+    [[0xd8691c, 0], [0x2f5f9a, 0.13], [0x2c2e33, 0.25], [0xc9a24a, 0.36]].forEach(([c, o]) => { const z = -0.95 + o; into(1, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-1.0, 0.94, z), new THREE.Vector3(-1.09, 0.86, z + 0.03), new THREE.Vector3(-1.12, 0.62 - o * 0.2, z + 0.07), new THREE.Vector3(-1.07, 0.5 - o * 0.25, z + 0.02)]), 28, 0.016, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }))); });
+    // the bent fender of the front left wheel
+    { const geo = new THREE.CylinderGeometry(RW + 0.1, RW + 0.1, 0.44, 48, 12, true, Math.PI * 0.125, Math.PI * 0.62), P = geo.attributes.position;
+      for (let n = 0; n < P.count; n++) { const x = P.getX(n), y = P.getY(n), z = P.getZ(n), k = 1 + 0.34 * (U.fbm(x * 4 + 5, y * 5 + z * 4, 3) - 0.5); P.setXYZ(n, x * k, y + 0.1 * (U.fbm(z * 5, x * 5, 2) - 0.5), z * k); }
+      geo.computeVertexNormals(); const m = into(2, new THREE.Mesh(geo, mBare)); m.rotation.set(0.5, 0.18, Math.PI / 2 + 0.42); m.position.set(-1.42, 0.47, -1.58); }
+    decal(2, 1.7, 0.6, 0, 1.434, -1.55, 0, -Math.PI / 2);
+    // the buckled roll bar
+    into(3, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.72, 0.98, 0.56], [-0.7, 1.5, 0.6], [-0.42, 1.86, 0.78], [-0.5, 2.12, 0.86], [-0.2, 2.2, 0.8], [0.3, 2.34, 0.66], [0.62, 2.4, 0.57], [0.72, 2.2, 0.56], [0.72, 0.98, 0.56]].map(p => new THREE.Vector3(...p)), false, 'centripetal'), 140, 0.045, 12), mAlu));
+    RV.damage = steps;
     // wheels: tread tyre, open hub on both faces, fender; rocker beam on each side
     const treadMat = new THREE.MeshStandardMaterial({ map: treadTexture(), roughness: 0.55, metalness: 0.5 });
     const hubMat = new THREE.MeshStandardMaterial({ map: hubTexture(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.5 });
@@ -717,7 +878,7 @@ MS.world = (function () {
       const fender = new THREE.Mesh(new THREE.CylinderGeometry(RW + 0.1, RW + 0.1, 0.44, 40, 1, true, Math.PI * 0.125, Math.PI * 0.75), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.8, side: THREE.DoubleSide }));
       fender.rotation.z = Math.PI / 2; pivot.add(fender);
       const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 16), mAlu); strut.position.set(sx * 1.08, 0.72, wz); body.add(strut);
-      RV.wheels.push({ pivot, spin, wz });
+      RV.wheels.push({ pivot, spin, wz, fender });
     }
     for (const sx of [-1, 1]) { const beam = new THREE.Mesh(U.roundedBoxGeo(0.08, 0.1, 3.0, 0.03, 3), mAlu); beam.position.set(sx * 1.08, 0.52, 0); body.add(beam); }
     RV.cargo = []; RV.body = body; RV.spinAngle = 0;
@@ -727,7 +888,8 @@ MS.world = (function () {
   function syncRover(s) {
     const r = s.rover;
     RV.battery.visible = !!r.hasBattery; RV.bracket.visible = !r.hasBattery;
-    RV.dent.visible = (r.hp ?? 100) < 60;
+    const hp = r.hp ?? 100; [97, 80, 60, 40].forEach((lim, i) => { RV.damage[i].visible = hp < lim; });
+    RV.bar.visible = hp >= 40; RV.wheels[0].fender.visible = hp >= 60; RV.lamps[0].visible = hp >= 80;
     // load on the bed: one box or bag per item, in rows of three
     const list = r.cargo || [];
     while (RV.cargo.length < Math.min(list.length, 9)) { const m = new THREE.Mesh(U.roundedBoxGeo(0.5, 0.3, 0.38, 0.07, 3), lam(0xc9a24a)); m.castShadow = true; RV.body.add(m); RV.cargo.push(m); }
@@ -759,7 +921,7 @@ MS.world = (function () {
     RV.spinAngle -= (r.v || 0) * dt / RW;
     const st = s.player.driving ? (r.steer || 0) * 0.35 : 0;
     for (const w of RV.wheels) { w.spin.rotation.x = RV.spinAngle; w.pivot.rotation.y = w.wz < 0 ? st : w.wz > 0 ? -st : 0; }
-    if ((r.hp ?? 100) < 30) RV.wheels[0].pivot.rotation.z = 0.18;   // a bent front wheel
+    RV.wheels[0].pivot.rotation.z = (r.hp ?? 100) < 40 ? 0.18 : 0;   // a bent front wheel
     const on = s.player.driving && env.sinEl < 0.1;
     RV.lamps.forEach(l => l.material.color.setHex(on ? 0xfff4d8 : 0x777066));
   }
@@ -820,9 +982,9 @@ MS.world = (function () {
     dyn.spool.visible = s.reactor.cable;
     dyn.controller.visible = s.reactor.controller;
     dyn.beacon.visible = s.pad.beacon;
-    dyn.berm.scale.y = 0.05 + 4.2 * Math.min(1, s.base.berm / 30);
-    dyn.berm.position.y = H(0, 0) + dyn.berm.scale.y / 2;
-    dyn.berm.visible = s.base.berm > 0;
+    dyn.bags.count = Math.min(30, s.base.berm); dyn.bags.visible = s.base.berm > 0;
+    dyn.shelterSign(Math.min(30, s.base.berm));
+    chargeCable(s);
     syncGreenhouse(s);
     syncRover(s);
   }
@@ -898,7 +1060,7 @@ MS.world = (function () {
     D.panelRows.forEach((r, i) => list.push({ id: 'row' + i, kind: 'row', row: i, name: i < s.base.rows ? `Solar panel row ${i + 1}${s.base.eds && s.base.eds[i] ? ' (dust shield)' : ''}` : `Empty frame of row ${i + 1}`, x: r.x, z: r.z + 0.6, r: 3.2 }));
     s.pad.rocks.forEach(r => { if (!r.carried) list.push({ id: r.id, kind: 'rock', name: `Rock, ${r.kg} kg`, x: r.x, z: r.z, r: 1.8, rock: r }); });
     s.ground.forEach((g, i) => { if (g) list.push({ id: 'g' + i, kind: 'ground', name: MS.items.label(g), x: g.x, z: g.z, r: 1.6, gi: i }); });
-    if (!s.player.driving) list.push({ id: 'rover', kind: 'rover', name: 'Utility rover', x: s.rover.x, z: s.rover.z, r: 3.2 });
+    if (!s.player.driving) list.push({ id: 'rover', kind: 'rover', name: `Utility rover${(s.rover.hp ?? 100) < 97 ? `: body ${Math.round(s.rover.hp)} %, ${MS.ui.TOOLS[s.player.tool || 0].id === 'wrench' ? 'repair it' : 'wrench (5) to repair it'}` : ''}`, x: s.rover.x, z: s.rover.z, r: 3.2 });
     return list;
   }
 

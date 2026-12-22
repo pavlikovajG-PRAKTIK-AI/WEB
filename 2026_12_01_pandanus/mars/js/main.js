@@ -106,6 +106,7 @@ MS.main = (function () {
   }
   function useTarget() {
     const s = MS.state.get(); if (!s) return;
+    if (s.player.driving && (!target || target.kind === 'charger') && postDist(s) < 14) { startDock(s); return; }
     if (target) MS.ui.swingTool();
     MS.act.interact(target);
     MS.world.forceSync(s);
@@ -196,12 +197,43 @@ MS.main = (function () {
     if (!p.driving) see(s.rover.x, s.rover.z, 2);
     return U.smooth(4, 26, d);
   }
+  // ---- Docking: within DOCK_FROM metres of the charging post, let go of the keys and the rover turns on the spot (all its
+  // wheels steer), rolls up to the post and connects. Any driving key takes over again. After you drive off, it waits until
+  // you have been away, so that it does not pull you back.
+  const DOCK_FROM = 8, DOCK_AT = 3;
+  let dock = false, armed = false, wasDriving = false;
+  const POST = D.places.find(q => q.id === 'charger');
+  const postDist = s => Math.hypot(s.player.x - POST.x, s.player.z - POST.z);
+  const driveKeys = () => !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.k_z || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight);
+  function startDock(s) {
+    if (s.rover.docked) { MS.ui.toast('The rover is docked and charging. X to get out, W to drive off.'); return; }
+    if (postDist(s) > 14) { MS.ui.toast('Too far from the charging post to dock.'); return; }
+    dock = true; armed = false; MS.ui.toast('Docking at the charging post. Any driving key takes over.');
+  }
+  function dockStep(s, dt) {
+    const p = s.player, r = s.rover, d = postDist(s), want = Math.atan2(-(POST.x - p.x), -(POST.z - p.z));
+    let turn = want - p.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.steer = 0;
+    if (Math.abs(r.v) > 0.05 && Math.abs(turn) > 0.05) { r.v -= Math.sign(r.v) * Math.min(Math.abs(r.v), 10 * dt); }
+    else if (Math.abs(turn) > 0.02) { r.v = 0; p.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 1.3 * dt); return { moved: true, running: false }; }
+    else {
+      const rest = d - DOCK_AT;
+      if (Math.abs(rest) < 0.06) {
+        r.v = 0; r.docked = true; dock = false; r.x = p.x; r.z = p.z; r.yaw = p.yaw; if (MS.audio) MS.audio.sfx('roverOn');
+        MS.ui.toast(`Docked: the rover is charging (${U.f(r.bat, 1)} / 20 kWh). X to get out, W to drive off.`, 'good'); return { moved: false, running: false };
+      }
+      r.v = Math.sign(rest) * Math.min(3, 0.3 + Math.abs(rest) * 1.5);
+    }
+    const step = r.v * dt, nx = p.x - Math.sin(p.yaw) * step, nz = p.z - Math.cos(p.yaw) * step;
+    if (MS.solid.rover(s, nx, nz)) { dock = false; r.v = 0; MS.ui.toast('Docking stopped: something is in the way. Drive round it and try again (E near the post).', 'warn'); return { moved: false, running: false }; }
+    p.x = nx; p.z = nz; r.bat = Math.max(0, r.bat - Math.abs(step) * 0.00025);
+    return { moved: true, running: false };
+  }
   function setCruise(s, dt, on) {
     const top = s.player.driving ? D.CRUISE_ROVER : Math.max(1, D.CRUISE * D.WALK_CLOCK / footClock(s));
     let to = on ? 1 + (top - 1) * openGround(s) : 1;
     if (to > 1 && s.player.driving) {                                            // the rover also slows down for whatever stands in its way
       const p = s.player, k = Math.sign(s.rover.v || 1), fx = -Math.sin(p.yaw) * k, fz = -Math.cos(p.yaw) * k;
-      for (let a = 3; a <= 24; a += 3) if (MS.solid.rover(s, p.x + fx * a, p.z + fz * a)) { to = Math.min(to, 1 + (D.CRUISE_ROVER - 1) * U.smooth(9, 24, a)); break; }
+      for (let a = 3; a <= 36; a += 3) if (MS.solid.rover(s, p.x + fx * a, p.z + fz * a)) { to = Math.min(to, 1 + (D.CRUISE_ROVER - 1) * U.smooth(12, 36, a)); break; }
     }
     cruise = to < cruise ? Math.max(to, cruise - dt * 12) : Math.min(to, cruise + dt * 1.6);
     return cruise;
@@ -209,8 +241,15 @@ MS.main = (function () {
   function move(s, dt) {
     const p = s.player;
     const kturn = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
+    if (!p.driving) { wasDriving = false; dock = false; }
     if (p.driving) {
-      const c = setCruise(s, dt, Math.abs(s.rover.v || 0) > 1), n = Math.max(1, Math.ceil(Math.abs(s.rover.v || 0) * c * dt / 0.4));
+      if (!wasDriving) { wasDriving = true; armed = postDist(s) > 14; }
+      if (postDist(s) > 14) armed = true;
+      if (driveKeys()) { if (dock) { dock = false; MS.ui.toast('Docking cancelled: you have the controls.'); } s.rover.docked = false; }
+      else if (!dock && armed && s.rover.hasBattery && s.rover.hp > 0 && Math.abs(s.rover.v || 0) < 3 && postDist(s) < DOCK_FROM) startDock(s);
+      if (dock) { cruise = 1; return dockStep(s, dt); }
+      const thr = keys.KeyW || keys.ArrowUp || keys.KeyS || keys.k_z || keys.ArrowDown;      // let go of the pedal and the clock eases off at once, too
+      const c = setCruise(s, dt, thr && Math.abs(s.rover.v || 0) > 1), n = Math.max(1, Math.ceil(Math.abs(s.rover.v || 0) * c * dt / 0.4));
       let r = { moved: false, running: false }; for (let i = 0; i < n && p.driving; i++) { r = drive(s, dt / n, kturn, cruise); if (!r.moved) cruise = 1; }
       return r;
     }
@@ -248,7 +287,8 @@ MS.main = (function () {
   MS.clockNow = () => clock(MS.state.get(), walking);                              // cruise is 1 whenever you stand still
   MS.walkStep = (dt, held) => { const old = Object.assign({}, keys); Object.assign(keys, held || {}); const r = move(MS.state.get(), dt); walking = r.moved; for (const k in keys) keys[k] = old[k]; return r; };   // for testing without frames
 
-  // Driving: W throttle, S brake and reverse, A / D (or arrows) steer, Space faster. The rover has momentum:
+  // Driving: W throttle, S brake and reverse, A / D (or arrows) steer, Space faster. Without W or S it brakes by itself and stands within
+  // about a second. The rover has momentum:
   // hitting something faster than about 2 m/s damages the rover, above 3 m/s also what it hits.
   function drive(s, dt, kturn, fast) {
     const p = s.player, r = s.rover;
@@ -258,12 +298,12 @@ MS.main = (function () {
     r.steer = steer;                                                             // for the front and rear wheels on the model
     const running = !!keys.Space;
     if (r.hp <= 0) { r.v = 0; return { moved: false, running: false }; }
-    const vmax = (running ? 9 : 6) * (r.hp < 40 ? 0.5 : 1) * (r.bat > 0.05 ? 1 : 0.2);
-    if (thr > 0) r.v = r.v < 0 ? Math.min(0, r.v + 4 * dt) : Math.min(vmax, r.v + 2.2 * dt);
-    else if (thr < 0) r.v = r.v > 0 ? Math.max(0, r.v - 4 * dt) : Math.max(-2, r.v - 1.2 * dt);
-    else r.v -= Math.sign(r.v) * Math.min(Math.abs(r.v), 0.9 * dt);              // rolls to a stop
+    const vmax = (running ? D.ROVER_FAST : D.ROVER_V) * (r.hp < 40 ? 0.5 : 1) * (r.bat > 0.05 ? 1 : 0.2);
+    if (thr > 0) r.v = r.v < 0 ? Math.min(0, r.v + 12 * dt) : Math.min(vmax, r.v + 5 * dt);
+    else if (thr < 0) r.v = r.v > 0 ? Math.max(0, r.v - 12 * dt) : Math.max(-3, r.v - 3 * dt);
+    else r.v -= Math.sign(r.v) * Math.min(Math.abs(r.v), 10 * dt);              // brakes by itself (✓ about 1 m/s² by the game clock)
     if (r.v > vmax) r.v = Math.max(vmax, r.v - 3 * dt);
-    p.yaw += steer * r.v * 0.12 * dt * Math.sqrt(fast || 1);                                            // turns faster the faster it goes
+    p.yaw += steer * U.clamp(r.v, -9, 9) * 0.12 * dt * Math.sqrt(fast || 1);                                            // turns faster the faster it goes
     if (Math.abs(r.v) < 0.01) return { moved: false, running: false };
     const step = r.v * dt * (fast || 1), fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     let nx = p.x + fx * step, nz = p.z + fz * step;
@@ -282,6 +322,7 @@ MS.main = (function () {
     r.bat = Math.max(0, r.bat - dist * 0.00025);                                  // ~0.25 kWh per km
     return { moved: dist > 0, running };
   }
+  MS.dockState = () => ({ dock, armed });
   MS.driveStep = (dt, held) => { Object.assign(keys, held || {}); const s = MS.state.get(); const r = drive(s, dt, 0); MS.world.forceSync(s); return r; };   // for testing without frames
   const NAMES = { hab: 'the habitat hull', gh: 'the greenhouse', plant: 'the propellant plant' };
   function crash(s, v, c) {

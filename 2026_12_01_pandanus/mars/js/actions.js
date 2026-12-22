@@ -115,7 +115,7 @@ MS.act = (function () {
     // a dented hull never bars the way in: only E with the wrench in hand starts the repair
     if (tag === 'hab' && bk.hab && MS.ui.TOOLS[s.player.tool || 0].id !== 'wrench') { toast('The hull panel by the airlock is dented and the habitat is losing extra heat. To repair it (90 min), press E here from outside with the wrench (5).', 'warn'); return enterHab(); }
     if (tag && bk[tag]) { delete bk[tag]; spend(tag === 'hab' ? 90 : 60, tag === 'hab' ? 'Patched the dented hull panel: the habitat keeps its heat again' : tag === 'gh' ? 'Repaired the greenhouse frame and glazing' : tag === 'plant' ? 'Repaired the pipes of the propellant plant' : `Straightened and rewired solar row ${t.row + 1}`); return; }
-    if (t.kind === 'rover' && s.rover.hp != null && s.rover.hp < 60) { const fix = 100 - s.rover.hp; s.rover.hp = 100; s.rover.v = 0; spend(Math.round(fix * 1.2), `Repaired the rover: wheels, suspension and body`); return; }
+    if (t.kind === 'rover' && s.rover.hp != null && (s.rover.hp < 60 || (s.rover.hp < 97 && MS.ui.TOOLS[s.player.tool || 0].id === 'wrench' && hasPart(s, 'roverBattery') < 0))) { const fix = 100 - s.rover.hp; s.rover.hp = 100; s.rover.v = 0; spend(Math.round(fix * 1.2), `Repaired the rover: wheels, suspension and body`); return; }
     const b = s.base;
     switch (t.kind) {
       case 'airlock': return enterHab();
@@ -151,12 +151,16 @@ MS.act = (function () {
         return;
       }
       case 'berm': {
-        const bags = s.carry.filter(it => it.type === 'reg');
-        if (!bags.length) { toast(`Shield wall: ${b.berm} of 30 bag layers. Each bag cuts heat loss and radiation. Fill bags at the regolith pit.`); return; }
-        s.carry = s.carry.filter(it => it.type !== 'reg');
-        b.berm = Math.min(30, b.berm + bags.length);
-        spend(10 * bags.length, `Stacked ${U.n(bags.length, 'bag')} on the shield wall (${b.berm}/30)`);
-        note('radiation'); note('heat');
+        if (b.berm >= 30) { toast('The bunk shelter is finished: 30 bags, 200 kg on every square metre of roof above your bunk.'); return; }
+        // the bags on your back, on the rover beside you, and those lying on the ground near the sign all go up
+        const room = 30 - b.berm; let n = 0;
+        const from = list => { for (let i = list.length - 1; i >= 0 && n < room; i--) if (list[i] && list[i].type === 'reg') { list.splice(i, 1); n++; } };
+        from(s.carry); if (nearRover(s)) from(s.rover.cargo);
+        s.ground.forEach((g, i) => { if (g && g.type === 'reg' && n < room && Math.hypot(g.x - t.x, g.z - t.z) < 6) { s.ground[i] = null; n++; } });
+        if (!n) { toast(`Bunk shelter: ${b.berm} of 30 bags on the roof above your bunk. Fill bags at the regolith pit (shovel, E), bring them to this sign and press E.`); return; }
+        b.berm += n;
+        spend(10 * n, `Pulled ${U.n(n, 'bag')} up to the roof above your bunk (${b.berm}/30)`);
+        note('radiation');
         return;
       }
       case 'charger': case 'rover': {
@@ -165,7 +169,7 @@ MS.act = (function () {
           if (Math.hypot(s.rover.x - s.player.x, s.rover.z - s.player.z) > 8) { toast('Bring the battery to the rover.', 'warn'); return; }
           takeOut(s, i); s.rover.hasBattery = true; s.rover.bat = 3; spend(40, 'Installed the battery pack in the rover'); note('energy'); return;
         }
-        if (t.kind === 'charger') { toast(s.rover.hasBattery ? `Rover battery ${U.f(s.rover.bat, 1)} / 20 kWh. It charges when parked here.` : 'Charging post. The rover has no battery: the pack was on your cargo lander, so look in the wreck.'); return; }
+        if (t.kind === 'charger') { toast(s.rover.hasBattery ? `Rover battery ${U.f(s.rover.bat, 1)} / 20 kWh. ${MS.sim.roverNearCharger(s) ? 'It is connected and charging.' : 'Drive it to within 8 m of this post and let go of W: it docks by itself.'}` : 'Charging post. The rover has no battery: the pack was on your cargo lander, so look in the wreck.'); return; }
         return toggleRover();
       }
       case 'scarp': {
@@ -277,7 +281,8 @@ MS.act = (function () {
     if (s.carry[i] && s.carry[i].type === 'sample') { toast('Keep the sample: it goes back to Earth with you.'); return; }
     const it = s.carry.splice(i, 1)[0]; if (!it) return;
     const p = s.player;
-    const x = p.x - Math.sin(p.yaw) * 1.6, z = p.z - Math.cos(p.yaw) * 1.6;
+    const x = p.x - Math.sin(p.yaw) * 1.6, z = p.z - Math.cos(p.yaw) * 1.6, site = D.places.find(q => q.id === 'berm');
+    if (it.type === 'reg' && s.base.berm < 30 && Math.hypot(x - site.x, z - site.z) < 6) toast('A bag on the ground shields nothing. Aim at the sign “Bunk shelter” and press E: all the bags lying near it go up to the roof.', 'warn');
     if (it.type === 'rock') {
       const r = s.pad.rocks.find(r => r.id === it.rockId);
       r.carried = false; r.x = x; r.z = z;
@@ -296,7 +301,7 @@ MS.act = (function () {
   function toggleRover() {
     const s = S(), p = s.player, r = s.rover;
     if (p.driving) {
-      p.driving = false; p.yaw += p.lookOff || 0; p.lookOff = 0; r.v = 0;
+      p.driving = false; p.yaw += p.lookOff || 0; p.lookOff = 0; r.v = 0; r.docked = false;
       // what the player cannot carry stays on the rover bed
       while (MS.items.mass(s.carry) > D.CARRY_CAP) r.cargo.push(s.carry.pop());
       p.x = r.x + Math.cos(r.yaw) * 2.4; p.z = r.z - Math.sin(r.yaw) * 2.4;
@@ -309,7 +314,7 @@ MS.act = (function () {
     if (r.hp != null && r.hp <= 0) { toast('The rover is wrecked. Repair it first: wrench (5), then E.', 'warn'); return; }
     p.driving = true; sfx('roverOn'); p.x = r.x; p.z = r.z; p.yaw = r.yaw; p.lookOff = 0; r.v = 0;
     s.carry = s.carry.concat(r.cargo); r.cargo = [];
-    toast('Driving the rover. X to get out. Your things are on its bed: Backpack (B) shows them.');
+    toast('Driving the rover. Let go of W and it stops. X to get out. Your things are on its bed: Backpack (B) shows them.');
   }
 
   // Meals and drinks: only inside the habitat (helmet off). A meal is a third of the daily ration from the stores.
@@ -493,7 +498,7 @@ MS.act = (function () {
     const s = S(); if (!s) return;
     if (s.player.indoor) { toast('Nothing to study in here. The physics notes are in the console (G).'); return; }
     if (t && !t.mineral) { const T = MS.study.forKind(t.kind); if (T) { MS.ui.openStudy(T.id); return; } }
-    if (!t || !t.mineral) { toast('Nothing to study here. Aim at the panels, the habitat, the ice, a rock, the shield wall, the plant or an unusual outcrop and press I.'); return; }
+    if (!t || !t.mineral) { toast('Nothing to study here. Aim at the panels, the habitat, the ice, a rock, the bunk shelter, the plant or an unusual outcrop and press I.'); return; }
     if (t.kind === 'meteorite') s.scanned[t.id] = true;
     scan(t);
   }

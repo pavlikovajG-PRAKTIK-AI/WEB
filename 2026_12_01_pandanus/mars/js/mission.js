@@ -34,13 +34,14 @@ MS.mission = (function () {
   // ---- the energy budget of one night, with the present panels, dust and thermostat
   let nightMemo = { k: '', v: null };
   function night(s) {
-    const b = s.base, P = MS.sim.P, k = [s.sol, b.rows, f(dirt(s), 2), b.setT, b.berm, f(s.weather.tau, 1)].join('|');
+    const b = s.base, P = MS.sim.P, k = [s.sol, b.rows, f(dirt(s), 2), b.setT, b.gh.active && s.sw.gh, s.sw.reactor && MS.sim.reactorReady(s), f(s.weather.tau, 1)].join('|');
     if (nightMemo.k === k) return nightMemo.v;
     const ua = MS.sim.habUA(s), step = 20; let hours = 0, short = 0, load = 0;
     for (let m = 0; m < D.SOL_MIN; m += step) {
       const e = MS.sim.env(Object.assign({}, s, { minute: m }));
       const heat = Math.max(0, ua * (b.setT - e.tOut) / 1000 - P.LIFE_KW - 0.1);
-      const use = P.LIFE_KW + heat + P.HOLD_KW, gen = e.panelG * 10 * P.PANEL_EFF * (1 - dirt(s)) * b.rows / 1000;
+      const gh = b.gh.active && s.sw.gh ? U.clamp(((e.sinEl > 0 ? P.GH_UA_DAY : P.GH_UA_NIGHT) * (20 - e.tOut) - e.horiz * P.GH_AREA * P.GH_GLAZE * 0.8) / 1000, 0, P.GH_MAX) : 0;      // the greenhouse, once the algae grow
+      const use = P.LIFE_KW + heat + gh + P.HOLD_KW, gen = e.panelG * 10 * P.PANEL_EFF * (1 - dirt(s)) * b.rows / 1000 + (s.sw.reactor && MS.sim.reactorReady(s) ? P.REACTOR_KW : 0);
       if (gen < use) { hours += step / 60; short += (use - gen) * step / 60; load += use * step / 60; }
     }
     const v = { hours, kwh: short, kw: short / Math.max(0.1, hours), load: load / Math.max(0.1, hours) };

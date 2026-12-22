@@ -12,7 +12,7 @@ MS.solid = (function () {
   function pipe(x1, z1, x2, z2, r, o) { add((x1 + x2) / 2, (z1 + z2) / 2, r, Object.assign({ hx: Math.hypot(x2 - x1, z2 - z1) / 2, yaw: -Math.atan2(z2 - z1, x2 - x1), big: true }, o)); }
 
   // the base (sizes as built in js/world.js)
-  add(0, 0, 6.3, { tag: 'hab', big: true }); add(0, 0, 7.5, { tag: 'hab', big: true, when: s => s.base.berm > 0 });
+  add(0, 0, 6.3, { tag: 'hab', big: true }); add(-6.75, 1.95, 0.3); add(-9.9, 1.5, 0.08);   // hull; ladder and sign of the bunk shelter
   add(0, 7.85, 1.65, { hz: 1.2, tag: 'hab', big: true });
   add(-15, -3, 4.8, { tag: 'hab', big: true }); pipe(-10.5, -2, -5.5, -1, 1.4, { tag: 'hab' }); pipe(5.8, 1, 12.2, 1, 1.45, { tag: 'gh' });
   add(18, 1, 6.9, { tag: 'gh', big: true });
@@ -28,7 +28,6 @@ MS.solid = (function () {
   // the reactor, the ice blocks and the outcrops
   add(232, -168, 0.95); add(235, -166.5, 0.75, { when: s => s.reactor.cable }); add(229.8, -166.8, 0.1, { hx: 0.3, hz: 0.15, when: s => s.reactor.controller });
   for (let i = 0; i < 14; i++) { const a = i * 2.39, d = 5.5 + (i % 5) * 1.6, k = 0.25 + (i % 3) * 0.15; add(-150 + Math.cos(a) * d, -316 + Math.sin(a) * d, k, { h: 0.35 + k * 0.8, rock: true }); }
-  for (let i = 0; i < 5; i++) add(96 + Math.cos(i * 1.3) * 2.2, -86 + Math.sin(i * 1.3) * 2.2, 0.55 + i * 0.12, { rock: true });
   add(-122, -148, 4.6, { big: true, rock: true }); add(34, 76, 1.4, { rock: true }); add(312, 38, 0.6, { rock: true }); add(-188, 302, 0.6, { rock: true });
 
   // boulders on the plain, put here by world.js as it draws them
@@ -40,6 +39,10 @@ MS.solid = (function () {
   }
   // no boulder where the player works
   const clear = (x, z) => D.places.some(p => Math.hypot(x - p.x, z - p.z) < (p.kind === 'lander' ? 18 : p.r + 3)) || (x > -74 && x < -10 && z > 12 && z < 42);
+
+  // the ways the first crew drove from the base: no boulder lies in them
+  const TRACKS = ['lander', 'scarp', 'reactor', 'padcentre', 'gypsum'].map(id => D.places.find(p => p.id === id)).filter(Boolean);
+  const track = (x, z) => TRACKS.some(t => { const k = Math.max(0, Math.min(1, (x * t.x + z * t.z) / (t.x * t.x + t.z * t.z))); return Math.hypot(x - t.x * k, z - t.z * k) < 11; });
 
   function near(s, x, z, minH, rover) {
     const out = [];
@@ -97,5 +100,5 @@ MS.solid = (function () {
   const rover = (s, x, z) => { let worst = null; for (const c of near(s, x, z, CLEAR, true)) { const t = touch(c, x, z, 1.5); if (t && (!worst || t.depth > worst.depth)) worst = t; } return worst; };
   const count = () => { let n = 0; grid.forEach(a => { n += a.length; }); return n; };
   const rocks = () => { const o = []; grid.forEach(a => o.push(...a)); return o; };
-  return { addRock, clear, walk, rover, resolve, near, touch, count, rocks, STEP, CLEAR };
+  return { addRock, clear, track, walk, rover, resolve, near, touch, count, rocks, STEP, CLEAR };
 })();

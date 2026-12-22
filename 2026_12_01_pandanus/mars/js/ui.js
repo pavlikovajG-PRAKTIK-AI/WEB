@@ -67,7 +67,7 @@ MS.ui = (function () {
       <div>Food ${bar((s.vit.food ?? 75) / 100, (s.vit.food ?? 75) < 30 ? 'bad' : '')} Drink ${bar((s.vit.drink ?? 70) / 100, (s.vit.drink ?? 70) < 30 ? 'bad' : '')}</div>
       ${!s.player.suit ? '' : `<div>In the suit: water ${f(s.suit.water ?? 1.9, 1)} L · food ${f(s.suit.food ?? 400)} kcal</div>`}
       ${first ? '' : `<div>Dose ${f(s.dose.total, 1)} ${tm('dose', 'mSv')} · ${f(L.doseRate || 0, 3)} ${tm('dr', 'mSv/h')}</div>`}
-      ${s.player.driving ? `<div>Rover ${f(Math.abs(s.rover.v || 0) * 3.6)} km/h${(s.rover.v || 0) < -0.05 ? ' reverse' : ''} · body ${f(s.rover.hp ?? 100)} %</div><div>Rover battery ${bar(s.rover.bat / 20)} ${f(s.rover.bat, 1)} kWh</div>` : ''}
+      ${s.player.driving ? `<div>Rover ${f(Math.abs(s.rover.v || 0) * 3.6)} km/h${(s.rover.v || 0) < -0.05 ? ' reverse' : ''} · body ${f(s.rover.hp ?? 100)} %</div><div>Rover battery ${bar(s.rover.bat / 20)} ${f(s.rover.bat, 1)} kWh${s.rover.docked ? ' · charging' : ''}</div><div><b>X</b> get out · let go of <b>W</b> to stop</div>` : ''}
       ${carried ? `<div>Carrying ${carried} kg: ${f(carried * D.G)} ${tm('W', 'N')} here (${f(carried * D.G_EARTH)} N on Earth)</div>` : ''}`;
     const n = s.newNotes.length, m = s.inbox.filter(x => x.unread).length;
     $('hud-badges').innerHTML = (n ? `<span class="badge">G · ${n} new note${n > 1 ? 's' : ''}</span>` : '') + (m ? `<span class="badge">J · ${m} new message${m > 1 ? 's' : ''}</span>` : '');
@@ -191,8 +191,8 @@ MS.ui = (function () {
             ${ready ? `<button class="sw ${s.sw.reactor ? 'on' : ''}" data-sw="reactor">${s.sw.reactor ? 'ON' : 'OFF'}</button>` : '<span class="muted">not connected</span>'}</div>
           <h3>Battery</h3>
           <div>${bar(b.battery / b.batCap)} ${f(b.battery, 1)} / ${b.batCap} kWh · ${L.net >= 0 ? 'charging' : 'discharging'} ${f(Math.abs(L.net || 0), 2)} kW</div>
-          <div class="muted">Production (extractor, electrolyser, Sabatier reactor, liquefier) and rover charging stop at the night reserve; life support and heating can use the whole battery.</div>
-          <div class="${(MS.mission.current(s) || {}).id === 'reserve' ? 'mc-hl' : ''}">Night reserve <button data-act="keepdown" aria-label="Lower the night reserve">−</button> <b>${f((b.keep ?? 0.3) * 100)} %</b> <button data-act="keepup" aria-label="Raise the night reserve">+</button> <span class="muted">= ${f((b.keep ?? 0.3) * b.batCap)} kWh; one night takes about ${f(MS.mission.night(s).kwh)} kWh</span></div>
+          <div class="muted">Production (extractor, electrolyser, Sabatier reactor, liquefier) and rover charging stop at the night reserve. The reserve is there to be used: at night life support, heating, the greenhouse and the cooling of the tanks draw on it, so in the morning the battery is <b>lower</b> than the reserve.</div>
+          <div class="${(MS.mission.current(s) || {}).id === 'reserve' ? 'mc-hl' : ''}">Night reserve <button data-act="keepdown" aria-label="Lower the night reserve">−</button> <b>${f((b.keep ?? 0.3) * 100)} %</b> <button data-act="keepup" aria-label="Raise the night reserve">+</button> <span class="muted">= ${f((b.keep ?? 0.3) * b.batCap)} kWh; one night takes about ${f(MS.mission.night(s).kwh)} kWh${b.gh.active && s.sw.gh ? ' with the greenhouse heating' : ''}</span>${MS.mission.night(s).kwh > (b.keep ?? 0.3) * b.batCap ? '<div><b>The reserve is smaller than one night needs:</b> raise it, brush the panels or lower the thermostat.</div>' : ''}</div>
         </div>
         <div class="card"><h3>Loads</h3><table>
           <tr><th>Load</th><th>Needs</th><th>Gets</th><th></th><th></th></tr>
@@ -219,7 +219,7 @@ MS.ui = (function () {
           <div>${f(b.water)} kg · the recycler recovers 92 % of what you drink and use inside (about 3 kg/sol)</div>
           <div>Electrolyser reserve: never take the tank below <button data-act="resdown">−</button> <b>${b.reserve} kg</b> <button data-act="resup">+</button></div>
           <h3>Radiation</h3>
-          <div>Total ${f(s.dose.total, 1)} mSv · today ${f(s.dose.today, 2)} mSv · shielding lets through ${f(MS.sim.shieldFactor(s) * 100)} % (${b.berm}/30 bag layers)</div>
+          <div>Total ${f(s.dose.total, 1)} mSv · today ${f(s.dose.today, 2)} mSv · bunk shelter ${b.berm}/30 bags: in a solar particle event ${f(MS.sim.shielding(s).bunk * 100)} % of the outside dose reaches your bunk, ${f(MS.sim.shielding(s).hull * 100)} % the rest of the habitat</div>
         </div>
         <div class="card"><h3>Food</h3>
           <div>${Math.round(b.food).toLocaleString('en-GB')} kcal = <b>${f(solsFood)} sols</b> at ${b.ration} kcal; ${D.TOTAL_SOLS - s.sol} sols to go</div>
@@ -265,7 +265,7 @@ MS.ui = (function () {
           ${li(s.rover.hasBattery, 'Rover battery installed')}
           ${li(b.rows >= 10, `Solar array complete (${b.rows}/10 rows)`)}
           ${li(b.gh.active, 'Algae culture running')}
-          ${li(b.berm >= 30, `Shield wall (${b.berm}/30)`)}
+          ${li(b.berm >= 30, `Bunk shelter (${b.berm}/30 bags)`)}
         </ul></div>
         <div class="card"><h3>Still in the lander wreck</h3><div>${left.length ? left.join('<br>') : 'Nothing left.'}</div>
           <h3>Samples for Earth</h3><div>${U.n(s.samples, 'meteorite sample')}; minerals scanned: ${Object.keys(D.minerals).filter(k => s.scanned[k]).length} / ${Object.keys(D.minerals).length}</div>
@@ -419,7 +419,7 @@ MS.ui = (function () {
     if (!s.plant.catalyst && s.lander.catalyst) opt(52, '⚗️', 'Install the Sabatier catalyst', ['The plant starts making methane: half of your goal', 'The reaction also gives back water'], [`A walk to the wreck, ${far('lander')}`], 'From now on methane builds up every sunny day.', 'Wreck (E) → catalyst cartridge → Sabatier reactor at the base → E.');
     if (b.water < 150) opt(70 - b.water / 5, '🧊', 'Bring ice from the crater', ['Water for drinking, the electrolyser and the algae', 'Ice needs far less energy per kg of water than gypsum'], [`The crater is ${far('scarp')}`, 'Ice bags are heavy: 25 kg each'], 'The extractor melts it; more water means more oxygen and propellant.', 'Crater (E) → bags to the hopper by the habitat → E.');
     if (!b.gh.active && b.gh.vials > 0) opt(55, '🦠', 'Start the algae culture', ['Food and some oxygen from sunlight', foodSols < sols ? `Stored food lasts about ${f(foodSols)} sols, but ${f(sols)} sols remain` : 'More food in reserve'], ['Fills its tubes with 40 kg of water', 'The culture needs warmth and light: it can die'], 'Over the months the culture makes up the food the stores lack.', 'Habitat → tunnel in the east wall (by the galley) → greenhouse → photobioreactor, E.');
-    if (b.berm < 12) opt(35 + (12 - b.berm), '🧱', 'Add regolith bags to the shield wall', ['Less radiation inside the habitat', 'Less heat lost through the walls'], ['40 kg per bag: slow work', 'Time outside adds to your dose'], `Wall ${b.berm} of 30 layers: every bag lowers the dose for the rest of the year.`, 'Regolith pit (E) → shield wall by the habitat (E).');
+    if (b.berm < 30) opt(24, '🧱', 'Build the storm shelter above your bunk', ['A solar particle event reaches you with about a third less dose at the bunk once all 30 bags are up'], ['40 kg per bag: slow work', 'No help against the steady cosmic radiation: that would take metres of regolith'], `${b.berm} of 30 bags are on the roof.`, 'Shovel, regolith pit (E fills a bag) → striped ring with the sign “Bunk shelter” beside the habitat (E). The rover carries six bags at a time.');
     if (missing.length && (s.lander.radiator || s.lander.cable || s.lander.controller)) opt(MS.sim.inStorm(s) ? 90 : s.sol > 100 ? 72 : 45, '⚛️', 'Repair the fission reactor', ['10 kW day and night, dust storm or not', 'The plant can run at night'], [`Missing: ${missing.map(p => D.parts[p].name).join(', ')}`, `Heavy parts: the wreck is ${far('lander')}, the reactor ${far('reactor')}`], 'Power stops depending on the weather; the propellant goal becomes much easier.', 'Wreck (E) → parts (rover helps) → reactor → E; then switch it on in the console.');
     if (MS.sim.reactorReady(s) && !s.sw.reactor) opt(85, '⚛️', 'Switch the reactor on', ['10 kW at once'], ['Waste heat must be rejected by the radiator'], 'Electricity day and night.', 'Base console (H) → Power → reactor switch.');
     const rocks = MS.sim.rocksOnPad(s);
@@ -602,7 +602,7 @@ MS.ui = (function () {
   function instrumentsHTML(s, e) {
     const on = MS.study.topics.filter(T => MS.study.mastered(s, T.id));
     const todo = MS.study.topics.length - on.length;
-    return `<div class="card"><h3>Instruments (studied with I)</h3>${on.length ? on.map(T => `<div><b>${T.icon} ${T.reward.name}:</b> ${T.reward.live(s, e)}</div>`).join('') : '<div class="muted">None yet. Aim at the panels, the habitat, the ice, a rock, the shield wall or the plant and press I.</div>'}${on.length && todo ? `<div class="muted">${todo} more to discover.</div>` : ''}</div>`;
+    return `<div class="card"><h3>Instruments (studied with I)</h3>${on.length ? on.map(T => `<div><b>${T.icon} ${T.reward.name}:</b> ${T.reward.live(s, e)}</div>`).join('') : '<div class="muted">None yet. Aim at the panels, the habitat, the ice, a rock, the bunk shelter or the plant and press I.</div>'}${on.length && todo ? `<div class="muted">${todo} more to discover.</div>` : ''}</div>`;
   }
 
   // ---- wiring

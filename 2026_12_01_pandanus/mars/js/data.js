@@ -22,8 +22,8 @@ MS.data = {
   // Paces and the clock. The clock and your steps are sped up by the same factor (s.speed, 4 by default), so distances,
   // time, oxygen, water and food agree as they would in reality.
   WALK: 1.0, LOPE: 1.6,      // ~ m/s in the suit on level ground (3.6 and 5.8 km/h; NASA suit tests expect nominal walking below 5 km/h)
-  WALK_IN: 1.0, ROVER_CLOCK: 2,   // m/s inside; the rover: 6 and 9 m on the screen each second at 2× = 11 and 16 km/h (Apollo rovers: about 10–18 km/h at best)
-  CRUISE: 2, CRUISE_ROVER: 4, WALK_CLOCK: 4,  // in the open, away from the places of work, clock and steps (or wheels) run up to this many times faster still;
+  WALK_IN: 1.0, ROVER_CLOCK: 3, ROVER_V: 10, ROVER_FAST: 14,   // m/s inside; the rover: 10 and 14 m on the screen each second at 3× = 12 and 17 km/h (Apollo rovers: about 10–18 km/h at best)
+  CRUISE: 2, CRUISE_ROVER: 3, WALK_CLOCK: 4,  // in the open, away from the places of work, clock and steps (or wheels) run up to this many times faster still;
                              // on foot the clock never runs slower than WALK_CLOCK while you move, also when it stands at real time
   CLOCK_IN: 2, SPEEDS_OUT: [1, 4, 8], SPEEDS_IN: [4, 60, 600, 3600],
 
@@ -34,7 +34,7 @@ MS.data = {
     { id: 'plant', kind: 'plant', name: 'Sabatier reactor (propellant plant)', x: -28, z: -16, r: 3.5 },
     { id: 'greenhouse', kind: 'greenhouse', name: 'Greenhouse (the way in is through the habitat)', x: 17, z: 7.5, r: 3 },
     { id: 'pit', kind: 'pit', name: 'Regolith pit', x: -9, z: 19, r: 3.5 },
-    { id: 'berm', kind: 'berm', name: 'Habitat shield wall (regolith bags)', x: -8.6, z: 4, r: 2.6 },
+    { id: 'berm', kind: 'berm', name: 'Bunk shelter: stack regolith bags here', x: -8.2, z: 2.6, r: 2.4 },
     { id: 'charger', kind: 'charger', name: 'Rover charging post', x: 13, z: 17, r: 2.5 },
     { id: 'scarp', kind: 'scarp', name: 'Fresh impact crater with exposed ice', x: -150, z: -316, r: 9 },
     { id: 'lander', kind: 'lander', name: 'Wreck of your cargo lander', x: -262, z: 186, r: 8 },
@@ -98,7 +98,7 @@ MS.data = {
     { sol: 1, min: 452, from: 'Mission Control', text: 'Good morning, Mesa Station. Telemetry confirms: your cargo lander broke up on landing, so your return vehicle is lost. You will not be alone for ever: Meridian-2 will launch in the next window and land beside you in one Earth year, on sol 355. First things first: stay alive. The way the base is running now, its battery will not carry you through the coming nights. Deal with the power before anything else. The propellant for their ascent can wait until the base is safe.' },
     { sol: 1, min: 600, from: 'Mission Control', text: 'The solar array is under a layer of dust, so clean the panels while the Sun is up. Four spare panel crates lie in the wreck of your lander, a few minutes’ walk from the base: fetch two of them if your oxygen and the daylight allow. Be back inside before dark.' },
     { sol: 3, min: 700, from: 'Mission Control', text: 'The Sabatier reactor will not run without a fresh catalyst cartridge, which is also in the wreck. Without it the electrolyser still makes oxygen and hydrogen, but no methane.' },
-    { sol: 6, min: 900, from: 'Flight Surgeon', text: 'Your daily radiation dose on the surface is about 0.67 mSv. Inside the habitat it is lower, and lower still with regolith bags on the walls. Keep EVAs purposeful. Your food stores hold about 255 sols at 2,500 kcal: the algae culture in the greenhouse has to make up the rest.' },
+    { sol: 6, min: 900, from: 'Flight Surgeon', text: 'Your daily radiation dose on the surface is about 0.67 mSv. Most of it is galactic cosmic radiation, which the habitat hardly weakens. A solar particle event is different: go inside at once and stay at your bunk. Regolith bags on the roof above it make a small storm shelter. Your food stores hold about 255 sols at 2,500 kcal: the algae culture in the greenhouse has to make up the rest.' },
     { sol: 20, min: 600, from: 'Geology team', if: s => !(s.scanned.hematite && s.scanned.clay), text: 'Two places near the base may show that there was once liquid water here: the field of dark pebbles south-west of the habitat and the pale layered mound to the north-west. When the base is safe and you have an hour to spare, take a spectrum of each (I). They lie about 115 m and 190 m from the habitat, and each appears on your map (M) once you have scanned it.' },
     { sol: 40, min: 600, from: 'Mission Control', text: 'Orbiter weather: northern summer is calm at your latitude, though dust devils may clean your panels now and then. The dust storm season starts around Ls 180°, about sol 150. Get your power independent of the Sun before then.' },
     { sol: 75, min: 600, from: 'Propulsion team', text: s => MS.sim.fuelReview(s) },
