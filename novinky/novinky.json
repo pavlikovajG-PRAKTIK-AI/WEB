@@ -1,6 +1,71 @@
 {
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "items": [
+  {
+   "date": "2026-12-22",
+   "section": "Pro tvoji práci",
+   "title": "NYC AI policy has made little change in high schools, students say",
+   "url": "https://www.chalkbeat.org/newyork/2026/12/21/high-school-students-respond-to-nyc-ai-policy/",
+   "source": "",
+   "description": "Podle studentů a pedagogů, se kterými mluvil Chalkbeat (21. 12.), newyorská pravidla ze září 2026 jen málo změnila to, jak středoškoláci AI skutečně používají. Do osmého ročníku je generativní AI zakázaná, na středních školách je povolená omezeně a všichni středoškoláci mají projít dva 45minutové moduly AI gramotnosti. Oslovení studenti řekli, že se o pravidlech u nich ve výuce nikdy nemluvilo; zástupce ředitele Stuyvesant High School pro angličtinu uvádí, že na moduly nebyl vyhrazen čas a že jsou delší než jejich 41minutová hodina. Učitelé smějí AI používat k přípravě hodin, ne ke známkování. Studenti popisují, že angličtináři vymáhají pravidla přísněji než učitelé matematiky a přírodních věd, a někteří se bojí falešného obvinění, například kvůli používání dlouhých pomlček.",
+   "why": "Proč tě to zajímá: konkrétní příklad pro budoucí učitele angličtiny, že pravidla pro AI, o kterých se ve třídě nemluví, se ke studentům nemusejí vůbec dostat."
+  },
+  {
+   "date": "2026-12-22",
+   "section": "Z oboru krátce",
+   "title": "Claude Opus 5.6 a Claude Sonnet 5.6",
+   "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+   "source": "Anthropic, 21. 12.",
+   "description": "nové modely pro programování, analýzu a design; u Opusu 5.6 firma uvádí zlepšení hlavně v práci s obrazem a v prostorové orientaci. Sonnet 5.6 je nově výchozím modelem bezplatného tarifu na claude.ai. Některé dotazy z biologie, kyberbezpečnosti, kryptografie a úzké části výzkumu AI budou ve většině případů přesměrovány na starší model. Od 21. 12. do 3. 1. platí pro vybrané placené tarify až dvojnásobné limity."
+  },
+  {
+   "date": "2026-12-22",
+   "section": "Z oboru krátce",
+   "title": "Updating Claude's constitution",
+   "url": "https://www.anthropic.com/news/updating-claudes-constitution",
+   "source": "Anthropic, 21. 12.",
+   "description": "druhá verze dokumentu, který popisuje, jaký charakter a chování má Claude mít. Je výrazně kratší, má nový oddíl o samostatné spolupráci s mnoha dalšími agenty a čtyři seřazené hodnoty nahrazuje popisem role a charakteru. Podle Anthropicu z ní neplynou významné změny běžného chování. Text je pod licencí CC0."
+  },
+  {
+   "date": "2026-12-22",
+   "section": "Z oboru krátce",
+   "title": "Piloting a speed limit on AI self-improvement",
+   "url": "https://www.anthropic.com/news/piloting-a-speed-limit",
+   "source": "Anthropic, 21. 12.",
+   "description": "pilotní pravidlo, podle něhož se nový špičkový model 14 dní smí používat pro práci na bezpečnosti, ale ne pro výzkum schopností AI. Podle předběžných výsledků šlo na výzkum schopností 0,3 % využití modelu, u předchozího modelu to bylo zhruba 12 %. Firma mluví o malém prvním testu."
+  },
+  {
+   "date": "2026-12-22",
+   "section": "Z oboru krátce",
+   "title": "Sharing our current approach to aligning Claude",
+   "url": "https://www.anthropic.com/research/aligning-claude",
+   "source": "Anthropic, 21. 12.",
+   "description": "oznámení dvou technických zpráv o tom, jak se Claude trénuje k žádoucímu chování a jak se to testuje. Autoři uvádějí i meze: testy lépe zachytí zjevné chyby než ty nenápadné nebo vzácné a modely stále častěji poznají, že jsou testovány."
+  },
+  {
+   "date": "2026-12-22",
+   "section": "Z oboru krátce",
+   "title": "Introducing OpenAI Voyager",
+   "url": "https://openai.com/index/voyager",
+   "source": "OpenAI, 21. 12.",
+   "description": "program, který malé skupině firem a výzkumných organizací zpřístupní vznikající modely, jako první GPT-Ada. Zájemci se mohou registrovat, datum spuštění stránka neuvádí. Podle OpenAI model dosahuje v kyberbezpečnosti kritické úrovně rizika podle jeho vlastního rámce Preparedness Framework."
+  },
+  {
+   "date": "2026-12-22",
+   "section": "Z oboru krátce",
+   "title": "70 of our most helpful tips and prompts of 2026",
+   "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-tips-2026/",
+   "source": "Google, 21. 12.",
+   "description": "souhrn tipů, z nichž část se hodí k výuce: kartičky a kvízy z PDF v Gemini Canvas, nahrávání přednášek a videopřehledy ze zdrojů v Gemini Notebook, procvičování výslovnosti v Překladači Google na Androidu. (tipy 47–70 jen ze shrnutí)"
+  },
+  {
+   "date": "2026-12-22",
+   "section": "Stojí za pořádné přečtení",
+   "title": "NYC AI policy has made little change in high schools, students say",
+   "url": "https://www.chalkbeat.org/newyork/2026/12/21/high-school-students-respond-to-nyc-ai-policy/",
+   "source": "Chalkbeat",
+   "description": "pohled samotných studentů na pravidla pro AI, který v institucionálních dokumentech obvykle chybí."
+  },
   {
    "date": "2026-12-21",
    "section": "Z oboru krátce",
