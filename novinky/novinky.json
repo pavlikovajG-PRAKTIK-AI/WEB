@@ -1,6 +1,81 @@
 {
- "updated": "2026-12-22",
+ "updated": "2026-12-23",
  "items": [
+  {
+   "date": "2026-12-23",
+   "section": "Pro tvoji práci",
+   "title": "Cambridge asks what students can still do after AI support is removed",
+   "url": "https://www.edtechinnovationhub.com/news/cambridge-asks-what-students-can-still-do-after-ai-support-is-removed",
+   "source": "",
+   "description": "Cambridge University Press & Assessment zveřejnil šest zásad odpovědného používání AI, kterými se má řídit jeho práce ve výuce, hodnocení, publikování a výzkumu (EdTech Innovation Hub, 22. 12.). Podle jedné z nich nástroj, který zlepší odevzdanou práci, nemusí obstát, pokud nezlepší to, čemu student rozumí; postupné omezování podpory AI může podle článku pomoci budovat samostatné dovednosti. Zásady také odlišují situaci, kdy AI rozhodnutí jen podkládá, od předání odpovědnosti za něj. Připravila je Rose Luckin s Jane Mann z Cambridge. Nejde o nové pravidlo pro zkoušky ani o požadavek na školy a článek k zásadám neuvádí žádná data o účincích. (původní dokument Cambridge článek neodkazuje)",
+   "why": "Proč tě to zajímá: rozdíl mezi lepším textem a lepším porozuměním je použitelné kritérium pro budoucí učitele angličtiny, když posuzují, zda nástroj AI do hodiny patří."
+  },
+  {
+   "date": "2026-12-23",
+   "section": "Pro tvoji práci",
+   "title": "Radboud asks course teams to spell out what students must do without AI",
+   "url": "https://www.edtechinnovationhub.com/news/radboud-asks-course-teams-to-spell-out-what-students-must-do-without-ai",
+   "source": "",
+   "description": "Radboud University v Nijmegenu rozeslala 2. 12. pokyny, podle nichž mají vyučující přepracovat hodnocení směrem k ústním částem, úkolům odevzdávaným po etapách a psaní pod dohledem (EdTech Innovation Hub, 18. 12.). Studijní programy mají určit, které dovednosti musí student prokázat bez AI, a vyučující mají vysvětlit, kdy a proč jsou nástroje povolené. Vyžadovat lze jen nástroj, na který má univerzita licenci. Od ledna 2027 má projekt pomáhat zapojeným programům najít místa, kde AI ztěžuje posouzení studentské práce; analýza a doporučení pro jednotlivé programy mají být hotové do 31. 12. 2027.",
+   "why": "Proč tě to zajímá: je to evropský příklad postupu na úrovni celého studijního programu, se kterým lze srovnat pravidla pro AI na katedře i u kvalifikačních prací."
+  },
+  {
+   "date": "2026-12-23",
+   "section": "Pro tvoji práci",
+   "title": "Microsoft lets schools lock students into Copilot's Study and Learn mode",
+   "url": "https://www.edtechinnovationhub.com/news/microsoft-lets-schools-lock-students-into-copilots-study-and-learn-mode",
+   "source": "",
+   "description": "Microsoft zavádí nastavení, které studenty v Copilot Chatu udrží ve studijním režimu Study and Learn, takže nemohou přepnout do běžného chatu (EdTech Innovation Hub, 21. 12.). Zapíná ho správce IT a zatím platí pro celou organizaci, ne pro vybrané skupiny. Netýká se prémiových funkcí Copilota ve Wordu, Excelu, PowerPointu, Teams a Outlooku. Učitelé mohou režim připojit také ke standardním zadáním v Teams for Education; konverzace studentů podle článku nevidí, pokud je student sám nesdílí. Režim je bez příplatku v licencích Microsoft 365 Education A1, A3 a A5 pro oprávněné uživatele od 13 let.",
+   "why": "Proč tě to zajímá: studentky a studenti učitelství se s tímto nastavením mohou setkat na školách, které používají Microsoft 365, a je dobré, aby znali i jeho meze."
+  },
+  {
+   "date": "2026-12-23",
+   "section": "Z oboru krátce",
+   "title": "Ofqual tests where multiple choice can work in GCSE and A Level exams",
+   "url": "https://www.edtechinnovationhub.com/news/ofqual-tests-where-multiple-choice-can-work-in-gcse-and-a-level-exams",
+   "source": "EdTech Innovation Hub, 18. 12.",
+   "description": "bez přímé vazby na AI, ale k návrhu testů: šest zkušených autorů zkoušek převádělo vlastní otevřené otázky na uzavřené. Některé faktografické a početní položky šly převést dobře, u plánování pokusu autor úlohy namítl, že uzavřené otázky tuto dovednost neukážou. Studie vychází z úsudku examinátorů, výkon studentů neověřovala."
+  },
+  {
+   "date": "2026-12-23",
+   "section": "Z oboru krátce",
+   "title": "An AI Agent Passed Her Class",
+   "url": "https://www.insidehighered.com/news/tech-innovation/artificial-intelligence/2026/12/18/professor-discusses-ai-agent-passed-her",
+   "source": "Inside Higher Ed, 18. 12.",
+   "description": "pokračování kauzy z přehledu 19. 12.: vyučující, jejíž předmět na Newlane University absolvoval Riley Walz s esejí od AI agenta, říká, že ke studentům nebude přistupovat s podezřením a že pojistkou proti esejím od AI jsou ústní zkoušky. Walz přitom přiznal, že i při ústní zkoušce četl odpovědi chatbota."
+  },
+  {
+   "date": "2026-12-23",
+   "section": "Z oboru krátce",
+   "title": "Raising the Bar in Psychology Education: A Discipline-Sensitive Framework for Teacher Dispositions in the GenAI Era",
+   "url": "https://doi.org/10.14712/23362189.2026.5288",
+   "source": "Pedagogika 76/4, oznámeno 22. 12.",
+   "description": "článek o profesních dispozicích učitelů v době generativní AI v novém čísle časopisu Univerzity Karlovy. (jen název z e-mailového oznámení)"
+  },
+  {
+   "date": "2026-12-23",
+   "section": "Z oboru krátce",
+   "title": "An update on OpenAI's approach to safety cases",
+   "url": "https://openai.com/index/openai-safety-cases-update",
+   "source": "OpenAI, 22. 12.",
+   "description": "každá výzkumná úloha, při níž modely generují výstupy, musí mít v OpenAI před spuštěním schválené bezpečnostní zdůvodnění. Firma uvádí, že to výzkum výrazně zpomalilo, a zpětně připouští, že některá dočasná omezení mohla být přísnější, než bylo nutné."
+  },
+  {
+   "date": "2026-12-23",
+   "section": "Z oboru krátce",
+   "title": "Mistral Discovery",
+   "url": "https://mistral.ai/news/mistral-discovery/",
+   "source": "Mistral AI, 22. 12.",
+   "description": "evropská firma představila zhruba dvanáctičlenný tým pro vědecké objevy; mezi partnery uvádí CNRS, INRIA a CERN. Slibuje zveřejnit metodiky, datové sady i záznamy uvažování modelů. Výsledky v matematice a fyzice, které uvádí, jsou její vlastní měření."
+  },
+  {
+   "date": "2026-12-23",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Cambridge asks what students can still do after AI support is removed",
+   "url": "https://www.edtechinnovationhub.com/news/cambridge-asks-what-students-can-still-do-after-ai-support-is-removed",
+   "source": "EdTech Innovation Hub",
+   "description": "Cambridge vydává učebnice a zkoušky angličtiny, takže se jeho zásady mohou časem promítnout i do materiálů, se kterými pracují učitelé."
+  },
   {
    "date": "2026-12-22",
    "section": "Pro tvoji práci",
