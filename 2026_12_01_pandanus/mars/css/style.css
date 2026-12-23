@@ -289,3 +289,73 @@ body.clear #term-card { display: none; }
 #term-card.panelcard { width: min(560px, 94vw); font-size: 17px; }
 .panel-now { width: 100%; border-collapse: collapse; }
 .panel-now td { padding: 4px 8px 4px 0; border-top: 1px solid var(--line); vertical-align: top; }
+
+/* ---- phone and tablet (js/touch.js adds body.touch) */
+#touch, #t-turn { display: none; }
+body.touch { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+body.touch #viewport { touch-action: none; }
+body.touch #touch { display: block; }
+body.touch:has(.modal.open) #touch { display: none; }
+body.touch #keys, body.touch #help-bar { display: none; }
+#t-stick { position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: 16px; width: 124px; height: 124px; border-radius: 50%; background: rgba(252, 249, 244, 0.45); border: 2px solid rgba(90, 82, 75, 0.55); touch-action: none; z-index: 6; }
+#t-stick i { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: rgba(252, 249, 244, 0.95); border: 2px solid var(--accent); pointer-events: none; }
+#t-acts, #t-top { position: fixed; display: flex; gap: 8px; z-index: 6; }
+#t-acts { right: max(12px, env(safe-area-inset-right)); bottom: 14px; align-items: flex-end; }
+#t-top { left: 50%; top: 6px; transform: translateX(-50%); }
+#touch button { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; background: var(--bg); touch-action: manipulation; }
+#touch button b { font-size: 16px; }
+#touch button span { font-size: 10px; color: var(--muted); }
+#t-acts button { width: 54px; height: 54px; border-radius: 50%; }
+#t-acts button.t-use { width: 76px; height: 76px; border: 2px solid var(--accent); }
+body.touch:not(.suited) #t-acts .t-suit { display: none; }
+#t-top button { min-width: 48px; height: 40px; padding: 2px 8px; }
+#t-menu { display: none; position: fixed; left: 50%; top: 52px; transform: translateX(-50%); grid-template-columns: repeat(5, 84px); gap: 6px; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; z-index: 8; }
+#t-menu.open { display: grid; }
+#t-menu button { height: 48px; text-align: center; }
+body.touch .hud { font-size: 11px; line-height: 1.35; padding: 5px 8px; max-width: 29vw; top: 6px; }
+body.touch #hud-left { left: max(6px, env(safe-area-inset-left)); }
+body.touch #hud-right { right: max(6px, env(safe-area-inset-right)); min-width: 0; }
+body.touch .hud .big { font-size: 13px; }
+body.touch .hud .bar { width: 46px; }
+body.touch #mission-card { width: 210px; font-size: 11.5px; padding: 6px 9px; line-height: 1.3; max-height: calc(100% - 270px); overflow: hidden; }
+body.touch #mission-card b { font-size: 13px; }
+body.touch #mission-card .mc-note, body.touch #mission-card .mc-head, body.touch #mission-card .mc-more { display: none; }
+body.touch #hud-badges { top: 50px; font-size: 11px; }
+body.touch #toasts { bottom: auto; top: 72px; width: min(420px, 44vw); font-size: 12px; }
+body.touch #target { font-size: 12px; max-width: 60vw; }
+body.touch #toolbelt { top: auto; bottom: 8px; left: 156px; right: auto; transform: none; flex-direction: row; gap: 4px; }
+body.touch .tslot { width: 44px; height: 44px; }
+body.touch .tslot canvas { width: 38px; height: 38px; }
+body.touch #hand { width: 220px; height: 220px; right: 22vw; }
+body.touch #visor-left { left: 160px; bottom: 62px; gap: 3px; }
+body.touch .vz-ind { font-size: 11px; padding: 1px 8px; }
+body.touch #visor-top { top: 50px; font-size: 11px; }
+body.touch.visor-on #mission-card { top: 6px; }
+body.touch button:not(#touch button) { min-height: 34px; }
+body.touch .panel { padding: 10px 12px; width: 98vw; max-height: 96vh; max-height: 96dvh; font-size: 13px; -webkit-overflow-scrolling: touch; }
+body.touch .panel.wide { height: 96vh; height: 96dvh; }
+body.touch #map-canvas { max-width: 68vh; max-height: 68vh; max-height: 68dvh; }
+@media (max-width: 760px) {
+  body.touch .cols, body.touch .advice-cols, body.touch .guide-list, body.touch .map-pair { grid-template-columns: 1fr; }
+  body.touch .notes { grid-template-columns: 1fr; height: auto; }
+}
+@media (max-height: 480px) {
+  body.touch .panel.wide { overflow: auto; display: block; }
+  body.touch .notes { height: auto; }
+}
+@media (orientation: portrait) {
+  body.touch #t-turn { display: flex; position: fixed; inset: 0; z-index: 20; align-items: center; justify-content: center; background: rgba(252, 249, 244, 0.97); text-align: center; padding: 24px; line-height: 1.5; font-size: 17px; }
+  body.touch #t-turn button { margin-top: 14px; padding: 8px 18px; }
+  body.touch #t-top { top: auto; bottom: 152px; }
+  body.touch #t-menu { top: auto; bottom: 200px; grid-template-columns: repeat(4, 80px); }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  #t-stick { width: 112px; height: 112px; }
+  #t-stick i { left: 28px; top: 28px; }
+  #t-acts { gap: 6px; right: 8px; }
+  #t-acts button { width: 44px; height: 44px; }
+  #t-acts button.t-use { width: 62px; height: 62px; }
+  body.touch #toolbelt { left: 142px; gap: 3px; }
+  body.touch .tslot { width: 34px; height: 34px; }
+  body.touch .tslot canvas { width: 28px; height: 28px; }
+}

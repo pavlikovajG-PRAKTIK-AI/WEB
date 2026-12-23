@@ -351,8 +351,9 @@ MS.world = (function () {
 
   // Landing pad: sintered regolith in hexagonal tiles, a painted ring and cross, scorch marks and drifted dust
   function padTexture() {
-    const c = document.createElement('canvas'); c.width = c.height = 1024;
+    const c = document.createElement('canvas'); c.width = c.height = 2048;
     const g = c.getContext('2d'), R = U.rng(5150), C = 512;
+    g.scale(2, 2);
     g.fillStyle = '#8a7666'; g.fillRect(0, 0, 1024, 1024);
     const s = 34, hh = s * Math.sqrt(3);
     for (let row = -1; row < 1024 / hh + 1; row++) for (let col = -1; col < 1024 / (s * 1.5) + 1; col++) {
@@ -426,12 +427,10 @@ MS.world = (function () {
     for (let i = 0; i < 5; i++) { const lv = box(1.6, 0.06, 0.05, 0x8d8a84, 0.02); lv.position.set(0, 0.6 + i * 0.22, 1.22); elec.add(lv); }
     for (const [dz, c] of [[-0.55, 0xdedcd6], [0.55, 0xe6e3dd]]) { const sep = new THREE.Mesh(capsuleGeo(0.42, 2.0, 32, 8), lam(c)); sep.position.set(1.75, 1.0, dz); elec.add(sep); }
     put(shadowAll(elec), -22.5, -18.5, 0);
-    // water extractor: a rounded oven body under a round hopper funnel with a rolled rim
-    const hop = box(2.4, 1.6, 2.4, 0xb9b6ae, 0.25); put(hop, -18, -13.5, 0.8);
-    const fun = new THREE.Mesh(latheGeo([[0.55, 0], [0.62, 0.12], [0.95, 0.55], [1.38, 1.0], [1.5, 1.12], [1.45, 1.18]], 48, 30), lam(0x8d8a84, { side: THREE.DoubleSide })); put(fun, -18, -13.5, 1.55);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.06, 8, 64), lam(0x77746f)); rim.rotation.x = Math.PI / 2; put(rim, -18, -13.5, 2.72);
-    const hopL = labelSprite('WATER', 1.6); hopL.position.set(-18, H(-18, -12) + 3.3, -12.2); scene.add(hopL);
-    tube(-25, -20, -6, -4, 0.18, 0.6, 0x8e8b85);
+    // water extractor and the pipework of the plant (js/tech3d.js)
+    MS.tech3d.extractor(scene, H, -18, -13.5);
+    const hopL = labelSprite('WATER', 1.6); hopL.position.set(-18, H(-18, -12) + 3.6, -12.2); scene.add(hopL);
+    MS.tech3d.pipework(scene, H);
     // Dish and mast
     const pole = cyl(0.12, 0.12, 4, GREY, 8); put(pole, -6, -26, 2);
     const dish = new THREE.Mesh(new THREE.SphereGeometry(2, 48, 14, 0, Math.PI * 2, 0, 0.75), lam(0xf0eee9, { side: THREE.DoubleSide }));
@@ -449,12 +448,7 @@ MS.world = (function () {
     D.panelRows.forEach((r, i) => {
       const g = new THREE.Group();
       g.position.set(r.x, H(r.x, r.z), r.z);
-      for (const dx of [-2.2, 2.2]) { const l = cyl(0.06, 0.07, 1.4, GREY, 16); l.position.set(dx, 0.7, 0); g.add(l); }
-      const frame = cyl(0.05, 0.05, 5.2, GREY, 16); frame.rotation.z = Math.PI / 2; frame.position.set(0, 1.35, 0); g.add(frame);
-      const pmat = lam(0x1d2a4a);
-      const panel = new THREE.Mesh(U.roundedBoxGeo(5, 0.06, 2, 0.028, 3), pmat);
-      panel.position.set(0, 1.45, 0); panel.rotation.x = U.rad(30);
-      g.add(panel);
+      const { panel, mat: pmat } = MS.tech3d.solarRow(g);
       // electrodynamic dust shield: a gold busbar along the lower edge and a faint bluish sheen on the glass
       const eds = new THREE.Group(); const bus = box(5.02, 0.03, 0.07, 0xc89a40); bus.position.set(0, 0.03, 1.0); eds.add(bus);
       const bus2 = box(5.02, 0.03, 0.05, 0xc89a40); bus2.position.set(0, 0.03, -1.0); eds.add(bus2);
@@ -466,6 +460,7 @@ MS.world = (function () {
     // Landing pad
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(25, 25, 0.12, 96), [lam(0x6e5a4c), new THREE.MeshLambertMaterial({ map: padTexture() }), lam(0x6e5a4c)]);
     pad.receiveShadow = true; put(pad, D.PAD.x, D.PAD.z, 0.02);
+    MS.tech3d.padRim(scene, H, groundColor, D.PAD.x, D.PAD.z);
     dyn.padLights = [];
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * Math.PI * 2;
@@ -479,72 +474,23 @@ MS.world = (function () {
   }
 
   function buildFar() {
-    const GREY = 0x9a9893;
     // Cargo lander wreck (js/wreck.js)
     dyn.crates = MS.wreck.build(scene, H, groundColor);
     // Meridian-1 fission reactor behind its berm
     const rx = 232, rz = -168;
-    const core = cyl(0.7, 0.8, 2.6, 0xb4b2ad, 48); put(core, rx, rz, 1.3);
-    const top = new THREE.Mesh(latheGeo([[0.8, 0], [0.78, 0.25], [0.6, 0.75], [0.3, 1.1], [0.05, 1.22]], 40, 20), lam(0xb4b2ad)); put(top, rx, rz, 2.6);
-    const rad = new THREE.Group();
-    for (let i = 0; i < 4; i++) { const f = box(0.06, 2.6, 2.4, 0xdedbd5); const a = i / 4 * Math.PI * 2; f.position.set(Math.cos(a) * 1.9, 3.3, Math.sin(a) * 1.9); f.rotation.y = -a; rad.add(f); }
-    rad.position.set(rx, H(rx, rz), rz); scene.add(rad); dyn.radiator = rad;
-    const spool = cyl(0.8, 0.8, 0.9, 0x2d2b29, 40); spool.rotation.x = Math.PI / 2; put(spool, rx + 3, rz + 1.5, 0.8); dyn.spool = spool;
-    const ctl = box(0.8, 1.1, 0.5, 0xeceae4); put(ctl, rx - 2.2, rz + 1.2, 0.55); dyn.controller = ctl;
-    const rl = labelSprite('KRP-1', 1.8); rl.position.set(rx, H(rx, rz) + 5, rz); scene.add(rl);
-    // Fresh impact crater at the edge of the debris apron: bright ice on the floor, ice blocks in the ejecta
-    {
-      const sx = -150, sz = -316, R = 7, OUT = 16;
-      const g = new THREE.RingGeometry(0.01, OUT, 64, 24);
-      g.rotateX(-Math.PI / 2);
-      const p = g.attributes.position, cols = new Float32Array(p.count * 3);
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z) / R;
-        const wob = (U.fbm(x * 0.4 + 5, z * 0.4 - 2, 2) - 0.5);
-        let y = r < 1 ? 0.04 + 0.5 * Math.pow(r, 4) : 0.55 * Math.exp(-(r - 1) * 2.2);
-        y += wob * 0.12 * Math.min(r, 1.4);
-        p.setY(i, H(sx + x, sz + z) + y + 0.1);
-        // fresh ejecta is darker than the dusty ground (dust blown away), fading out to the plain
-        const gc = groundColor(sx + x, sz + z, H(sx + x, sz + z));
-        const dark = 1 - 0.45 * (1 - U.smooth(1, OUT / R, r));
-        const icy = r < 0.72 ? 1 - U.smooth(0.45, 0.72, r) : 0;
-        const k = icy * U.smooth(0.42, 0.6, U.fbm(x * 0.6, z * 0.6, 2));
-        const c = [U.lerp(gc[0] * dark, 0.9, k), U.lerp(gc[1] * dark, 0.93, k), U.lerp(gc[2] * dark, 0.96, k)];
-        cols[i * 3] = c[0]; cols[i * 3 + 1] = c[1]; cols[i * 3 + 2] = c[2];
-        p.setX(i, sx + x); p.setZ(i, sz + z);
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-      g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-      scene.add(m);
-      for (let i = 0; i < 14; i++) {
-        const a = i * 2.39, d = 5.5 + (i % 5) * 1.6;
-        const blk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.25 + (i % 3) * 0.15, 1), lam(0xe8eef2)); blk.scale.set(1, 0.7 + (i % 4) * 0.1, 1.15);
-        blk.rotation.set(i, i * 0.7, 0);
-        put(blk, sx + Math.cos(a) * d, sz + Math.sin(a) * d, 0.35);
-      }
-    }
-    // Minerals
+    Object.assign(dyn, MS.tech3d.reactor(scene, H, rx, rz));
+    const rl = labelSprite('KRP-1', 1.8); rl.position.set(rx, H(rx, rz) + 5.4, rz); scene.add(rl);
+    // The natural places (js/places3d.js): fresh icy crater, veins, pebbles, mound, basalt, bright soil, meteorites
+    const ctx = { scene, rockGeo: rockGeometry, rockMat: rockMat(), groundColor };
+    MS.places3d.iceCrater(ctx, -150, -316);
     buildVeins(96, -86);
-    for (let i = 0; i < 60; i++) { const g = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), lam(0x3c3c44)); put(g, -62 + Math.cos(i * 2.4) * (i * 0.06), 96 + Math.sin(i * 2.4) * (i * 0.06), 0.04); }
-    {   // pale layered mound: one smooth lathe, the layers as colour bands with small ledges
-      const prof = [[5.0, -0.2], [4.7, 0.3], [4.1, 0.75], [3.75, 1.1], [3.1, 1.55], [2.8, 1.9], [2.0, 2.35], [1.6, 2.7], [0.7, 3.0], [0.05, 3.1]];
-      const g = latheGeo(prof, 64, 60), pp = g.attributes.position, col = new Float32Array(pp.count * 3);
-      for (let i = 0; i < pp.count; i++) {
-        const y = pp.getY(i), band = Math.floor((y + 0.2) / 0.7) % 2, n = U.fbm(pp.getX(i) * 0.8, pp.getZ(i) * 0.8, 2) * 0.08;
-        const c = band ? [0.79, 0.66, 0.54] : [0.72, 0.59, 0.46];
-        col[i * 3] = c[0] + n; col[i * 3 + 1] = c[1] + n; col[i * 3 + 2] = c[2] + n;
-        const k = 1 + 0.05 * (U.fbm(pp.getX(i) * 0.5 + 3, pp.getZ(i) * 0.5, 2) - 0.5); pp.setX(i, pp.getX(i) * k); pp.setZ(i, pp.getZ(i) * k);
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-      const mound = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); mound.castShadow = mound.receiveShadow = true; put(mound, -122, -148, 0);
-    }
-    const bas = new THREE.Mesh(rockGeometry(77, 'angular', 4), new THREE.MeshStandardMaterial({ color: 0x8d8884, vertexColors: true, roughness: 0.75 })); bas.scale.set(1.6, 1.3, 1.4); bas.castShadow = true; put(bas, 34, 76, 0.4);
-    const soil = new THREE.Mesh(new THREE.CircleGeometry(1.6, 18), lam(0xd8c5a0)); soil.rotation.x = -Math.PI / 2; put(soil, -36, 52, 0.04);
-    for (const [x, z] of [[312, 38], [-188, 302]]) {
-      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), new THREE.MeshPhongMaterial({ color: 0x2f2c2a, shininess: 60, specular: 0x666055 }));
-      m.scale.set(1.2, 0.8, 1); put(m, x, z, 0.35);
-    }
+    MS.places3d.hematite(ctx, -62, 96);
+    MS.places3d.mound(ctx, -122, -148);
+    MS.places3d.basalt(ctx, 34, 76);
+    MS.places3d.soil(ctx, -36, 52);
+    MS.places3d.meteorite(ctx, 312, 38, 3);
+    MS.places3d.meteorite(ctx, -188, 302, 8);
+    dyn.litter = MS.places3d.litter(ctx);
   }
 
   // ---- Greenhouse: a geodesic glass dome on a regolith-filled foundation ring, with aluminium struts. Inside, the algae
@@ -906,6 +852,8 @@ MS.world = (function () {
     syncRover(s);
   }
 
+  // no small stones inside the buildings and on the swept landing pad
+  const littered = (x, z) => Math.hypot(x, z - 3) < 9 || Math.hypot(x + 15, z - 1) < 5.5 || Math.hypot(x - 18, z - 1) < 7.2 || Math.hypot(x - D.PAD.x, z - D.PAD.z) < 25.5;
   function update(s, env, dt, t) {
     const p = s.player;
     const gh = MS.interior.inGreenhouse(s);
@@ -928,6 +876,7 @@ MS.world = (function () {
     if (p.driving) { s.rover.x = p.x; s.rover.z = p.z; s.rover.yaw = p.yaw; }
     updateGreenhouse(s, env);
     updateRover(s, env, dt);   // seen also from the seat: console, nose and wheels
+    dyn.litter(camera.position, littered);
     renderer.render(scene, camera);
   }
 
@@ -997,5 +946,5 @@ MS.world = (function () {
     return best;
   }
 
-  return { signs: on => on ? camera.layers.enable(1) : camera.layers.disable(1), ease, windowView, init, update, targets, pickTarget, forceSync, height: H };
+  return { shadows: () => { sunLight.castShadow = true; }, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }), signs: on => on ? camera.layers.enable(1) : camera.layers.disable(1), ease, windowView, init, update, targets, pickTarget, forceSync, height: H };
 })();

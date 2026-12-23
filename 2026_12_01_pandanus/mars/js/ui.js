@@ -96,7 +96,7 @@ MS.ui = (function () {
     if (!show) el.dataset.k = '';
     el.style.display = show ? 'flex' : 'none'; $('hand').style.display = show ? 'block' : 'none';
     if (!show) return;
-    const key = s.player.tool || 0; if (el.dataset.k == key) return; el.dataset.k = key;
+    const key = s.player.tool || 0; if (el.dataset.k === String(key)) return; el.dataset.k = key;
     el.innerHTML = TOOLS.map((t, i) => `<button class="tslot ${i === (s.player.tool || 0) ? 'on' : ''}" data-tool="${i}" title="${t.name}: ${t.use} (key ${i + 1})"><span>${i + 1}</span><canvas width="132" height="132" data-ic="${t.id}"></canvas></button>`).join('');
     el.querySelectorAll('canvas[data-ic]').forEach(c => { const p = MS.models.toolPictures().icon[c.dataset.ic]; if (!p) return; const g = c.getContext('2d'); g.translate(66, 66); if (c.dataset.ic !== 'hands') g.rotate(0.6); g.drawImage(p, -78, -78, 156, 156); });
   }
@@ -215,7 +215,7 @@ MS.ui = (function () {
       h = `<div class="cols">
         <div class="card"><h3>Habitat air</h3>
           <div>Temperature <b>${f(b.habT, 1)} °C</b> (outside ${f(e.tOut)} °C) · heat loss U·A ${f(MS.sim.habUA(s), 1)} W/K</div>
-          <div>Pressure ${f(b.habP, 1)} kPa · O₂ ${f(b.pO2, 1)} kPa ${b.pO2 < 15 ? '<b class="bad">LOW</b>' : ''} · CO₂ ${f(b.pCO2, 2)} kPa ${b.pCO2 > 1 ? '<b class="bad">HIGH</b>' : ''}</div>
+          <div>Pressure ${f(b.habP, 1)} kPa · O₂ ${f(b.pO2, 1)} kPa ${b.pO2 < 16 ? '<b class="bad">LOW</b>' : ''} · CO₂ ${f(b.pCO2, 2)} kPa ${b.pCO2 > 1 ? '<b class="bad">HIGH</b>' : ''}</div>
           <div>Oxygen gas tank ${f(b.o2gas, 1)} kg (you breathe 0.84 kg per sol) · buffer gas N₂/Ar ${f(b.buffer, 1)} kg</div>
           <h3>Water</h3>
           <div>${f(b.water)} kg · the recycler recovers 92 % of what you drink and use inside (about 3 kg/sol)</div>
@@ -408,7 +408,7 @@ MS.ui = (function () {
     const got = p => s.lander[p] || MS.items.where(s, p);
     const foodSols = b.food / Math.max(1, b.ration);
     const unload = out && MS.items.staysOut(s).length ? 'Put down what you carry (B → ⬇ Drop). ' : '';      // the airlock lets you in only with an empty backpack
-    if (out && o2h < 3) opt(100 - o2h * 10, '🫁', 'Head back to the airlock', ['The suit refills from the habitat oxygen tank', 'The habitat walls also cut your radiation dose'], [`Suit oxygen: about ${f(o2h, 1)} h left`, 'Work out here stops'], 'Safe now; plan the next walk so that you come back with oxygen to spare.', `${unload}Walk to the airlock (${far('airlock')}) and press E.`);
+    if (out && o2h < 3) opt(100 - o2h * 10, '🫁', 'Head back to the airlock', ['The suit refills from the habitat oxygen tank', 'Inside, the walls take a little off your radiation dose'], [`Suit oxygen: about ${f(o2h, 1)} h left`, 'Work out here stops'], 'Safe now; plan the next walk so that you come back with oxygen to spare.', `${unload}Walk to the airlock (${far('airlock')}) and press E.`);
     const vf = s.vit.food ?? 75, vd = s.vit.drink ?? 70;
     if (vf < 65) opt(95 - vf, '🍽', 'Eat a meal', [`You are ${vf < 40 ? 'very ' : ''}hungry (${f(vf)} %)`, 'You tire faster when you are hungry; the body lasts weeks without food, but grows weaker every day'], [`${f(b.ration / 3)} kcal from the stores (${f(b.food / Math.max(1, b.ration))} sols left)`], 'You will not be hungry again for about 8 hours.', out ? (s.suit.food >= MS.sim.P.POUCH ? 'T: a pouch of liquid food in your helmet. For a proper meal: ' : '') + unload + 'Go in through the airlock (E, then E on its panel), take off the suit at the rack, then E at the galley.' : (s.player.suit ? 'Take off the suit at the rack, then E at the galley.' : 'Walk to the galley and press E.'));
     if (vd < 45) opt(95 - vd, '💧', 'Drink', [`You are ${vd < 15 ? 'very ' : ''}thirsty (${f(vd)} %)`, 'Thirst costs health far sooner than hunger: days, not weeks'], ['Up to a litre from the water tank'], 'Outside, your suit drink bag keeps you going for a while.', out ? (s.suit.water > 0.2 ? 'Q: a sip from the drink bag in your suit. The suit rack refills it.' : 'The suit bag is empty: go inside and drink.') : '💧 Drink in the console.');

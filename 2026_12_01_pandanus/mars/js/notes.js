@@ -44,7 +44,7 @@ MS.notes = (function () {
       <p>Food is fuel. 2,500 kcal a sol is 2,500 × 4.184 kJ ≈ 10.5 MJ, spread over 88,775 s:</p>
       ${eq('P = E / t = 10.5 MJ ÷ 88,775 s ≈ 118 W')}
       <p>At rest you are a heat source of roughly a hundred watts; walking in a pressure suit you burn far more (NASA allows about 254 kcal for each hour of work outside, two and a half times as much as inside). That heat has to leave the body, and in the suit part of it leaves as evaporating sweat, which is one reason why you lose water faster outside. Your habitat's heating budget counts you too.</p>
-      <p>Water runs out long before food does. NASA allows about 2.5 litres of drinking water a day for an active crew member; the body loses water all the time through breath, skin and urine, and more when you work. Even a small water loss makes you thirsty and slower, and without any water a person can die within days. Fat reserves, by contrast, can carry a person through weeks without food, though strength and judgement fade day by day.</p>
+      <p>Water runs out long before food does. NASA plans at least 2.5 litres of water a day for each crew member, for drinking and for preparing food, and 0.24 litres more for every hour in a spacesuit; the body loses water all the time through breath, skin and urine, and more when you work. Even a small water loss makes you thirsty and slower, and without any water a person can die within days. Fat reserves, by contrast, can carry a person through weeks without food, though strength and judgement fade day by day.</p>
       ${live(`Now: water owed ${f(s.vit.dehyd ?? 0, 1)} L, food energy owed ${f(s.vit.kcalDef ?? 0)} kcal.`)}` },
 
     { id: 'eds', title: 'The electrodynamic dust shield', html: (s, e) => {
@@ -92,7 +92,7 @@ MS.notes = (function () {
       ${eq('p = p<sub>O₂</sub> + p<sub>CO₂</sub> + p<sub>N₂</sub> + p<sub>Ar</sub>')}
       <p>You breathe out about 1 kg of CO₂ a sol, about ${f(n, 1)} mol. Spread through ${MS.faults.V_HAB} m³ at 294 K, that raises the CO₂ partial pressure by</p>
       ${eq(`p = n · R · T / V = ${f(n, 1)} × 8.314 × 294 / ${MS.faults.V_HAB} ≈ ${f(dp * 1000)} Pa a sol`)}
-      <p>The scrubber takes the CO₂ out, but only from the air that the cabin fan blows through it. Warm breath rises and mixes slowly even without a fan; this game assumes that this is far too slow to bring the CO₂ to the scrubber, so a stopped fan means CO₂ builds up at nearly the full rate. Earth's air holds about 0.04 kPa of CO₂. The console warns at 0.53 kPa; in this game CO₂ above 1 kPa makes you tired and above 3 kPa harms your health.</p>
+      <p>The scrubber takes the CO₂ out, but only from the air that the cabin fan blows through it. Warm breath rises and mixes slowly even without a fan; this game assumes that this is far too slow to bring the CO₂ to the scrubber, so a stopped fan means CO₂ builds up at nearly the full rate. Earth's air holds about 0.04 kPa of CO₂. NASA limits the one-hour average in a spacecraft to 3 mmHg, which is 0.40 kPa (NASA-STD-3001); in this game CO₂ above 1 kPa makes you tired and above 3 kPa harms your health.</p>
       ${live(`Now: CO₂ ${f(s.base.pCO2, 2)} kPa, O₂ ${f(s.base.pO2, 1)} kPa, total ${f(s.base.habP, 1)} kPa.`)}`; } },
 
     { id: 'balance', title: 'Energy balance: where does the heat go?', html: (s, e) => {

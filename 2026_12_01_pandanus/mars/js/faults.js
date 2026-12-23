@@ -160,7 +160,7 @@ MS.faults = (function () {
     }
     if (a.kind === 'fan' && stage === 'q1') {
       const L = MS.sim.last() || {}, b = s.base;
-      return { key: 1, text: `CO₂ in the cabin is rising (now <b>${f(b.pCO2, 2)} kPa</b>, limit 0.53 kPa). Life support draws <b>${f((L.kw && L.kw.life) || 0, 2)} kW</b> instead of the usual 0.90 kW. The room sounds quieter than usual. Pressure and O₂ are normal. What has failed?`,
+      return { key: 1, text: `CO₂ in the cabin is rising (now <b>${f(b.pCO2, 2)} kPa</b>, limit 0.40 kPa). Life support draws <b>${f((L.kw && L.kw.life) || 0, 2)} kW</b> instead of the usual 0.90 kW. The room sounds quieter than usual. Pressure and O₂ are normal. What has failed?`,
         hint: ['For each possible cause, ask what it would do to the readings: CO₂, life-support power, the sound of the room, pressure, O₂.', 'The scrubber removes CO₂ only from the air that is blown through it.', 'Which cause also explains the lower power and the quiet room?'],
         opts: [
           { t: 'The cabin fan', ok: true, why: `Right. The scrubber removes CO₂ only from the air that is blown through it. With the fan stopped, almost no air reaches it, and the fan's ${f(FAN_KW, 2)} kW is missing from the life-support load. The repair is at the life-support rack.` },
@@ -321,7 +321,7 @@ MS.faults = (function () {
       return [`Cabin pressure ${f(b.habP, 2)} kPa (controller holds ${P_SET})`, checking(s) ? `Leak check running: make-up valves closed, ${f(a.check.left)} min left` : `Buffer gas fed in: about ${sig(use)} kg per hour (normally none between airlock cycles)`,
         `Buffer gas left: ${f(b.buffer, 1)} kg${use > 0 ? `, enough for about ${f(b.buffer / use)} hours` : ''}`, 'No damage you can see; nothing you can hear over the hum of the habitat'];
     }
-    if (a.kind === 'fan') return [`CO₂ partial pressure ${f(b.pCO2, 2)} kPa and rising (caution limit 0.53)`, `Life support draws ${f(kw.life || 0, 2)} kW (normally 0.90)`, 'The room sounds quieter than usual', `Pressure ${f(b.habP, 1)} kPa, O₂ ${f(b.pO2, 1)} kPa: normal`];
+    if (a.kind === 'fan') return [`CO₂ partial pressure ${f(b.pCO2, 2)} kPa and rising (caution limit 0.40)`, `Life support draws ${f(kw.life || 0, 2)} kW (normally 0.90)`, 'The room sounds quieter than usual', `Pressure ${f(b.habP, 1)} kPa, O₂ ${f(b.pO2, 1)} kPa: normal`];
     return [`Inside ${f(b.habT, 1)} °C (set ${b.setT} °C), changing at ${f(L.dTdt || 0, 2)} K per hour`, `Heater ${f(kw.heat || 0, 2)} kW (maximum 4 kW)`, `Cooling-loop pump: ${loads(s).pumpOn ? 'running' : 'off'}`, `Outside ${f(e.tOut)} °C; battery ${f(b.battery, 1)} kWh, ${L.net >= 0 ? 'charging' : 'draining'} at ${f(Math.abs(L.net || 0), 2)} kW`];
   }
   function stepList(a) {

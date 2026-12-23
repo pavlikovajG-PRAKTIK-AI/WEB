@@ -304,7 +304,7 @@ MS.sim = (function () {
     // Sabatier: CO2 + 4 H2 → CH4 + 2 H2O
     if (fr.sab > 0) {
       const m = Math.min(P.SAB_MAX * dt * fr.sab, b.h2 / 0.503);
-      if (m > 0) { b.h2 -= m * 0.503; b.ch4gas += m; b.water += m * 2.246; b.buffer = Math.min(200, b.buffer + m * 2.743 * 0.05); unlock(s, 'sabatier', ev); }
+      if (m > 0) { b.h2 -= m * 0.503; b.ch4gas += m; b.water += m * 2.246; b.buffer = Math.min(200, b.buffer + m * 2.743 * 0.035); unlock(s, 'sabatier', ev); }
     }
     // Liquefier and cryocooler
     if (fr.liq > 0) {
@@ -330,7 +330,7 @@ MS.sim = (function () {
       if (ghNeed > 0.05 && warm < 0.6) b.gh.health = Math.max(0, b.gh.health - 0.02 * dt * (1 - warm) * 6);
       else b.gh.health = Math.min(1, b.gh.health + 0.01 * dt);
       const kcal = e.horiz * P.GH_AREA * P.GH_GLAZE * P.GH_EFF * dt / 1000 * 860 * b.gh.health * (bk.gh ? 0 : 1);
-      b.food += kcal; b.gh.made += kcal; b.o2gas += kcal * 0.00034;
+      b.food += kcal; b.gh.made += kcal; b.o2gas += kcal * 0.0003;
       b.water = Math.max(0, b.water - 0.5 * perSol);
       if (b.gh.health <= 0) { b.gh.active = false; ev.push({ type: 'alarm', text: 'The algae culture froze and died. Starter vials left: ' + b.gh.vials + '.' }); }
     }

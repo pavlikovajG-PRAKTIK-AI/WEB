@@ -166,7 +166,7 @@ MS.interior = (function () {
   const fanOn = s => MS.faults && MS.faults.is(s, 'fan') ? 0 : lifeOn();
   function buildDials(ec, wa) {
     const G = '#3a9a55', Y = '#e0a030', B = '#c0392b';
-    dial(ec, [198, 114], 41, { name: 'CO₂', unit: 'kPa', min: 0, max: 2, steps: 4, dec: 1, zones: [[0, 0.53, G], [0.53, 1, Y], [1, 2, B]], get: s => s.base.pCO2 });
+    dial(ec, [198, 114], 41, { name: 'CO₂', unit: 'kPa', min: 0, max: 2, steps: 4, dec: 1, zones: [[0, 0.4, G], [0.4, 1, Y], [1, 2, B]], get: s => s.base.pCO2 });
     dial(ec, [74, 254], 43, { name: 'O₂', unit: 'kPa', min: 0, max: 30, steps: 3, zones: [[0, 16, B], [16, 17, Y], [17, 25, G], [25, 30, Y]], get: s => s.base.pO2 });
     dial(ec, [182, 254], 43, { name: 'BUFFER', unit: 'kg N₂ / Ar', min: 0, max: 60, steps: 3, minor: 4, zones: [[0, 3, B], [3, 10, Y], [10, 60, G]], get: s => s.base.buffer });
     dial(ec, [198, 452], 39, { name: 'AIR FLOW', unit: '%', min: 0, max: 100, steps: 4, zones: [[0, 30, B], [30, 80, Y], [80, 100, G]], get: s => fanOn(s) * 100 });
@@ -647,7 +647,7 @@ MS.interior = (function () {
       ['Temperature', `${f(b.habT, 1)} °C`, `set ${b.setT} °C`, lim(b.habT, 18, 27, 12, 30)],
       ['Pressure', `${f(b.habP, 1)} kPa`, 'Earth 101', lim(b.habP, 60, 75, 50, 80)],
       ['O₂ partial', `${f(b.pO2, 1)} kPa`, 'need ≥ 16', lim(b.pO2, 17, 25, 15, 25)],
-      ['CO₂ partial', `${f(b.pCO2, 2)} kPa`, 'limit 0.53', lim(b.pCO2, 0, 0.53, 0, 1.0)],
+      ['CO₂ partial', `${f(b.pCO2, 2)} kPa`, 'limit 0.40', lim(b.pCO2, 0, 0.4, 0, 1.0)],
       ['Water', `${f(b.water)} kg`, `reserve ${b.reserve}`, b.water > b.reserve ? C_OK : b.water > b.reserve * 0.5 ? C_WARN : C_BAD],
       ['Buffer gas', `${f(b.buffer, 1)} kg`, 'N₂ / Ar', b.buffer > 10 ? C_OK : b.buffer > 3 ? C_WARN : C_BAD],
       ['Outside', `${f(e.tOut)} °C · ${f(e.pres, 2)} kPa`, `τ ${f(e.tau, 2)}`, C_DIM],
