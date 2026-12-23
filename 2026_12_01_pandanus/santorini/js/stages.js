@@ -9,7 +9,7 @@ window.TH = window.TH || {};
 TH.DAYS_LEFT = [365, 121.7, 40.6, 13.5, 4.5, 1.5, 0.5];
 
 TH.STAGES = [
-  { id: 'quake', time: 'After the great earthquake', gap: null, minute: 9 * 60, spawn: [-2, 212, -0.75],
+  { id: 'quake', time: 'After the great earthquake', gap: null, minute: 9 * 60, spawn: [-3, 186.3, -1.6],
     title: 'The broken stairs', clue: 'stairs', quake: 0.7, fx: { rubble: true }, people: 6,
     text: 'A great earthquake has shaken Akrotiri. Nobody can remember a worse one. All over the town people are clearing rubble and propping up walls. A neighbour calls you: something has happened to the stone stairs of the big house.',
     goal: 'Find the broken stairs and look at them closely.',
@@ -24,7 +24,7 @@ TH.STAGES = [
     text: 'The women who fetch water have come back with empty jars. They say that the spring is wrong. Some families have had enough: they have packed their jewellery and sailed away.',
     goal: 'Walk to the spring and compare it with your old notes.',
     teach: '<b>I</b> means “study”: use it on plants, animals and objects. What you study appears in the painters’ guide (<b>G</b>).' },
-  { id: 'pumice', time: 'Four weeks later', gap: '4 weeks', minute: 11 * 60, spawn: [-34, 246, -0.6],
+  { id: 'pumice', time: 'Four weeks later', gap: '4 weeks', minute: 11 * 60, spawn: [-23, 250, -0.2],
     title: 'Grey stones from the sky', clue: 'pumice', quake: 0.35, fx: { ash: 0.8, haze: 0.4, plume: 0.12, spring: { flow: 0.3, murk: 0.8, warm: 1 } }, ashStops: 45, people: 4,
     text: 'In the night there was a sound like distant thunder. This morning light grey stones and dust are falling on the roofs. There is a thin column of smoke in the north. Then, slowly, the fall stops.',
     goal: 'Pick up the grey stones by the water bowl in the square and test them.',
@@ -34,12 +34,12 @@ TH.STAGES = [
     text: 'It has been quiet for days. Some of the people who had left are back. They sweep the dust from the streets and carry beds out of the damaged houses. “It is over,” they say. You are not so sure, and you go down to the harbour.',
     goal: 'Check the mooring post at the harbour. Last year you cut a mark into it.',
     teach: 'The painted houses in the town are open: press <b>E</b> at a door to see the wall paintings. You do not have to, but they are worth it.' },
-  { id: 'ground', time: 'Three days later', gap: '3 days', minute: 15 * 60, spawn: [-30, 136, 0.35],
+  { id: 'ground', time: 'Three days later', gap: '3 days', minute: 15 * 60, spawn: [-31, 134, 0],
     title: 'The hot ground', clue: 'ground', quake: 0.9, fx: { ash: 0.35, haze: 0.45, plume: 0.15, steam: true, beds: true, spring: { flow: 0.05, murk: 1, warm: 1 } }, people: 5,
     text: 'The shaking is back, much stronger, and it hardly ever stops. A shepherd says that the ground is smoking on the slope above the town. This is your last chance to look for anything you have missed.',
     goal: 'Go to the smoking ground above the town. Do not go too close.',
     teach: '<b>F1</b> opens your decisions: what you could do now, and what speaks for and against it.' },
-  { id: 'assembly', time: 'The next morning', gap: '1 day', minute: 7 * 60, spawn: [-38, 252, -0.8],
+  { id: 'assembly', time: 'The next morning', gap: '1 day', minute: 7 * 60, spawn: [-23, 253, -0.2],
     title: 'The assembly', clue: null, quake: 0.8, fx: { ash: 0.45, haze: 0.5, plume: 0.2, beds: true, steam: true, spring: { flow: 0, murk: 1, warm: 1 } }, people: 16,
     text: 'You have asked everybody to come to the square in front of the West House. The ships are in the harbour. If the people believe you, they can leave today. If they do not, they will stay.',
     goal: 'Walk into the square and speak to the people.',

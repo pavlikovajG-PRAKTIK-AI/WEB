@@ -6,12 +6,12 @@ TH.state = (function () {
   function createInitial() {
     return {
       v: VERSION, stage: 0, minute: TH.STAGES[0].minute, arrived: false,   // arrived = the story card of this stop has been read
-      player: { x: -8, z: 226, yaw: -0.75, pitch: -0.05 },
+      player: { x: -3, z: 186.3, yaw: -1.6, pitch: -0.02 },
       clues: {},        // clue id -> { stage, tries }
       omen: false,      // the false clue has been heard
       assembly: null,   // { i, mistakes, log: [] }
       cargo: null, over: null,   // over: 'sailed' | 'stayed' | 'late'
-      found: {}, frescoes: {}, read: {}, notes: { sequence: true, island: true }, shots: {},
+      found: {}, frescoes: {}, read: {}, notes: { sequence: true, townplan: true, island: true }, shots: {},
       controls: { freeMouse: true, sensitivity: 1.0, smoothness: 0.72, invertY: false, deadzone: 0.28 }, sound: true, volume: 0.7
     };
   }

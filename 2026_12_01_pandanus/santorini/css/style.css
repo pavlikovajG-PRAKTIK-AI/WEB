@@ -111,3 +111,7 @@ a.btn { display: inline-block; text-decoration: none; border-radius: 9px; paddin
 @media (max-width: 700px) { .two { columns: 1; } .cargo { grid-template-columns: 1fr; } #help-bar { flex-wrap: wrap; justify-content: center; width: 96vw; } #toasts { bottom: 130px; } }
 #assembly .panel { width: min(1100px, 94vw); max-width: none; }
 #assembly .evid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+
+/* the closing view: nothing but the island, and how to skip it */
+body.cine .hud, body.cine #help-bar, body.cine #crosshair, body.cine #target, body.cine #toasts { display: none !important; }
+body.cine::after { content: 'Click or press any key to skip'; position: fixed; right: 18px; bottom: 14px; color: #fff; opacity: 0.8; font: 14px Georgia, serif; text-shadow: 0 1px 4px #000; z-index: 50; }

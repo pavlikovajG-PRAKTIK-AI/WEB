@@ -90,6 +90,20 @@ ${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<ellipse cx="${80 + k * 11}" cy="${66 - (k 
 <path d="M160 40 c10 -14 30 -12 34 2 c8 -2 12 8 4 12 c6 8 -4 16 -12 10 c-6 8 -20 4 -18 -6 c-12 -2 -14 -16 -8 -18Z" fill="${C.green}" ${ink}/>
 <path d="M60 38 c-10 -12 -28 -8 -30 4 c-8 0 -10 10 -2 12 c-4 8 6 14 12 8 c6 6 18 2 16 -6 c10 -4 10 -16 4 -18Z" fill="${C.green}" ${ink}/>`, { label: 'Grapes', band: C.blue });
   };
+  const ground = `<path d="M30 132 C70 122 160 142 210 130 L210 146 L30 146Z" fill="${C.ochre}" ${ink}/>`;
+  const trunk = d => `<path d="${d}" fill="${C.brown}" ${ink}/>`;
+  A.fig = () => frame(`${ground}${trunk('M110 136 C108 112 96 96 78 84 L84 76 C100 86 112 92 116 102 C118 80 130 66 146 58 L152 66 C136 78 128 96 128 136Z')}
+${[[66, 70], [96, 52], [132, 44], [166, 56], [180, 84], [104, 78], [146, 82]].map(([x, y], i) => `<path transform="translate(${x} ${y}) rotate(${(i * 47) % 50 - 25})" d="M0 16 C-6 12 -18 12 -18 4 C-12 2 -10 0 -16 -8 C-8 -12 -4 -6 -4 -6 C-6 -16 -2 -20 0 -20 C2 -20 6 -16 4 -6 C4 -6 8 -12 16 -8 C10 0 12 2 18 4 C18 12 6 12 0 16Z" fill="${C.green}" ${ink}/>`).join('')}
+${[[84, 92], [122, 66], [158, 72]].map(([x, y]) => `<path d="M${x} ${y} c4 4 8 10 8 14 c0 6 -4 8 -8 8 c-4 0 -8 -2 -8 -8 c0 -4 4 -10 8 -14Z" fill="${C.purple}" ${ink}/>`).join('')}`, { label: 'Fig tree' });
+  A.almond = () => frame(`${ground}${trunk('M112 136 C112 114 106 100 90 86 L96 80 C110 92 116 96 118 104 C122 88 134 72 152 64 L156 72 C140 82 128 100 128 136Z')}
+${leafy(100, 70, 46, 24, C.green, 34, 11)}${leafy(150, 62, 40, 22, C.green, 30, 5)}
+${[[70, 78], [104, 50], [140, 44], [172, 68], [126, 76]].map(([x, y]) => [0, 72, 144, 216, 288].map(a => `<ellipse cx="${x}" cy="${y - 6}" rx="4" ry="6" transform="rotate(${a} ${x} ${y})" fill="${C.white}" ${ink}/>`).join('') + `<circle cx="${x}" cy="${y}" r="2.6" fill="${C.red}"/>`).join('')}
+${[[88, 96], [160, 90]].map(([x, y]) => `<path d="M${x} ${y} c8 2 10 12 4 18 c-10 0 -12 -12 -4 -18Z" fill="${C.ochre}" ${ink}/>`).join('')}`, { label: 'Almond: blossom and nuts' });
+  A.tamarisk = () => frame(`${ground}${trunk('M114 138 C110 116 114 100 100 82 L106 80 C116 92 118 96 120 100 C122 84 130 72 142 62 L146 68 C134 80 126 100 126 138Z')}
+${[[70, 60, -30], [92, 44, -10], [118, 36, 0], [146, 42, 14], [170, 60, 32], [82, 82, -44], [160, 86, 40]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">${[-9, 0, 9].map(d => `<path d="M0 26 Q${d * 0.6} 8 ${d} -10" stroke="${C.green}" stroke-width="2.6" fill="none"/>${[0, 1, 2, 3, 4].map(k => `<circle cx="${d * (0.9 - k * 0.14)}" cy="${-10 + k * 6}" r="2.2" fill="${k < 3 ? C.red : C.green}" opacity="0.75"/>`).join('')}`).join('')}</g>`).join('')}`, { label: 'Tamarisk', band: C.blue });
+  A.pine = () => frame(`${ground}${trunk('M113 138 C116 112 112 86 118 62 L126 62 C130 90 124 114 128 138Z')}
+${[[120, 46, 52, 18], [86, 66, 36, 13], [158, 70, 38, 13], [100, 92, 26, 10]].map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${C.green}" ${ink}/>${[-2, -1, 0, 1, 2].map(k => `<path d="M${x + k * rx / 3} ${y + 4} l-5 -10 M${x + k * rx / 3} ${y + 4} l0 -12 M${x + k * rx / 3} ${y + 4} l5 -10" stroke="${C.black}" stroke-width="0.8"/>`).join('')}`).join('')}
+${[[140, 84], [96, 108]].map(([x, y]) => `<path d="M${x} ${y} c8 4 9 14 0 22 c-9 -8 -8 -18 0 -22Z" fill="${C.brown}" ${ink}/><path d="M${x - 5} ${y + 7} h10 M${x - 5} ${y + 13} h10" stroke="${C.ochre}"/>`).join('')}`, { label: 'Pine, species unknown', band: C.blue });
   A.myrtle = () => frame(`<path d="M20 120 C70 100 160 100 220 70" stroke="${C.brown}" stroke-width="3" fill="none"/>
 ${Array.from({ length: 16 }, (_, k) => { const x = 30 + k * 12, y = 116 - k * 3 - (k * k) / 12; return `<path transform="translate(${x} ${y}) rotate(-60)" d="M0 0 C4 -4 14 -4 18 0 C14 4 4 4 0 0Z" fill="${C.green}" ${ink}/><path transform="translate(${x} ${y}) rotate(50)" d="M0 0 C4 -4 14 -4 18 0 C14 4 4 4 0 0Z" fill="${C.green}" ${ink}/>`; }).join('')}
 ${[[90, 86], [150, 72], [196, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${C.blue}" ${ink}/>`).join('')}`, { label: 'Myrtle branch' });

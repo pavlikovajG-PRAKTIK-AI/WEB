@@ -7,6 +7,11 @@ TH.main = (function () {
     TH.world.init(document.getElementById('viewport'));
     TH.ui.init(); TH.input.init(); TH.state.initFile();
     const s = TH.state.get(); TH.act.applyStage();
+    // a game saved before the town was rebuilt may stand where a wall is now
+    const why = TH.world.blocked(s.player.x, s.player.z); if (why) { const sp = TH.STAGES[s.stage].spawn; s.player.x = sp[0]; s.player.z = sp[1]; s.player.yaw = sp[2]; }
+    // any key or click skips the closing view
+    const skip = e => { if (!TH.world.cineActive()) return; e.preventDefault(); e.stopImmediatePropagation(); TH.world.endCine(); };
+    window.addEventListener('keydown', skip, true); window.addEventListener('pointerdown', skip, true);
     if (s.over) TH.ui.showEnd(); else TH.ui.open('intro');
     TH.ui.refresh(); requestAnimationFrame(loop);
   }

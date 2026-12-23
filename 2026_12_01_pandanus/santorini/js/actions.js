@@ -133,7 +133,8 @@ TH.act = (function () {
     s.over = { how, reason: reason || null }; s.notes.tsunami = s.notes.dating = s.notes.phases = s.notes.nobodies = true;
     TH.world.setEffects(how === 'sailed' ? { haze: 0.5, plume: 0.4, ash: 0.2, fleetGone: true } : { haze: 1, plume: 1, ash: 1, dark: 0.85 });
     if (how !== 'sailed') { TH.world.quake(1); TH.audio.rumble(1); }
-    TH.state.save(); TH.ui.showEnd();
+    TH.state.save();
+    if (TH.skipScene) TH.ui.showEnd(); else { TH.ui.close('assembly'); TH.world.cine(how, () => TH.ui.showEnd()); }
   }
   return { target, setTarget, use, study, observe, applyStage, enterStage, beginStage, tick, passTime, nextStage, returnTo, openClue, answerClue, missing, clueIds, startAssembly, objection, playCard, say, noAnswer, sail, endGame, talk };
 })();
