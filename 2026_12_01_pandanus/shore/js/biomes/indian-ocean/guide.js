@@ -19,13 +19,18 @@ PS.BIOMES['indian-ocean'].guide = (function () {
           s += leaf({ x, y, L: 52 - t * 18, W: 6, a: 70 + t * 30, prof: 'linear', fill: '#5f9a3e', veins: 0 }) + leaf({ x, y, L: 52 - t * 18, W: 6, a: -150 + t * 40, prof: 'linear', fill: '#6aa648', veins: 0 }); }
         return s; },
       bark: () => { let s = trunk('#9a9182', 62, 138); for (let y = 6; y < 140; y += 13) s += path(`M62 ${y} Q100 ${y + 5} 138 ${y}`, 'none', '#5e574c', 2.2) + path(`M62 ${y + 3} Q100 ${y + 8} 138 ${y + 3}`, 'none', '#c2bbab', 1); return s; },
-      fruit: () => ell(70, 72, 46, 52, '#7ca146') + gloss(56, 52, 12, 20) + path('M110 30 L184 30 L184 120 L110 120Z', '#d9c39a') +
-        Array.from({ length: 26 }, (_, i) => path(`M${112 + (i % 13) * 5.6} ${i < 13 ? 32 : 76} q4 20 -1 42`, 'none', '#8a6238', 1.3)).join('') + circ(147, 75, 22, '#5a3d24') + circ(147, 75, 16, '#f4f1e6', '#5a3d24') + circ(140, 62, 2.5, '#2a2118') + circ(149, 60, 2.5, '#2a2118') + circ(144, 68, 2.5, '#2a2118')
+      fruit: () => { let s = ell(48, 74, 42, 56, '#7ca146') + gloss(36, 52, 9, 18);   // the whole fruit, the same cut in half, and the shell from its end
+        s += ell(124, 74, 36, 56, '#8fae4e') + ell(124, 76, 31, 49, '#c9a878');
+        for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28; s += path(`M${P(124 + Math.cos(a) * 20)} ${P(80 + Math.sin(a) * 26)} Q${P(124 + Math.cos(a + 0.2) * 26)} ${P(78 + Math.sin(a + 0.2) * 38)} ${P(124 + Math.cos(a) * 30)} ${P(76 + Math.sin(a) * 47)}`, 'none', '#8a6238', 1); }
+        s += ell(124, 82, 19, 27, '#5a3d24') + ell(124, 82, 14, 22, '#f4f1e6') + ell(124, 82, 7, 13, '#dfe9e4');
+        s += circ(178, 74, 19, '#6a4a2c') + circ(172, 68, 3.2, '#1f170f') + circ(184, 68, 3.2, '#1f170f') + circ(178, 79, 3.2, '#1f170f'); return s; }
     },
     banana: {
-      leaf: () => { let s = leaf({ x: 4, y: 80, L: 192, W: 96, a: -8, prof: 'round', fill: '#5fa046', veins: 0, vein: '#e5efc4' });
-        for (let i = 1; i < 26; i++) { const x = 4 + i * 7.2, yc = 80 - i * 7.2 * Math.tan(8 * Math.PI / 180); s += line(x, yc, x + 9, yc - 44, '#d6e8b2', 0.7) + line(x, yc, x + 9, yc + 44, '#d6e8b2', 0.7); }
-        return s + line(70, 66, 82, 24, '#f7f3e6', 3) + line(130, 66, 146, 106, '#f7f3e6', 3); },
+      leaf: () => { const blade = 'M8 84 C30 40 100 18 160 34 C180 40 194 54 196 62 C184 92 130 128 74 124 C40 120 14 104 8 84Z';
+        let s = `<clipPath id="bananaBlade"><path d="${blade}"/></clipPath>` + path(blade, '#5fa046');
+        let v = ''; for (let i = 1; i < 30; i++) { const x = 6 + i * 6.6, y = 84 - i * 0.77; v += line(x, y, x + 12, y - 70, '#cfe3a0', 0.7) + line(x, y, x + 12, y + 70, '#cfe3a0', 0.7); }
+        s += `<g clip-path="url(#bananaBlade)">${v}</g>` + path('M2 85 Q100 72 196 62', 'none', '#e5efc4', 4);
+        s += [[70, 30, 79, 77, 85, 29], [126, 27, 133, 70, 141, 30], [62, 124, 70, 82, 78, 124], [116, 116, 128, 77, 130, 112]].map(([a, b, c, d, e, f]) => path(`M${a} ${b - 4} L${c} ${d} L${e} ${f - 4}Z`.replace(/NaN/g, '0'), '#f7f3e6', OL, 0.9)).join(''); return s; },
       bark: () => { let s = trunk('#6f9a4c', 50, 150); for (let i = 0; i < 5; i++) s += path(`M${50 + i * 20} 142 Q${62 + i * 20} 70 ${54 + i * 22} -2`, 'none', '#3f6a33', 1.6); return s + dotsOn(rnd(3), 14, '#5a3b2a', 3, 54, 146, 4, 136, 2.4) + dotsOn(rnd(4), 8, '#7a3b5a', 2.5, 54, 146); },
       fruit: () => { let s = line(100, 0, 100, 130, '#6b8a3a', 6); for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) { const y = 18 + r * 32, x = 100 + (k - 2.5) * 13; s += path(`M100 ${y} Q${x} ${y + 4} ${x + (k < 3 ? -8 : 8)} ${y - 24}`, 'none', OL, 9) + path(`M100 ${y} Q${x} ${y + 4} ${x + (k < 3 ? -8 : 8)} ${y - 24}`, 'none', '#ebd24b', 7); }
         return s + ell(100, 124, 10, 16, '#7a2f4a'); }
@@ -43,19 +48,27 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       fruit: () => ell(62, 70, 34, 52, '#f08f38') + gloss(52, 46, 8, 16) + ell(140, 70, 34, 52, '#f6a14a') + ell(140, 70, 17, 36, '#e2762a') + dotsOn(rnd(9), 30, '#1d1a18', 2.6, 128, 152, 40, 100, 1)
     },
     rice: {
-      leaf: () => { let s = leaf({ x: 4, y: 110, L: 196, W: 16, a: -22, prof: 'linear', fill: '#86a64a', veins: 0, vein: '#c9d78f' }); for (let k = -2; k <= 2; k++) s += line(30, 99 + k * 1.6, 180, 38 + k * 1.2, '#a9c06a', 0.5); return s + line(10, 140, 26, 96, '#a3b66a', 7) + path('M22 100 l-6 -8 l10 2 z', '#e8e2c2') + path('M24 104 q-8 -2 -9 -7', 'none', '#e8e2c2', 1.5); },
+      leaf: () => { let s = leaf({ x: 4, y: 112, L: 150, W: 14, a: -38, prof: 'linear', fill: '#86a64a', veins: 0, vein: '#c9d78f' }) + line(10, 142, 6, 110, '#a3b66a', 8);
+        s += circ(134, 72, 58, '#fbf8ee', '#6d4e28', 3) + path('M122 130 L124 86 L150 86 L148 130', '#a3b66a') + path('M124 86 L108 16 Q140 34 152 20 L150 86Z', '#86a64a') + line(137, 86, 130, 26, '#c9d78f', 1.6);
+        s += path('M128 86 L134 56 L139 66 L143 54 L147 86Z', '#f4efd6', OL, 1);   // the ligule
+        [[124, -1], [150, 1]].forEach(([x, k]) => { s += path(`M${x} 86 q${k * 14} -2 ${k * 14} -14 q${-k * 4} 8 ${-k * 14} 6Z`, '#a9c06a', OL, 0.8); for (let i = 0; i < 4; i++) s += line(x + k * (7 + i * 2), 81 - i * 3, x + k * (13 + i * 2), 80 - i * 4, OL, 0.6); });
+        return s + line(20, 98, 80, 80, OL, 0.8, 'stroke-dasharray="3 3"'); },
       bark: () => cane(70, 12, '#9fb466', '#7f9446', 40, 22) + cane(118, 10, '#9fb466', '#7f9446', 40, 40) + `<rect x="0" y="116" width="200" height="26" fill="#6d8fa8" opacity=".55"/>`,
       fruit: () => { let s = path('M70 4 Q120 20 132 120', 'none', '#b5a24a', 2.5); for (let i = 0; i < 16; i++) { const t = i / 16, x = 70 + 1.3 * t * 60 + (i % 2 ? -9 : 9), y = 8 + t * 108; s += ell(x, y, 4, 8, i % 3 ? '#d8bf62' : '#c9a94a', i % 2 ? 25 : -25) + line(x, y - 7, x, y + 7, '#9c8236', 0.6); } return s; }
     },
     sweet_potato: {
-      leaf: () => heart({ x: 100, y: 64, s: 58, sx: 1.05, sy: 1, fill: '#5a9a48', vein: '#8a4a8a' }) + line(100, 22, 100, 2, '#7a4a6a', 3),
+      leaf: () => line(100, 2, 100, 34, '#7a4a6a', 3.5) + heart({ x: 100, y: 68, s: 58, sx: 1.05, sy: 1, fill: '#5a9a48', vein: '#8a4a8a' }) + line(100, 24, 100, 36, '#7a4a6a', 3),
       bark: () => soil + path('M0 80 Q50 70 100 84 T200 76', 'none', '#7a3f6a', 5) + [30, 90, 150].map(x => path(`M${x} 80 q-4 8 -2 16 M${x} 80 q3 9 5 15`, 'none', '#d9c7a8', 1.2) + circ(x, 80, 3, '#7a3f6a')).join('') + latex(120, 82, 0.8),
-      fruit: () => soil + ell(70, 110, 38, 17, '#b8553a', -12) + gloss(60, 104, 12, 4, -12) + ell(140, 112, 30, 14, '#a8463a', 15) + path('M150 70 l-10 -16 l20 0 z', '#d9c2ea') + circ(150, 58, 4, '#7a3f8c')
+      fruit: () => { let s = soil + path('M4 88 Q60 70 112 86 T196 80', 'none', '#7a3f6a', 4) + leaf({ x: 46, y: 80, L: 30, W: 26, a: -110, prof: 'ovate', fill: '#5a9a48', vein: '#8a4a8a' });
+        s += line(100, 84, 96, 100, '#7a3f6a', 3) + line(114, 86, 132, 102, '#7a3f6a', 3) + ell(72, 112, 36, 16, '#b8553a', -14) + gloss(62, 106, 12, 4, -14) + ell(148, 114, 30, 13, '#a8463a', 14);
+        s += line(150, 81, 152, 52, '#6a8a3a', 2.5) + path('M152 52 L134 24 Q143 14 152 20 Q161 14 170 24Z', '#d9c2ea') + ell(152, 22, 12, 5, '#7a3f8c') + [138, 152, 166].map(x => line(152, 50, x, 24, '#9a6ab0', 0.8)).join(''); return s; }
     },
     taro: {
       leaf: () => heart({ x: 100, y: 62, s: 64, sx: 0.95, sy: 1.25, fill: '#3f7d45', vein: '#a8cf8a', peltate: true }) + ell(70, 50, 4, 3, '#dff2ff', 0, '#9fc5dd', 0.6) + ell(120, 80, 5, 3.5, '#dff2ff', 0, '#9fc5dd', 0.6),
       bark: () => soil + [70, 100, 130].map((x, i) => path(`M${x} 96 Q${x + (i - 1) * 10} 50 ${x + (i - 1) * 30} -2`, 'none', OL, 12) + path(`M${x} 96 Q${x + (i - 1) * 10} 50 ${x + (i - 1) * 30} -2`, 'none', i === 1 ? '#7a5a8a' : '#5b8a4a', 10)).join('') + ell(100, 104, 26, 14, '#7a5a44'),
-      fruit: () => soil + ell(100, 100, 44, 32, '#7a5a44') + [80, 92, 104, 116].map(y => path(`M62 ${y} Q100 ${y + 6} 138 ${y}`, 'none', '#4a3426', 1.4)).join('') + ell(168, 104, 22, 18, '#ece2ee') + dotsOn(rnd(5), 14, '#b49ac0', 1.4, 152, 184, 92, 116, 1)
+      fruit: () => { let s = soil + ell(78, 98, 44, 32, '#7a5a44') + [78, 90, 102, 114].map(y => path(`M40 ${y} Q78 ${y + 7} 116 ${y}`, 'none', '#4a3426', 1.6)).join('');
+        const r = rnd(77); for (let i = 0; i < 70; i++) { const a = r() * 6.28, x = 78 + Math.cos(a) * 43, y = 98 + Math.sin(a) * 31; s += line(x, y, x + Math.cos(a) * 7 + (r() - 0.5) * 4, y + Math.sin(a) * 7 + (r() - 0.5) * 4, '#3a281a', 0.8); }
+        return s + ell(164, 80, 30, 28, '#7a5a44') + ell(164, 80, 25, 23, '#ece2ee') + dotsOn(rnd(5), 26, '#8a6aa0', 1.4, 146, 182, 64, 96, 1); }
     },
     cassava: {
       leaf: () => { let s = line(100, 140, 100, 90, '#a5463a', 3); for (let i = 0; i < 7; i++) s += leaf({ x: 100, y: 90, L: 70 - Math.abs(i - 3) * 9, W: 15, a: -180 + i * 30, prof: 'lance', fill: '#4f8a46', veins: 0, vein: '#e8c0b0' }); return s; },
@@ -63,25 +76,39 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       fruit: () => soil + line(100, 92, 100, 40, '#8c7a64', 7) + [-1, -0.4, 0.4, 1].map(k => { const d = `M100 96 Q${P(100 + k * 30)} 104 ${P(100 + k * 62)} 136`; return path(d, 'none', OL, 15, 'stroke-linecap="round"') + path(d, 'none', '#9e7a56', 12, 'stroke-linecap="round"'); }).join('') + circ(170, 40, 20, '#f4efe0', '#7a5a3e', 4) + circ(170, 40, 3, '#d8cfb0', 'none')
     },
     breadfruit: {
-      leaf: () => { let s = leaf({ x: 10, y: 74, L: 186, W: 34, a: 0, prof: 'ell', fill: '#2f6a35', vein: '#d9e6a8', veins: 0 }); for (let i = 0; i < 4; i++) { const x = 40 + i * 36; s += leaf({ x, y: 74, L: 52 - i * 4, W: 22, a: -62, prof: 'ell', fill: '#2f6a35', vein: '#d9e6a8', veins: 2 }) + leaf({ x, y: 74, L: 52 - i * 4, W: 22, a: 62, prof: 'ell', fill: '#2f6a35', vein: '#d9e6a8', veins: 2 }); } return s + line(10, 74, 192, 74, '#d9e6a8', 1.6); },
+      leaf: () => { const half = [[14, 70], [40, 52], [46, 16], [58, 14], [68, 50], [86, 8], [100, 8], [106, 46], [130, 12], [144, 16], [140, 48], [170, 30], [178, 38], [166, 56], [194, 70]];
+        const sm = pts => pts.map((q, i) => i === 0 ? '' : ` Q${pts[i - 1][0]} ${pts[i - 1][1]} ${(pts[i - 1][0] + q[0]) / 2} ${(pts[i - 1][1] + q[1]) / 2}`).join('');
+        const all = half.concat(half.slice(0, -1).reverse().map(([x, y]) => [x, 140 - y]));
+        let s = line(0, 70, 18, 70, '#5b6b32', 4) + path(`M14 70` + sm(all) + 'Z', '#2f6a35') + line(14, 70, 190, 70, '#d9e6a8', 2.4);   // one blade, lobed almost to the midrib
+        [[34, 52, 17], [62, 93, 12], [96, 137, 14], [130, 172, 36]].forEach(([x, tx, ty]) => { s += line(x, 70, tx, ty, '#d9e6a8', 1.4) + line(x, 70, tx, 140 - ty, '#d9e6a8', 1.4); });
+        return s + gloss(80, 58, 30, 4, 0); },
       bark: () => trunk('#8d8a7e') + latex(80, 30) + latex(118, 62, 1.2) + latex(92, 100) + dotsOn(rnd(11), 20, '#a8a597', 2, 58, 142, 4, 136, 1.6),
       fruit: () => circ(100, 70, 56, '#8fb53c') + scales(100, 70, 56, 56, '#a3c552', '#6b8a2a', 9) + gloss(80, 44, 14, 8)
     },
     winged_bean: {
       leaf: () => line(100, 140, 100, 78, '#5a8a3a', 2.5) + leaf({ x: 100, y: 78, L: 62, W: 40, a: -90, prof: 'ovate', fill: '#4d9150' }) + leaf({ x: 100, y: 84, L: 58, W: 36, a: -165, prof: 'ovate', fill: '#4d9150' }) + leaf({ x: 100, y: 84, L: 58, W: 36, a: -15, prof: 'ovate', fill: '#4d9150' }),
-      bark: () => `<rect x="92" y="-2" width="16" height="144" fill="#c9b77a" stroke="${OL}"/>` + Array.from({ length: 6 }, (_, i) => path(`M88 ${8 + i * 24} Q100 ${2 + i * 24} 112 ${14 + i * 24}`, 'none', '#5a8a3a', 3.5)).join(''),
+      bark: () => { let s = `<rect x="90" y="-2" width="20" height="144" fill="#c9b77a" stroke="${OL}"/>`;
+        for (let i = -1; i < 4; i++) { const y = i * 44 + 8; s += path(`M84 ${y} C84 ${y + 12} 116 ${y + 10} 116 ${y + 22}`, 'none', OL, 7) + path(`M84 ${y} C84 ${y + 12} 116 ${y + 10} 116 ${y + 22}`, 'none', '#5a8a3a', 5); }   // in front of the pole
+        for (let i = -1; i < 4; i++) { const y = i * 44 + 30; s += path(`M116 ${y} Q116 ${y + 8} 110 ${y + 10} M90 ${y + 18} Q84 ${y + 19} 84 ${y + 22}`, 'none', '#4a7a30', 5); }   // and disappearing behind it
+        return s; },
       fruit: () => `<rect x="20" y="60" width="160" height="20" rx="8" fill="#7cb04a" stroke="${OL}"/>` + [58, 82].map(y => path(`M20 ${y} ` + Array.from({ length: 16 }, (_, i) => `Q${25 + i * 10} ${y + (y < 70 ? -8 : 8)} ${30 + i * 10} ${y}`).join(' '), '#9fd06a', OL, 1)).join('') +
         `<g transform="translate(160 26)">${path('M0 -14 L5 -5 L14 0 L5 5 L0 14 L-5 5 L-14 0 L-5 -5Z', '#9fd06a')}${circ(0, 0, 4, '#e8f2c8')}</g>`
     },
     peanuts: {
-      leaf: () => line(100, 140, 100, 40, '#6a8a3a', 2) + [[70, 50], [70, 100]].map(([y, L]) => leaf({ x: 100, y, L: 46, W: 28, a: -150, prof: 'obovate', fill: '#5c9646' }) + leaf({ x: 100, y, L: 46, W: 28, a: -30, prof: 'obovate', fill: '#5c9646' })).join(''),
+      leaf: () => line(100, 142, 100, 62, '#6a8a3a', 2.5) + [[64, -165, 56], [64, -15, 56], [62, -125, 50], [62, -55, 50]].map(([y, a, L]) => leaf({ x: 100, y: y + (Math.abs(a + 90) > 50 ? 16 : 0), L, W: 30, a, prof: 'obovate', fill: '#5c9646' })).join(''),
       bark: () => soil + path('M0 84 Q60 74 120 82 T200 76', 'none', '#6a8a3a', 4) + Array.from({ length: 40 }, (_, i) => line(i * 5, 80 - Math.sin(i) * 2, i * 5 + 1, 74 - Math.sin(i) * 2, '#d9e2b0', 0.7)).join('') + path('M120 82 Q126 96 124 112', 'none', '#a3b06a', 2.2) + circ(124, 114, 3, '#c9a06a'),
-      fruit: () => soil + path('M40 104 C40 84 80 84 92 98 C104 112 140 84 160 100 C176 114 150 132 128 122 C110 114 96 132 70 126 C48 122 40 116 40 104Z', '#d8b98a') + Array.from({ length: 9 }, (_, i) => line(52 + i * 12, 92, 58 + i * 12, 126, '#a58a5a', 0.8)).join('')
+      fruit: () => { const d = 'M40 104 C40 84 80 84 92 98 C104 112 140 84 160 100 C176 114 150 132 128 122 C110 114 96 132 70 126 C48 122 40 116 40 104Z';
+        let n = ''; for (let i = -6; i < 16; i++) n += path(`M${40 + i * 12} 82 q14 24 26 50 M${70 + i * 12} 82 q-14 24 -26 50`, 'none', '#a58a5a', 0.9);
+        return soil + `<clipPath id="peanutPod"><path d="${d}"/></clipPath>` + path(d, '#d8b98a') + `<g clip-path="url(#peanutPod)">${n}</g>` + path(d) + line(40, 104, 22, 92, '#a3b06a', 2.5); }
     },
     moringa: {
       leaf: () => { let s = line(10, 120, 190, 30, '#7a9a4a', 1.6); for (let i = 1; i < 6; i++) { const x = 10 + i * 30, y = 120 - i * 15; s += line(x, y, x + 6, y - 34, '#7a9a4a', 1) + line(x, y, x + 26, y + 14, '#7a9a4a', 1); for (let k = 1; k < 4; k++) s += ell(x + k * 1.6 - 7, y - k * 10, 5, 3.6, '#6aa848', 10, OL, 0.6) + ell(x + k * 1.6 + 7, y - k * 10, 5, 3.6, '#6aa848', -10, OL, 0.6) + ell(x + k * 7, y + k * 3.6 - 7, 5, 3.6, '#6aa848', 30, OL, 0.6); } return s; },
       bark: () => trunk('#c9c3b0') + fissures(rnd(21), '#9a9380', 9, 58, 142, 0.5) + dotsOn(rnd(22), 30, '#e5e0d0', 3, 58, 142),
-      fruit: () => [70, 100, 130].map((x, i) => path(`M${x} 0 Q${x - 6 + i * 6} 70 ${x - 10 + i * 10} 138`, 'none', OL, 9) + path(`M${x} 0 Q${x - 6 + i * 6} 70 ${x - 10 + i * 10} 138`, 'none', '#7a9a3a', 7) + path(`M${x} 0 Q${x - 6 + i * 6} 70 ${x - 10 + i * 10} 138`, 'none', '#a9c36a', 1.2)).join('')
+      fruit: () => { const pod = (x, c) => { const d = `M${x} 2 Q${x - 8} 70 ${x} 138`; return path(d, 'none', OL, 12, 'stroke-linecap="round"') + path(d, 'none', c, 10, 'stroke-linecap="round"') + path(d, 'none', '#c4d88a', 1.4); };
+        let s = pod(30, '#7a9a3a') + pod(58, '#6f8f34');
+        s += path('M112 6 Q88 70 108 136 Q100 70 112 6Z', '#a8925a') + path('M118 6 Q152 70 116 136 Q136 70 118 6Z', '#b8a468');   // a ripe pod splitting open
+        [[118, 40], [124, 70], [118, 100], [172, 96]].forEach(([x, y]) => { for (let k = 0; k < 3; k++) { const a = k * 2.09 + y; s += path(`M${x} ${y} Q${P(x + Math.cos(a - 0.5) * 13)} ${P(y + Math.sin(a - 0.5) * 13)} ${P(x + Math.cos(a) * 14)} ${P(y + Math.sin(a) * 14)} Q${P(x + Math.cos(a + 0.5) * 9)} ${P(y + Math.sin(a + 0.5) * 9)} ${x} ${y}Z`, '#efe6c8', '#8a7a52', 0.8); } s += circ(x, y, 5, '#6a5232'); });
+        return s + path('M170 18 L190 50 L150 50Z', '#8aa84a', OL, 1.4) + circ(170, 40, 6, '#efe6c8'); }
     },
     avocado: {
       leaf: () => line(6, 74, 30, 74, '#6b6a3a', 3) + leaf({ x: 28, y: 74, L: 166, W: 66, a: 0, prof: 'ell', fill: '#2f6a35', veins: 8, vein: '#b9d296' }) + gloss(100, 60, 40, 7, -4),
@@ -90,7 +117,10 @@ PS.BIOMES['indian-ocean'].guide = (function () {
     },
     guava: {
       leaf: () => leaf({ x: 10, y: 72, L: 180, W: 70, a: 0, prof: 'ell', fill: '#6a9a4a', veins: 12, vein: '#3d6a2e' }) + gloss(100, 58, 50, 6, 0),
-      bark: () => trunk('#b06a3e') + Array.from({ length: 9 }, (_, i) => { const r = rnd(40 + i); return path(`M${60 + r() * 70} ${r() * 120} q${8 + r() * 14} ${-6 + r() * 10} ${20 + r() * 12} ${4 + r() * 8} q-12 ${8 + r() * 6} -26 ${-2}Z`, i % 2 ? '#9db08a' : '#c9cdb0', OL, 0.6); }).join(''),
+      bark: () => { let s = trunk('#b06a3e'); const r = rnd(40);
+        [[72, 8, 30, 34], [106, 40, 28, 44], [64, 74, 26, 30], [100, 100, 34, 36]].forEach(([x, y, w, h], i) => { s += path(`M${x} ${y + 6} q${w * 0.5} ${-10} ${w} ${-2} q${-4 + r() * 8} ${h * 0.5} ${-3} ${h} q${-w * 0.5} ${8} ${-w + 6} ${-2} q${-8} ${-h * 0.4} ${-3} ${-h + 4}Z`, i % 2 ? '#9db08a' : '#b9c4a0', 'none', 0); });   // bare patches
+        s += path('M106 42 q18 -10 30 0 q-6 12 2 24 q-20 -4 -32 -24Z', '#d08a58', OL, 1.2) + path('M66 76 q-14 6 -12 24 q10 -8 24 -6Z', '#d08a58', OL, 1.2);   // thin flakes curling away
+        return s; },
       fruit: () => circ(64, 72, 44, '#c9d36a') + gloss(50, 52, 10, 14) + path('M64 116 l-6 8 l6 -3 l6 3 z', '#5e4a2a') + circ(146, 72, 44, '#c9d36a') + circ(146, 72, 36, '#ee9a9a') + dotsOn(rnd(44), 24, '#f6e8c8', 2.2, 126, 166, 52, 92, 1)
     },
     calamansi: {
@@ -101,7 +131,8 @@ PS.BIOMES['indian-ocean'].guide = (function () {
     mango: {
       leaf: () => line(4, 74, 20, 74, '#6b5a3a', 2.5) + leaf({ x: 18, y: 74, L: 178, W: 38, a: -2, prof: 'lance', fill: '#2e6a33', veins: 12, vein: '#b8d090' }) + leaf({ x: 30, y: 120, L: 120, W: 20, a: 6, prof: 'lance', fill: '#a8503a', veins: 6, vein: '#e0a080' }),
       bark: () => trunk('#4e4a44') + fissures(rnd(61), '#222', 14, 58, 142, 0.8) + path('M96 50 l8 0 l-2 16 l-4 0z', '#e8d9b0') + path('M100 66 q-5 10 0 18 q4 -6 0 -18Z', '#d9a33a', '#8a6a20', 0.8),
-      fruit: () => path('M50 120 C14 110 20 40 66 26 C110 14 160 40 160 84 C160 124 96 132 50 120Z', '#e2a63a') + path('M66 26 C90 18 140 30 156 66 C130 50 100 40 66 26Z', '#d0603a', 'none') + line(66, 26, 70, 4, '#5b6b32', 3) + gloss(70, 60, 22, 8, -15)
+      fruit: () => path('M24 112 C4 90 14 42 46 36 C78 28 112 50 112 82 C112 118 56 134 24 112Z', '#e2a63a') + path('M46 36 C66 30 100 44 110 68 C90 54 68 46 46 36Z', '#d0603a', 'none') + path('M46 36 Q52 16 66 2', 'none', '#5b6b32', 3) + gloss(42, 62, 18, 7, -15) +
+        path('M136 110 C120 92 126 48 152 42 C180 36 198 58 196 84 C194 114 156 128 136 110Z', '#f2b83a') + ell(160, 80, 18, 28, '#e8d9a8', 20) + Array.from({ length: 30 }, (_, i) => { const a = i / 30 * 6.28, c = Math.cos(a) * 18, d = Math.sin(a) * 28, x = 160 + c * 0.94 - d * 0.34, y = 80 + c * 0.34 + d * 0.94; return line(x, y, x + (x - 160) * 0.28, y + (y - 80) * 0.18, '#8a6a30', 0.8); }).join('')
     },
     passionfruit: {
       leaf: () => line(100, 140, 100, 92, '#5a8a3a', 2.5) + [-150, -90, -30].map(a => leaf({ x: 100, y: 92, L: 74, W: 34, a, prof: 'ovate', fill: '#3f8a46', serr: 22, amp: 0.05, veins: 4 })).join('') + path('M100 100 q30 6 34 24 q4 12 -8 12 q-8 -2 -4 -10 q6 -6 10 4', 'none', '#6a9a3a', 1.6),
@@ -109,27 +140,33 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       fruit: () => circ(70, 72, 46, '#5a2a5a') + Array.from({ length: 7 }, (_, i) => path(`M${44 + i * 8} ${50 + (i % 3) * 14} q6 4 12 0`, 'none', '#3a1a3a', 1)).join('') + gloss(54, 50, 10, 6) + circ(150, 72, 42, '#5a2a5a') + circ(150, 72, 34, '#f0c53a') + dotsOn(rnd(71), 26, '#1d1a18', 2.4, 128, 172, 50, 94, 1)
     },
     jackfruit: {
-      leaf: () => line(4, 74, 24, 74, '#5b5a3a', 2.5) + leaf({ x: 22, y: 74, L: 170, W: 74, a: 0, prof: 'obovate', fill: '#2a5e30', veins: 7, vein: '#9dbb80' }) + gloss(110, 58, 40, 6, 0),
-      bark: () => trunk('#7d7a6e') + fissures(rnd(81), '#4e4a40', 6, 58, 142, 0.5) + latex(86, 24) + path('M140 60 L176 64 L176 140 L136 140Z', '#8aa83c') + scales(160, 100, 20, 40, '#a3bf4a', '#5a6a20', 6) + latex(120, 96, 1.1),
+      leaf: () => line(4, 60, 24, 60, '#5b5a3a', 2.5) + leaf({ x: 22, y: 60, L: 150, W: 70, a: 0, prof: 'obovate', fill: '#2a5e30', veins: 7, vein: '#9dbb80' }) + gloss(100, 46, 34, 5, 0) +
+        path('M112 118 Q130 108 140 90 Q154 88 150 104 Q166 96 182 100 Q196 110 180 118 Q192 132 174 134 Q156 138 150 124 Q140 140 126 132 Q124 124 112 118Z', '#4f8a44') + line(96, 118, 184, 116, '#cfe3a8', 1.4),
+      bark: () => { let s = trunk('#7d7a6e', 20, 100) + fissures(rnd(81), '#4e4a40', 6, 24, 96, 0.5) + latex(40, 24) + latex(62, 40, 1.1);
+        s += path('M98 30 Q128 34 138 46', 'none', '#6a5a3a', 6) + ell(144, 88, 36, 44, '#9ab53c') + scales(144, 88, 36, 44, '#a9c450', '#5a6a20', 7) + gloss(132, 64, 7, 10); return s; },
       fruit: () => ell(100, 74, 84, 54, '#9ab53c') + Array.from({ length: 140 }, (_, i) => { const r = rnd(900 + i), a = r() * 6.28, d = Math.sqrt(r()) * 0.92, x = 100 + Math.cos(a) * 84 * d, y = 74 + Math.sin(a) * 54 * d; return `<path d="M${P(x)} ${P(y - 3)} l3 1.5 l0 3 l-3 1.5 l-3 -1.5 l0 -3z" fill="#b2c95a" stroke="#5a6a20" stroke-width=".6"/>`; }).join('')
     },
     starfruit: {
       leaf: () => { let s = line(6, 100, 194, 40, '#6a7a3a', 1.6); for (let i = 1; i < 5; i++) { const x = 6 + i * 40, y = 100 - i * 13; s += leaf({ x, y, L: 36, W: 20, a: -110, fill: '#3f7d45', veins: 2 }) + leaf({ x, y, L: 36, W: 20, a: 50, fill: '#3f7d45', veins: 2 }); } return s + leaf({ x: 190, y: 42, L: 10, W: 1, veins: 0 }); },
       bark: () => trunk('#8f8a7c') + dotsOn(rnd(91), 16, '#a7a294', 2.4),
-      fruit: () => path('M20 72 C20 40 60 30 100 34 C140 30 180 40 180 72 C180 104 140 114 100 110 C60 114 20 104 20 72Z', '#e8c53a') + [46, 60, 84, 98].map(y => path(`M24 ${72 + (y - 72) * 0.4} Q100 ${y} 176 ${72 + (y - 72) * 0.4}`, 'none', '#a88a1a', 1.2)).join('') + gloss(80, 50, 40, 6, 0) +
-        `<g transform="translate(160 24)">${path('M0 -16 L5 -5 L15 -5 L7 3 L10 14 L0 7 L-10 14 L-7 3 L-15 -5 L-5 -5Z', '#f2da6a')}</g>`
+      fruit: () => { let s = path('M14 74 Q40 40 104 36 Q146 38 162 66 Q166 74 162 82 Q146 110 104 112 Q40 108 14 74Z', '#e8c53a') + path('M14 74 Q60 24 150 46', 'none', OL, 1.4) + path('M14 74 Q60 124 150 102', 'none', OL, 1.4);
+        s += path('M14 74 Q60 24 150 46 Q100 50 14 74Z', '#f4d75a') + path('M14 74 Q80 62 162 70 L162 78 Q80 84 14 74Z', '#c9a828') + path('M14 74 Q70 98 150 102 Q100 112 14 74Z', '#d8b430') + gloss(80, 56, 36, 4, -6);
+        const star = Array.from({ length: 10 }, (_, i) => { const a = -1.5708 + i * 0.6283, rr = i % 2 ? 9 : 24; return `${P(174 + Math.cos(a) * rr)} ${P(30 + Math.sin(a) * rr)}`; });
+        return s + path('M' + star.join(' L') + 'Z', '#f2da6a') + [0, 1, 2, 3, 4].map(k => ell(174 + Math.cos(k * 1.2566) * 6, 30 + Math.sin(k * 1.2566) * 6, 1.6, 2.6, '#8a6a20', k * 72)).join(''); }
     },
     soursop: {
       leaf: () => line(4, 74, 22, 74, '#5b5a3a', 2.5) + leaf({ x: 20, y: 74, L: 172, W: 64, a: 0, prof: 'obovate', fill: '#2f6a36', veins: 8, vein: '#a3c48a' }) + gloss(110, 60, 40, 5, 0),
       bark: () => trunk('#857565') + dotsOn(rnd(101), 40, '#c9bda8', 1.8),
-      fruit: () => path('M40 50 C40 10 100 8 120 30 C150 60 140 130 90 132 C50 132 40 90 40 50Z', '#4f7a3a') + Array.from({ length: 32 }, (_, i) => { const r = rnd(200 + i), x = 50 + r() * 80, y = 22 + r() * 100; return path(`M${P(x)} ${P(y)} q4 -2 6 -8`, 'none', '#2d4a24', 2.2, 'stroke-linecap="round"'); }).join('') +
-        ell(165, 80, 28, 40, '#f4f1e6') + dotsOn(rnd(102), 7, '#1d1a18', 3, 150, 180, 56, 104, 0.7)
+      fruit: () => path('M24 50 C24 10 84 8 104 30 C134 60 124 130 74 132 C34 132 24 90 24 50Z', '#4f7a3a') + Array.from({ length: 34 }, (_, i) => { const r = rnd(200 + i), x = 34 + r() * 76, y = 26 + r() * 96; return path(`M${P(x)} ${P(y)} q6 -2 6 -10`, 'none', '#2d4a24', 2.6, 'stroke-linecap="round"'); }).join('') +
+        ell(160, 76, 32, 48, '#4f7a3a') + ell(160, 76, 28, 44, '#f4f1e6') + Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.28; return path(`M160 76 q${P(Math.cos(a + 0.3) * 12)} ${P(Math.sin(a + 0.3) * 20)} ${P(Math.cos(a) * 26)} ${P(Math.sin(a) * 42)}`, 'none', '#d9d2bc', 0.9); }).join('') + [[150, 52], [170, 60], [146, 80], [174, 88], [156, 104], [168, 110], [160, 40]].map(([x, y]) => ell(x, y, 3, 5, '#1d1a18')).join('')
     },
     dragonfruit: {
       leaf: () => { let s = path('M10 60 Q100 52 190 60 L190 84 Q100 92 10 84Z', '#5c9a54') + path('M10 72 Q100 72 190 72', 'none', '#3f7a3a', 2); for (let i = 0; i < 7; i++) { const x = 22 + i * 26; s += circ(x, 58 - Math.sin(i) * 1, 3, '#d9d0b0', OL, 0.6) + line(x, 55, x - 3, 47, OL, 0.8) + line(x, 55, x + 3, 47, OL, 0.8) + circ(x + 13, 86, 3, '#d9d0b0', OL, 0.6) + line(x + 13, 89, x + 10, 97, OL, 0.8); } return s; },
       bark: () => path('M60 -2 Q66 30 58 60 Q66 90 60 142 L140 142 Q134 90 142 60 Q134 30 140 -2Z', '#5c9a54') + line(100, -2, 100, 142, '#3f7a3a', 3) + [20, 60, 100].map(y => path(`M60 ${y} q-14 4 -24 18 M60 ${y + 4} q-10 10 -12 22`, 'none', '#a58a5a', 1.6)).join(''),
-      fruit: () => ell(80, 78, 46, 54, '#d0306a') + [[-1, -30], [1, -26], [-1, 0], [1, 6], [-1, 30], [1, 30]].map(([sd, dy]) => path(`M${80 + sd * 20} ${78 + dy} q${sd * 24} -6 ${sd * 30} -22 q${-sd * 8} 14 ${-sd * 30} 22Z`, '#d0306a', OL, 1) + path(`M${80 + sd * 44} ${56 + dy} l${sd * 6} -6`, 'none', '#7ab04a', 3)).join('') +
-        ell(160, 78, 30, 40, '#fbf6f2') + dotsOn(rnd(111), 40, '#1d1a18', 1.1, 138, 182, 46, 110, 1)
+      fruit: () => { let s = ell(72, 80, 46, 54, '#d0306a');
+        [[-1, -24], [1, -30], [-1, 6], [1, 0], [-1, 34], [1, 30], [0, -40], [0, 8]].forEach(([sd, dy]) => { const x = 72 + sd * 24, y = 80 + dy, tx = x + sd * 36 + (sd ? 0 : 6), ty = y - 24;   // each scale ends in its own green tip
+          s += path(`M${x - 9} ${y + 8} Q${x + sd * 20} ${y - 2} ${tx} ${ty} Q${x + sd * 6} ${y - 14} ${x + 9} ${y - 6}Z`, '#d8407a') + path(`M${P(tx + (x - tx) * 0.3 - 3)} ${P(ty + (y - ty) * 0.3 - 2)} L${tx} ${ty} L${P(tx + (x - tx) * 0.3 + 3)} ${P(ty + (y - ty) * 0.3 + 2)}Z`, '#7ab04a', OL, 0.8); });
+        return s + ell(160, 80, 32, 42, '#d0306a') + ell(160, 80, 27, 37, '#fbf6f2') + dotsOn(rnd(111), 40, '#1d1a18', 1.1, 140, 180, 50, 110, 1); }
     },
     rambutan: {
       leaf: () => line(6, 100, 194, 50, '#6a6a3a', 1.6) + [1, 2, 3].map(i => leaf({ x: 6 + i * 48, y: 100 - i * 13, L: 54, W: 26, a: -120, fill: '#2f6a36', veins: 3 }) + leaf({ x: 6 + i * 48, y: 100 - i * 13, L: 54, W: 26, a: 40, fill: '#2f6a36', veins: 3 })).join(''),
@@ -144,7 +181,9 @@ PS.BIOMES['indian-ocean'].guide = (function () {
     chili: {
       leaf: () => line(6, 74, 30, 74, '#5a7a3a', 2) + leaf({ x: 28, y: 74, L: 160, W: 64, a: 0, prof: 'ovate', fill: '#488a43', veins: 6 }) + gloss(96, 62, 36, 5, 0),
       bark: () => path('M100 142 L100 70 L60 10 M100 70 L146 6', 'none', OL, 12) + path('M100 142 L100 70 L60 10 M100 70 L146 6', 'none', '#5e8a3e', 9.5) + line(97, 140, 97, 74, '#7a6a3a', 3),
-      fruit: () => [[60, -10], [100, 0], [140, 12]].map(([x, a]) => `<g transform="rotate(${a} ${x} 70)">${path(`M${x - 8} 40 C${x - 12} 80 ${x - 4} 110 ${x} 122 C${x + 4} 110 ${x + 12} 80 ${x + 8} 40Z`, '#d8282a')}${gloss(x - 3, 70, 2, 16, 0)}${path(`M${x - 9} 40 q9 -8 18 0`, '#4a7a2a')}${line(x, 34, x, 20, '#4a7a2a', 2.5)}</g>`).join('')
+      fruit: () => [[34, -10], [72, 0], [110, 12]].map(([x, a]) => `<g transform="rotate(${a} ${x} 70)">${path(`M${x - 8} 40 C${x - 12} 80 ${x - 4} 110 ${x} 122 C${x + 4} 110 ${x + 12} 80 ${x + 8} 40Z`, '#d8282a')}${gloss(x - 3, 70, 2, 16, 0)}${path(`M${x - 9} 40 q9 -8 18 0`, '#4a7a2a')}${line(x, 34, x, 20, '#4a7a2a', 2.5)}</g>`).join('') +
+        path('M140 26 C132 70 154 116 166 136 C178 116 196 70 188 26Z', '#d8282a') + path('M147 34 C143 70 156 104 165 120 C174 104 185 70 181 34Z', '#f08a72', OL, 0.8) + path('M157 30 Q160 70 165 98 Q170 70 171 30Z', '#f6e2c0', OL, 0.9) +
+        [[158, 44], [170, 50], [160, 60], [169, 68], [161, 76], [167, 84], [152, 52], [177, 62], [164, 92]].map(([x, y]) => circ(x, y, 3.2, '#f4e6a8', '#8a7030', 0.8)).join('') + path('M140 26 q24 -10 48 0', '#4a7a2a') + line(164, 20, 164, 4, '#4a7a2a', 3)
     },
     aloe: {
       leaf: () => { let s = leaf({ x: 6, y: 96, L: 192, W: 44, a: -14, prof: 'sword', fill: '#6f9e7c', veins: 0, vein: '#8fb89a' }); for (let i = 1; i < 14; i++) { const t = i / 14, w = PROF.sword(t) * 22; const p1 = tr(6, 96, -14 * Math.PI / 180, t * 192, -w), p2 = tr(6, 96, -14 * Math.PI / 180, t * 192, w); s += thorn(p1[0], p1[1], -110, 4, '#e8e6c8') + thorn(p2[0], p2[1], 70, 4, '#e8e6c8'); } return s + dotsOn(rnd(131), 18, '#d8e8d8', 2.2, 30, 150, 64, 92, 1.6); },
@@ -154,15 +193,20 @@ PS.BIOMES['indian-ocean'].guide = (function () {
     ginger: {
       leaf: () => line(100, 140, 100, 0, '#6d9a4a', 3) + Array.from({ length: 8 }, (_, i) => leaf({ x: 100, y: 130 - i * 16, L: 78, W: 18, a: i % 2 ? -18 : -162, prof: 'lance', fill: '#5c9a4a', veins: 0 })).join(''),
       bark: () => soil + [80, 100, 120].map(x => `<rect x="${x - 6}" y="0" width="12" height="96" fill="#7aa04a" stroke="${OL}"/>` + [20, 50, 80].map(y => line(x - 6, y, x + 6, y - 8, '#4a7a2a', 1)).join('')).join(''),
-      fruit: () => soil + path('M30 110 C30 90 60 92 70 100 C76 80 100 80 104 98 C116 86 140 90 140 104 C160 100 176 112 166 124 C150 136 120 126 104 130 C80 136 40 132 30 110Z', '#d8b46c') + [60, 92, 128].map(x => path(`M${x - 6} 106 q6 4 12 0`, 'none', '#9a7a3a', 1.2)).join('') + ell(176, 64, 16, 14, '#f2d870')
+      fruit: () => soil + path('M22 108 C20 88 56 90 70 98 C72 70 104 70 108 96 C120 82 146 84 146 102 C164 104 166 124 146 128 C120 120 100 134 66 128 C40 128 24 122 22 108Z', '#d8b46e') + [[50, 108], [90, 112], [128, 108], [88, 90]].map(([x, y]) => path(`M${x - 8} ${y} q8 6 16 0`, 'none', '#9a7a3a', 1.4)).join('') +
+        ell(170, 56, 24, 22, '#d8b46e') + ell(170, 56, 20, 18, '#f2d870') + ell(170, 56, 9, 8, '#e8c450') + line(152, 104, 164, 80, OL, 0.8, 'stroke-dasharray="3 3"')
     },
     marigold: {
       leaf: () => { let s = line(6, 74, 194, 74, '#5a8a3a', 1.6); for (let i = 1; i < 8; i++) s += leaf({ x: 6 + i * 23, y: 74, L: 34, W: 9, a: -68, prof: 'lance', fill: '#4a8a41', veins: 0, serr: 8, amp: 0.25 }) + leaf({ x: 6 + i * 23, y: 74, L: 34, W: 9, a: 68, prof: 'lance', fill: '#4a8a41', veins: 0, serr: 8, amp: 0.25 }); return s + dotsOn(rnd(141), 20, '#2a4a20', 0.9, 20, 180, 50, 98, 1); },
-      bark: () => path('M100 142 L100 60 L70 0 M100 60 L140 0', 'none', OL, 9) + path('M100 142 L100 60 L70 0 M100 60 L140 0', 'none', '#5a8a3a', 7) + [96, 100, 104].map(x => line(x, 140, x, 64, '#3f6a2a', 0.8)).join(''),
+      bark: () => { const d = 'M100 142 L100 72 L62 4 M100 72 L148 4'; return path(d, 'none', OL, 16) + path(d, 'none', '#5e8a3e', 13.5) + [-4, 0, 4].map(k => path(`M${100 + k} 142 L${100 + k} 72 L${62 + k} 4 M${100 + k} 72 L${148 + k} 4`, 'none', '#a9c870', 1)).join(''); },
       fruit: () => { let s = ''; for (let r = 4; r >= 0; r--) for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28 + r * 0.3; s += ell(100 + Math.cos(a) * r * 11, 70 + Math.sin(a) * r * 11, 13 - r, 9 - r * 0.6, r % 2 ? '#f5a224' : '#f2c62e', a * 57, '#b26a10', 0.8); } return s; }
     },
     bamboo: {
-      leaf: () => line(0, 80, 200, 60, '#8aa04a', 2) + [30, 80, 130].map((x, i) => leaf({ x, y: 77 - i * 5, L: 70, W: 16, a: i % 2 ? 30 : -30, prof: 'lance', fill: '#6da34d', veins: 0 })).join('') + Array.from({ length: 12 }, (_, i) => line(40 + i * 4, 68 + (i % 2), 92 + i * 2, 50, '#a6d474', 0.4)).join(''),
+      leaf: () => { let s = line(2, 116, 116, 100, '#8a9a48', 3) + [[24, 113, -40, 76], [52, 109, 34, 70], [76, 106, -26, 84], [110, 101, 6, 62]].map(([x, y, a, L]) => leaf({ x, y, L, W: 17, a, prof: 'lance', fill: '#6aa04a', veins: 0, vein: '#cfe3a0' })).join('');
+        s += circ(148, 48, 44, '#8fbf5a', '#6d4e28', 3);   // held to the light
+        for (let x = 112; x <= 184; x += 8) { const h = Math.sqrt(Math.max(0, 42 * 42 - (x - 148) ** 2)); s += line(x, 48 - h, x, 48 + h, '#4f7f30', 1.4); }
+        for (let y = 14; y <= 84; y += 7) { const w = Math.sqrt(Math.max(0, 42 * 42 - (y - 48) ** 2)); s += line(148 - w, y, 148 + w, y, '#e0f0b8', 0.8); }
+        return s + line(92, 92, 118, 76, OL, 0.8, 'stroke-dasharray="3 3"'); },
       bark: () => cane(100, 52, '#8fbf4a', '#6a9a3a', 44, 30) + `<path d="M128 30 L150 34 L146 74 L128 72Z" fill="#c9a66b" stroke="${OL}"/>` + dotsOn(rnd(151), 26, '#3a2a1a', 0.8, 130, 146, 36, 72, 2.5),
       fruit: () => soil + path('M80 96 L92 20 L108 20 L120 96Z', '#d8c88a') + [36, 54, 72, 88].map(y => path(`M${82 + (96 - y) * 0.15} ${y} L${118 - (96 - y) * 0.15} ${y - 6}`, 'none', '#8a6a3a', 1.4)).join('') + path('M92 20 L100 4 L108 20Z', '#a6b45a')
     },
@@ -170,16 +214,21 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       leaf: () => line(100, 140, 100, 104, '#6b8a3a', 3) + heart({ x: 100, y: 62, s: 56, sx: 1.15, sy: 1.05, fill: '#4f8a4a', vein: '#c9dca8' }),
       bark: () => trunk('#7a6a52') + fissures(rnd(161), '#4a3e30', 5, 58, 142, 0.5) + path('M82 10 L118 10 L114 92 L86 92Z', '#efe3c2') + Array.from({ length: 9 }, (_, i) => line(86 + i * 3.5, 12, 88 + i * 3, 90, '#c9b48a', 0.9)).join('') +
         path('M86 92 Q70 112 60 140 M94 92 Q86 118 82 140 M104 92 Q110 120 118 140 M112 92 Q132 110 146 136', 'none', '#e8d9b0', 2.6),
-      fruit: () => circ(70, 70, 46, '#f2d02e') + [0, 1, 2, 3, 4].map(i => path(`M70 70 L${P(70 + Math.cos(i * 1.257) * 46)} ${P(70 + Math.sin(i * 1.257) * 46)}`, 'none', '#d9b02a', 1)).join('') + circ(70, 70, 15, '#7a1f2a') + line(70, 70, 70, 52, '#f6e8a0', 3) +
-        circ(156, 70, 34, '#e8742a') + circ(156, 70, 11, '#6a1a22')
+      fruit: () => { const cup = (x, c, c2) => path(`M${x - 34} 40 C${x - 34} 88 ${x - 14} 104 ${x} 106 C${x + 14} 104 ${x + 34} 88 ${x + 34} 40Z`, c) + ell(x, 40, 34, 15, c2) + ell(x, 43, 13, 7, '#7a1f2a') + line(x, 43, x + 2, 22, '#f6e8a0', 3) + path(`M${x - 12} 102 L${x} 122 L${x + 12} 102 Q${x} 112 ${x - 12} 102Z`, '#6a8a3a') + line(x, 116, x, 138, '#6a8a3a', 3);
+        let s = cup(40, '#f2d02e', '#f7df55') + cup(112, '#e8742a', '#f08c44');
+        s += line(172, 138, 172, 96, '#6a8a3a', 3) + ell(172, 78, 20, 22, '#8a7a4a') + [-1, 0, 1].map(k => path(`M172 56 Q${172 + k * 24} 74 172 100`, 'none', '#5a4a28', 1.4)).join('');
+        for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28; s += line(172 + Math.cos(a) * 20, 78 + Math.sin(a) * 22, 172 + Math.cos(a) * 25, 78 + Math.sin(a) * 27, '#c9b88a', 0.8); } return s; }
     },
     sugarcane: {
-      leaf: () => leaf({ x: 4, y: 116, L: 196, W: 22, a: -24, prof: 'linear', fill: '#76a84c', veins: 0, vein: '#f2f2e0' }),
+      leaf: () => { let s = leaf({ x: 4, y: 116, L: 196, W: 22, a: -24, prof: 'linear', fill: '#76a84c', veins: 0, vein: '#f2f2e0' }); const A = -24 * Math.PI / 180;
+        for (let i = 3; i < 46; i++) { const t = i / 48, w = PROF.linear(t) * 11; [-1, 1].forEach(sd => { const a = tr(4, 116, A, t * 196, sd * w), b = tr(4, 116, A, t * 196 + 5, sd * (w + 4)), c = tr(4, 116, A, t * 196 + 4, sd * w); s += path(`M${P(a[0])} ${P(a[1])} L${P(b[0])} ${P(b[1])} L${P(c[0])} ${P(c[1])}Z`, '#d8e8b0', OL, 0.5); }); } return s; },
       bark: () => cane(100, 46, '#c9b85a', '#8a7a3a', 38, 14) + [14, 52, 90, 128].map((y, i) => ell(i % 2 ? 114 : 86, y - 9, 4, 6, '#8a7a3a', 0, OL, 0.8) + dotsOn(rnd(170 + i), 8, '#6a5a2a', 0.9, 78, 122, y + 3, y + 7, 1)).join('') + `<rect x="77" y="-2" width="46" height="144" fill="#d8e4f0" opacity=".25"/>`,
       fruit: () => `<rect x="20" y="50" width="160" height="44" rx="6" fill="#f4f0dc" stroke="${OL}"/>` + Array.from({ length: 16 }, (_, i) => line(24 + i * 10, 54, 28 + i * 10, 90, '#d8d0a8', 1)).join('') + path('M20 50 L180 50 L180 56 L20 56Z', '#c9b85a') + path('M20 88 L180 88 L180 94 L20 94Z', '#c9b85a') + drop(100, 100)
     },
     fan_palm: {
-      leaf: () => { let s = ''; for (let i = 0; i < 26; i++) { const a = (-200 + i * 9) * Math.PI / 180; s += path(`M100 112 L${P(100 + Math.cos(a) * 92)} ${P(112 + Math.sin(a) * 92)} L${P(100 + Math.cos(a + 0.16) * 92)} ${P(112 + Math.sin(a + 0.16) * 92)}Z`, i % 2 ? '#3f7f3a' : '#4f9446', OL, 0.6); } return s + line(100, 112, 100, 142, '#6a6a3a', 5) + [118, 126, 134].map(y => thorn(98, y, 200, 6, '#3a2a1a') + thorn(102, y + 3, -20, 6, '#3a2a1a')).join(''); },
+      leaf: () => { let s = ''; for (let i = 0; i < 22; i++) { const a = (-200 + i * 10.5) * Math.PI / 180, q = (da, r) => `${P(100 + Math.cos(a + da) * r)} ${P(108 + Math.sin(a + da) * r)}`;
+          s += path(`M100 108 L${q(-0.015, 66)} L${q(0.09, 98)} L${q(0.195, 66)}Z`, i % 2 ? '#3f7f3a' : '#4f9446', OL, 0.8) + path(`M100 108 L${q(0.09, 90)}`, 'none', '#2a5a2a', 0.8); }   // joined near the stalk, free points at the edge
+        return s + line(100, 108, 100, 142, '#6a6a3a', 5) + [116, 125, 134].map(y => thorn(98, y, 200, 7, '#3a2a1a') + thorn(102, y + 3, -20, 7, '#3a2a1a')).join(''); },
       bark: () => { let s = trunk('#6e6a60', 70, 130); for (let y = 4; y < 140; y += 7) s += path(`M70 ${y} Q100 ${y + 3} 130 ${y}`, 'none', '#4a463e', 1.4); return s; },
       fruit: () => path('M10 10 Q100 40 190 30', 'none', '#7a5a3a', 2.5) + Array.from({ length: 22 }, (_, i) => { const x = 20 + i * 8, y = 30 + (i % 4) * 22 + Math.sin(i) * 6; return line(x, 22 + i * 0.4, x, y - 6, '#7a5a3a', 0.8) + circ(x, y, 6, ['#c8283a', '#5a1a2a', '#2a1c1c', '#8a2a3a'][i % 4]); }).join('')
     },
@@ -190,7 +239,9 @@ PS.BIOMES['indian-ocean'].guide = (function () {
     },
     tropical_almond: {
       leaf: () => line(6, 74, 24, 74, '#6a5a3a', 3) + leaf({ x: 22, y: 74, L: 170, W: 90, a: 0, prof: 'obovate', fill: '#3f7f3a', veins: 8 }) + leaf({ x: 120, y: 120, L: 70, W: 36, a: -10, prof: 'obovate', fill: '#c8402a', veins: 4, vein: '#f0b0a0' }),
-      bark: () => trunk('#7a7064') + fissures(rnd(301), '#4a443a', 8, 58, 142, 0.6) + path('M100 40 L196 30 M100 40 L4 34', 'none', OL, 9) + path('M100 40 L196 30 M100 40 L4 34', 'none', '#7a7064', 7),
+      bark: () => { let s = `<rect x="90" y="-2" width="20" height="144" fill="#7a7064" stroke="${OL}"/>`;
+        [[24, 62], [70, 80], [118, 94]].forEach(([y, w]) => { s += path(`M92 ${y + 4} L${100 - w} ${y - 2} M108 ${y + 4} L${100 + w} ${y - 2}`, 'none', OL, 6) + path(`M92 ${y + 4} L${100 - w} ${y - 2} M108 ${y + 4} L${100 + w} ${y - 2}`, 'none', '#7a7064', 4);
+          for (let x = -w; x <= w; x += 14) { if (Math.abs(x) > 14) s += ell(100 + x, y - 8, 10, 5, '#3f7f3a', (x % 28 ? 20 : -20), OL, 0.7); } }); return s; },
       fruit: () => ell(64, 74, 30, 46, '#9ab83c') + path('M64 28 Q80 74 64 120', 'none', '#6a8a2a', 2) + gloss(54, 58, 6, 14) + ell(142, 74, 30, 46, '#d8c090') + ell(142, 74, 18, 32, '#a88a5a') + ell(142, 74, 7, 18, '#f6f0e0')
     },
     noni: {
@@ -206,11 +257,15 @@ PS.BIOMES['indian-ocean'].guide = (function () {
     beach_glory: {
       leaf: () => line(100, 140, 100, 96, '#7a3f5a', 3) + path('M100 96 C40 100 20 40 60 20 C80 10 96 30 100 46 C104 30 120 10 140 20 C180 40 160 100 100 96Z', '#4f9a48') + line(100, 96, 100, 46, '#cfe3a8', 1.6) + [[-1, 60], [1, 60], [-1, 76], [1, 76]].map(([sd, y]) => line(100, y + 10, 100 + sd * 46, y - 20, '#cfe3a8', 0.9)).join(''),
       bark: () => `<rect x="0" y="80" width="200" height="62" fill="#e8d7a6"/>` + path('M0 96 Q60 84 120 98 T200 88', 'none', '#7a3f5a', 5) + latex(84, 92, 0.8) + [40, 110, 170].map(x => path(`M${x} 94 q-4 10 -2 20 M${x} 94 q3 9 6 17`, 'none', '#d9c7a8', 1.2)).join(''),
-      fruit: () => path('M100 120 L70 40 Q100 20 130 40Z', '#d860a8') + ell(100, 40, 32, 12, '#e478b8') + ell(100, 42, 10, 5, '#6a2a5a') + Array.from({ length: 5 }, (_, i) => line(100, 118, 72 + i * 14, 42, '#b04888', 0.8)).join('')
+      fruit: () => { let s = line(100, 138, 100, 112, '#7a3f5a', 4) + path('M92 114 C94 90 70 62 40 50 L160 50 C130 62 106 90 108 114Z', '#d860a8');
+        const rim = Array.from({ length: 41 }, (_, i) => { const a = i / 40 * 6.28, k = 1 + 0.07 * Math.cos(a * 5); return `${P(100 + Math.cos(a) * 62 * k)} ${P(48 + Math.sin(a) * 30 * k)}`; });
+        s += path('M' + rim.join(' L') + 'Z', '#e478b8'); for (let i = 0; i < 5; i++) { const a = i * 1.2566 + 0.3; s += line(100, 50, 100 + Math.cos(a) * 58, 48 + Math.sin(a) * 28, '#b04888', 2); }
+        return s + ell(100, 50, 18, 9, '#6a2a5a') + line(100, 50, 100, 38, '#f6e8f0', 2) + circ(100, 36, 2.5, '#f6e8f0'); }
     },
     scaevola: {
       leaf: () => [[-40, 0], [-15, 4], [10, -2], [35, 3], [60, -4]].map(([a, d], i) => leaf({ x: 100, y: 120, L: 100 - i * 4, W: 40, a: -90 + a, prof: 'obovate', fill: '#86b86a', veins: 3, vein: '#cfe6b8' })).join('') + `<rect x="94" y="118" width="12" height="24" fill="#c9c5a0" stroke="${OL}"/>`,
-      bark: () => `<rect x="80" y="-2" width="40" height="144" fill="#b8b49a" stroke="${OL}"/>` + [20, 60, 100].map(y => ell(100, y, 8, 5, '#d8d4b8')).join('') + circ(100, 120, 12, '#f0ecd8', '#8a866a', 1),
+      bark: () => { let s = path('M60 142 L60 66 L72 56 L84 68 L96 54 L104 66 L104 142Z', '#b8b49a') + [96, 122].map(y => ell(82, y, 9, 4, '#d8d4b8')).join('') + path('M66 64 Q72 58 82 66 Q92 56 98 62 L96 80 Q82 74 68 80Z', '#fbf8ea', OL, 0.8);   // the stem, snapped
+        s += path('M96 40 L110 28 L120 42 L132 30 L140 40 L130 -2 L90 -2Z', '#b8b49a') + circ(160, 100, 28, '#b8b49a') + circ(160, 100, 20, '#fbf8ea') + dotsOn(rnd(9), 30, '#d8d2bc', 1.4, 146, 174, 86, 114, 1); return s; },
       fruit: () => { let s = ''; for (let k = 0; k < 5; k++) { const a = (-160 + k * 35) * Math.PI / 180; s += ell(60 + Math.cos(a) * 26, 80 + Math.sin(a) * 26, 9, 22, '#fbfaf3', a * 57 + 90); } return s + circ(60, 80, 6, '#e8e0a0') + circ(140, 74, 18, '#f6f4ee') + circ(166, 90, 14, '#f6f4ee') + gloss(134, 68, 5, 3); }
     },
     cerbera: {
@@ -219,34 +274,50 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       fruit: () => ell(60, 78, 32, 44, '#6f9a3a') + gloss(50, 60, 8, 14) + ell(140, 78, 32, 44, '#4a1f3a') + ell(140, 78, 22, 32, '#c8b088') + ell(140, 78, 12, 20, '#f2ecd8') + line(60, 34, 62, 14, '#5b6b32', 3) + line(140, 34, 142, 14, '#5b6b32', 3)
     },
     jatropha: {
-      leaf: () => line(100, 140, 100, 106, '#7a8a5a', 3) + heart({ x: 100, y: 62, s: 58, sx: 1.05, sy: 0.95, fill: '#4f8f46', vein: '#cfe3a8' }) + path('M44 70 l16 -6 M156 70 l-16 -6 M70 108 l8 -12 M130 108 l-8 -12', 'none', '#f7f3e6', 3),
+      leaf: () => { const d = 'M100 108 C76 120 40 118 30 92 Q48 84 52 74 C30 62 36 36 56 30 Q68 46 78 46 C78 24 90 10 100 4 C110 10 122 24 122 46 Q132 46 144 30 C164 36 170 62 148 74 Q152 84 170 92 C160 118 124 120 100 108Z';
+        return line(100, 140, 100, 106, '#7a8a5a', 3) + path(d, '#4f8f46') + [[100, 8], [56, 34], [144, 34], [36, 93], [164, 93]].map(([x, y]) => line(100, 104, x, y, '#cfe3a8', 1.3)).join(''); },
       bark: () => trunk('#9aa58e', 70, 130) + latex(96, 50, 1.2).replace('#fbfaf3', '#eef4f0') + dotsOn(rnd(341), 12, '#b8c0aa', 2, 72, 128),
-      fruit: () => ell(60, 76, 34, 40, '#e8c83a') + path('M60 36 L60 116', 'none', '#b89a20', 1.2) + gloss(48, 60, 8, 12) + [[124, 60], [156, 60], [140, 96]].map(([x, y]) => ell(x, y, 13, 19, '#1e1a18') + gloss(x - 4, y - 7, 3, 5)).join('')
+      fruit: () => { const lobes = (x, c) => ell(x - 17, 80, 22, 30, c, -12) + ell(x + 17, 80, 22, 30, c, 12) + ell(x, 78, 21, 34, c);
+        let s = line(50, 46, 50, 20, '#6a8a3a', 3) + lobes(50, '#e8c83a') + gloss(38, 66, 5, 10);
+        s += [[-26, -30], [0, 16], [26, -30]].map(([dx, rot], i) => ell(130 + dx, i === 1 ? 100 : 66, 15, 26, '#d8b430', dx * 1.4)).join('');   // split into three
+        return s + [[108, 68], [152, 68], [130, 100]].map(([x, y]) => ell(x, y, 9, 15, '#1e1a18', (x - 130)) + gloss(x - 3, y - 6, 2, 4)).join(''); }
     },
     alocasia: {
       leaf: () => line(104, 140, 100, 112, '#5b8a4a', 5) + heart({ x: 100, y: 64, s: 66, sx: 0.9, sy: 1.15, a: 180, fill: '#3f8a45', vein: '#cfe6b8' }) + circ(100, 112, 4, '#cfe6b8'),
       bark: () => `<rect x="70" y="-2" width="60" height="144" fill="#9a8a6a" stroke="${OL}"/>` + [10, 34, 58, 82, 106, 130].map(y => path(`M70 ${y} Q100 ${y + 10} 130 ${y}`, 'none', '#6a5a3a', 2)).join('') + `<rect x="70" y="-2" width="10" height="144" fill="#000" opacity=".12"/>`,
-      fruit: () => soil + `<rect x="74" y="20" width="52" height="80" rx="8" fill="#9a8a6a" stroke="${OL}"/>` + [36, 56, 76].map(y => path(`M74 ${y} Q100 ${y + 8} 126 ${y}`, 'none', '#6a5a3a', 1.6)).join('') + ell(160, 60, 18, 14, '#f2ecd8')
+      fruit: () => { let s = soil + `<rect x="30" y="20" width="52" height="80" rx="8" fill="#9a8a6a" stroke="${OL}"/>` + [36, 56, 76].map(y => path(`M30 ${y} Q56 ${y + 8} 82 ${y}`, 'none', '#6a5a3a', 1.6)).join('');
+        s += circ(142, 62, 46, '#f6f0dc', '#6d4e28', 3); const r = rnd(12); for (let i = 0; i < 34; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 32, x = 142 + Math.cos(a) * d, y = 62 + Math.sin(a) * d, b = r() * 3.14, dx = Math.cos(b) * 11, dy = Math.sin(b) * 11;
+          s += path(`M${P(x - dx)} ${P(y - dy)} L${P(x - dy * 0.1)} ${P(y + dx * 0.1)} L${P(x + dx)} ${P(y + dy)} L${P(x + dy * 0.1)} ${P(y - dx * 0.1)}Z`, '#fff', '#5a6a7a', 0.7); }   // needle crystals, much enlarged
+        return s + line(82, 50, 98, 56, OL, 0.8, 'stroke-dasharray="3 3"'); }
     },
     gloriosa: {
       leaf: () => leaf({ x: 10, y: 90, L: 150, W: 32, a: -12, prof: 'lance', fill: '#5a9a48', veins: 0 }) + path('M156 58 q22 -10 26 6 q2 14 -10 12 q-8 -2 -4 -10', 'none', '#6aa04a', 2.4),
       bark: () => path('M100 142 Q86 70 104 -2', 'none', OL, 6) + path('M100 142 Q86 70 104 -2', 'none', '#6a9a48', 4) + [20, 60, 100].map((y, i) => leaf({ x: 96, y, L: 60, W: 12, a: i % 2 ? -20 : -160, prof: 'lance', fill: '#5a9a48', veins: 0 }) + path(`M${i % 2 ? 152 : 40} ${y - 20} q${i % 2 ? 10 : -10} -8 ${i % 2 ? 14 : -14} 4`, 'none', '#6aa04a', 1.6)).join(''),
-      fruit: () => { let s = ''; for (let k = 0; k < 6; k++) { const a = (k * 60 - 90) * Math.PI / 180, x = 60 + Math.cos(a) * 34, y = 70 + Math.sin(a) * 34; s += path(`M60 70 Q${P(60 + Math.cos(a) * 20)} ${P(40 + Math.sin(a) * 20)} ${P(x)} ${P(y - 26)}`, 'none', '#e8402a', 9) + path(`M60 70 Q${P(60 + Math.cos(a) * 20)} ${P(40 + Math.sin(a) * 20)} ${P(x)} ${P(y - 26)}`, 'none', '#f2c02e', 3); } return s + soil.replace('y="92"', 'y="100"') + path('M130 104 L150 132 L170 104', 'none', OL, 13) + path('M130 104 L150 132 L170 104', 'none', '#f2ecd8', 10); }
+      fruit: () => { let s = line(66, 100, 66, 66, '#5a8a3a', 3);
+        for (let k = 0; k < 6; k++) { const sd = k % 2 ? 1 : -1, sp = [10, 26, 44][k >> 1], x = 66 + sd * sp, y = 8 + (k >> 1) * 9;   // six wavy petals bent back and up
+          const d = `M66 64 C${66 + sd * sp} 68 ${x + sd * 12} ${y + 40} ${x} ${y + 26} S${x + sd * 8} ${y + 8} ${x - sd * 2} ${y}`;
+          s += path(d, 'none', OL, 11, 'stroke-linecap="round"') + path(d, 'none', '#e8402a', 9, 'stroke-linecap="round"') + path(`M66 64 C${66 + sd * sp * 0.8} 68 ${x + sd * 6} ${y + 44} ${x} ${y + 32}`, 'none', '#f2c02e', 4, 'stroke-linecap="round"'); }
+        for (let k = -2; k <= 2; k++) s += line(66, 66, 66 + k * 17, 88 - Math.abs(k) * 3, '#8aa84a', 1.4) + ell(66 + k * 17, 89 - Math.abs(k) * 3, 4, 2.2, '#e8b830');   // long stamens spreading below
+        return s + soil.replace('y="92"', 'y="100"') + path('M130 104 L150 132 L170 104', 'none', OL, 13) + path('M130 104 L150 132 L170 104', 'none', '#f4eed8', 10); }
     },
     abrus: {
       leaf: () => { let s = line(6, 74, 194, 74, '#6a8a3a', 1.4); for (let i = 0; i < 12; i++) { const x = 14 + i * 15; s += ell(x, 66, 6, 8, '#6aa84a', 0, OL, 0.7) + ell(x, 82, 6, 8, '#6aa84a', 0, OL, 0.7); } return s; },
-      bark: () => path('M60 142 Q120 100 80 60 T120 -2', 'none', OL, 5) + path('M60 142 Q120 100 80 60 T120 -2', 'none', '#7a8a4a', 3) + path('M140 142 Q80 100 120 60 T80 -2', 'none', OL, 5) + path('M140 142 Q80 100 120 60 T80 -2', 'none', '#7a8a4a', 3),
+      bark: () => { let s = `<rect x="93" y="-2" width="14" height="144" fill="#a58a5a" stroke="${OL}"/>`;   // round another plant's stem
+        for (let i = -1; i < 4; i++) { const y = i * 40 + 10, d = `M84 ${y} C84 ${y + 12} 116 ${y + 8} 116 ${y + 20}`; s += path(d, 'none', OL, 5) + path(d, 'none', '#7a8a4a', 3) + path(`M116 ${y + 20} q0 7 -8 9 M92 ${y + 36} q-8 1 -8 4`, 'none', '#66763a', 3); } return s; },
       fruit: () => path('M30 90 Q60 40 110 52 Q70 66 30 90Z', '#c9a87a') + [[56, 70], [74, 64], [92, 58]].map(([x, y]) => ell(x, y, 7, 5.5, '#d8282a') + circ(x - 4, y, 2.6, '#111')).join('') + [[140, 76], [168, 90], [150, 110]].map(([x, y]) => ell(x, y, 13, 10, '#d8282a') + ell(x - 8, y, 5, 6, '#111') + gloss(x + 3, y - 4, 4, 2)).join('')
     },
     thespesia: {
       leaf: () => line(100, 140, 100, 104, '#6b8a3a', 3) + heart({ x: 100, y: 62, s: 56, sx: 1.0, sy: 1.12, fill: '#2f7a3a', vein: '#c9dca8' }) + gloss(84, 40, 22, 6, -10),
       bark: () => trunk('#7a6a52') + fissures(rnd(361), '#4a3e30', 6, 58, 142, 0.5) + path('M84 20 L116 20 L112 96 L88 96Z', '#efe3c2') + Array.from({ length: 8 }, (_, i) => line(88 + i * 3.5, 22, 90 + i * 3, 94, '#c9b48a', 0.9)).join(''),
-      fruit: () => circ(60, 72, 34, '#f2d02e') + circ(60, 72, 11, '#7a1f2a') + ell(146, 76, 30, 22, '#6a7a3a') + [0, 1, 2, 3, 4].map(i => line(146, 76, 146 + Math.cos(i * 1.257) * 28, 76 + Math.sin(i * 1.257) * 20, '#4a5a2a', 1)).join('') + path('M126 58 l8 -14 l12 10 l10 -12 l8 14', '#8a9a4a', OL, 1)
+      fruit: () => { const fl = (x, c) => circ(x, 66, 30, c) + [0, 1, 2, 3, 4].map(i => line(x, 66, x + Math.cos(i * 1.257) * 29, 66 + Math.sin(i * 1.257) * 29, '#00000033', 1)).join('') + circ(x, 66, 10, '#7a1f2a') + line(x, 66, x, 52, '#f6e8a0', 2.5);
+        return fl(34, '#f2d02e') + fl(100, '#e898a0') + line(62, 112, 74, 112, OL, 1.4) + path('M72 108 L80 112 L72 116Z', OL) + ell(166, 82, 29, 21, '#6a7a3a') + [0, 1, 2, 3, 4].map(i => line(166, 82, 166 + Math.cos(i * 1.257) * 27, 82 + Math.sin(i * 1.257) * 19, '#4a5a2a', 1)).join('') + path('M146 64 l8 -14 l12 10 l10 -12 l8 14', '#8a9a4a', OL, 1) + line(166, 52, 166, 30, '#6a5a3a', 3); }
     },
     mangrove: {
       leaf: () => line(100, 140, 100, 112, '#6b7a3a', 3) + leaf({ x: 100, y: 112, L: 92, W: 44, a: -90, prof: 'ovate', fill: '#2f6a34', vein: '#bcd8a0', veins: 7 }) + line(100, 20, 100, 12, '#2a3a20', 1.6) + gloss(88, 60, 16, 5, -80) + [[70, 80], [128, 74], [96, 44]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#3a2a1a" stroke="none"/>`).join(''),
-      bark: () => `<rect width="200" height="140" fill="#6f6250"/>` + [30, 70, 110, 150, 185].map((x, i) => path(`M${x} -2 C${x + 8} 50 ${x - 30 + i * 6} 90 ${x - 40 + i * 9} 142`, 'none', '#4a3a2a', 9 - (i % 2) * 2)).join('') + path('M0 118 Q60 110 120 120 T200 116 V140 H0Z', '#5a4a38') + path('M0 112 Q60 106 120 114 T200 110', 'none', '#8ab8c8', 1.4),
-      fruit: () => [0, 1, 2].map(i => line(60 + i * 40, 4, 60 + i * 40, 22, '#6b5a3a', 1.6) + ell(60 + i * 40, 28, 9, 9, '#8a6a3a') + path(`M${55 + i * 40} 34 Q${58 + i * 40} 90 ${60 + i * 40} 132 Q${63 + i * 40} 90 ${65 + i * 40} 34Z`, ['#5f7a34', '#6f8a3a', '#55702e'][i])).join('')
+      bark: () => { let s = `<rect x="84" y="-2" width="32" height="58" fill="#8a8478" stroke="${OL}"/>`;
+        [[-1, 82, 26], [1, 86, 34], [-1, 56, 40], [1, 58, 48], [-1, 30, 52], [1, 28, 62], [-1, 8, 68]].forEach(([sd, w, y]) => { const d = `M${100 + sd * 12} ${y} Q${100 + sd * w * 0.9} ${y - 6} ${100 + sd * w} 128`; s += path(d, 'none', OL, 8) + path(d, 'none', '#8a8478', 6); const r = rnd(w); for (let i = 0; i < 6; i++) { const t = 0.15 + r() * 0.6, u = 1 - t, x = u * u * (100 + sd * 12) + 2 * u * t * (100 + sd * w * 0.9) + t * t * (100 + sd * w), yy = u * u * y + 2 * u * t * (y - 6) + t * t * 128; s += circ(x, yy, 1.3, '#d8d2c0', 'none'); } });
+        return s + path('M0 118 Q60 112 120 120 T200 116 V140 H0Z', '#5a4a38') + path('M0 106 Q60 100 120 108 T200 104', 'none', '#8ab8c8', 1.6); },
+      fruit: () => path('M4 14 Q100 2 196 18', 'none', '#6a5a3a', 6) + [44, 100, 156].map((x, i) => line(x, 11, x, 24, '#6a5a3a', 2.5) + leaf({ x: x + 4, y: 10, L: 34, W: 16, a: -28, prof: 'ovate', fill: '#2f6a34', veins: 3 }) + ell(x, 31, 8, 10, '#8a6a3a') + path(`M${x - 5} 39 Q${x - 4} 90 ${x} 136 Q${x + 7} 100 ${x + 5} 39Z`, ['#5f7a34', '#6f8a3a', '#55702e'][i])).join('')
     }
   };
 
@@ -293,19 +364,19 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       fruit: H('Long <b>tapering</b> roots under the soil, with a thin brown <b>peel</b> and a thick white layer of starch beneath.', ['tapering', 'getting thinner towards one end'], ['peel', 'the outer skin of a root or fruit'], ['tuberous root', 'a root swollen with stored food'])
     },
     breadfruit: {
-      leaf: H('A huge, <b>glossy</b>, dark leaf cut deeply into finger-like <b>lobes</b>; the pale veins stand out.', ['glossy', 'shiny and smooth'], ['lobe', 'a part of a divided leaf'], ['incised', 'cut deeply']),
+      leaf: H('A huge, <b>glossy</b>, dark leaf <b>incised</b> (cut deeply) into finger-like <b>lobes</b>; the pale veins stand out.', ['glossy', 'shiny and smooth'], ['lobe', 'a part of a divided leaf'], ['incised', 'cut deeply']),
       bark: H('A smooth grey trunk; any scratch <b>weeps</b> sticky white <b>latex</b>.', ['latex', 'milky sap of some plants'], ['to weep', 'to let liquid out slowly'], ['sticky', 'that sticks to your fingers']),
       fruit: H('A round green fruit the size of a football, its skin a <b>mosaic</b> of small many-sided <b>bumps</b>.', ['mosaic', 'a pattern of many small pieces'], ['bump', 'a small raised area'], ['starchy', 'full of starch'])
     },
     winged_bean: {
       leaf: H('Each leaf has three broad, pointed <b>leaflets</b>: it is <b>trifoliate</b>, like a big bean leaf.', ['trifoliate', 'having three leaflets'], ['leaflet', 'one part of a divided leaf'], ['pointed', 'ending in a sharp tip']),
-      bark: H('A thin green stem that <b>twines</b> round a <b>support</b>; it has no tendrils.', ['to twine', 'to wind around something'], ['support', 'a pole or plant that holds something up'], ['climber', 'a plant that grows upwards on others']),
+      bark: H('A <b>climber</b> with a thin green stem that <b>twines</b> round a <b>support</b>; it has no tendrils.', ['to twine', 'to wind around something'], ['support', 'a pole or plant that holds something up'], ['climber', 'a plant that grows upwards on others']),
       fruit: H('Long green <b>pods</b> with four <b>frilly</b> wings; cut across, a pod looks like a square star.', ['pod', 'a long seed case of beans and peas'], ['frilly', 'with wavy, decorated edges'], ['wing', 'a thin flat extension'])
     },
     peanuts: {
       leaf: H('Four oval <b>leaflets</b> in two <b>pairs</b>; at night they <b>fold</b> together.', ['leaflet', 'one part of a divided leaf'], ['pair', 'two things that belong together'], ['to fold', 'to close by bending']),
       bark: H('Low, <b>hairy</b>, <b>sprawling</b> stems. After flowering a stalk, the <b>peg</b>, bends down and pushes into the soil.', ['hairy', 'covered with small hairs'], ['sprawling', 'spreading out untidily'], ['peg', 'the stalk that pushes a peanut pod into the soil']),
-      fruit: H('Under the soil ripen <b>netted</b> pods with a <b>waist</b>, each holding two or three nuts.', ['netted', 'marked with a net-like pattern'], ['waist', 'a narrow part in the middle'], ['shell', 'the hard outer case'])
+      fruit: H('Under the soil ripen <b>netted</b> pods with a <b>waist</b>, each holding two or three seeds (the "nuts").', ['netted', 'marked with a net-like pattern'], ['waist', 'a narrow part in the middle'], ['shell', 'the hard outer case'])
     },
     moringa: {
       leaf: H('A <b>feathery</b> leaf divided three times (<b>tripinnate</b>) into many tiny round leaflets.', ['feathery', 'light and finely divided like a feather'], ['tripinnate', 'divided into leaflets three times over'], ['leaflet', 'one small part of a divided leaf']),
@@ -328,7 +399,7 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       fruit: H('Tiny round citrus fruits, green turning orange, with a thin, fragrant <b>rind</b> dotted with oil.', ['rind', 'the thick skin of citrus fruit'], ['segment', 'one part inside an orange'], ['fragrant', 'with a sweet strong smell'])
     },
     mango: {
-      leaf: H('A long, narrow, <b>leathery</b> leaf. New leaves hang <b>limp</b> and are copper-red: a <b>flush</b> of young growth.', ['lance-shaped', 'long and narrow with a pointed tip (lanceolate)'], ['limp', 'soft and hanging down'], ['flush', 'a burst of new leaves']),
+      leaf: H('A long, narrow, <b>lance-shaped</b>, leathery leaf. New leaves hang <b>limp</b> and are copper-red: a <b>flush</b> of young growth.', ['lance-shaped', 'long and narrow with a pointed tip (lanceolate)'], ['limp', 'soft and hanging down'], ['flush', 'a burst of new leaves']),
       bark: H('Dark grey, rough bark. A cut oozes <b>resin</b> that smells of <b>turpentine</b>.', ['resin', 'a thick sticky liquid from trees that hardens'], ['to ooze', 'to flow out slowly'], ['turpentine', 'a strong-smelling oil from pine resin']),
       fruit: H('Kidney-shaped fruits on long stalks, green to red, with one flat, hairy <b>stone</b> inside. It is a <b>drupe</b>.', ['drupe', 'a fleshy fruit with one hard stone'], ['stone', 'the hard seed case'], ['kidney-shaped', 'curved like a bean'])
     },
@@ -353,14 +424,14 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       fruit: H('A big heart-shaped green fruit covered in soft, curved, <b>fleshy</b> spines; white <b>fibrous</b> pulp with black seeds.', ['fleshy', 'soft and thick'], ['fibrous', 'made of threads'], ['curved', 'bent like part of a circle'])
     },
     dragonfruit: {
-      leaf: H('No leaves: the green, three-winged stems do their work. Along the edges sit woolly bumps, <b>areoles</b>, with short <b>spines</b>.', ['areole', 'the small woolly spot on a cactus where spines grow'], ['spine', 'a sharp needle'], ['succulent', 'a plant with thick stems that store water']),
+      leaf: H('No leaves: the green, three-winged <b>succulent</b> stems do their work. Along the edges sit woolly bumps, <b>areoles</b>, with short <b>spines</b>.', ['areole', 'the small woolly spot on a cactus where spines grow'], ['spine', 'a sharp needle'], ['succulent', 'a plant with thick stems that store water']),
       bark: H('Fleshy, <b>three-angled</b> stems with wavy edges; <b>aerial roots</b> grip the post.', ['three-angled', 'with three sharp edges'], ['aerial root', 'a root growing in the air'], ['fleshy', 'thick and soft']),
       fruit: H('A <b>magenta</b> fruit with green-tipped <b>scales</b> like flames; white flesh full of tiny black seeds.', ['magenta', 'bright pinkish-purple'], ['scale', 'a small flat plate'], ['flame', 'the moving fire of a candle'])
     },
     rambutan: {
       leaf: H('A <b>pinnate</b> leaf with two to four <b>pairs</b> of elliptic, leathery leaflets.', ['pinnate', 'with leaflets on both sides of a stalk'], ['pair', 'a set of two'], ['elliptic', 'oval, widest in the middle']),
-      bark: H('Smooth grey-brown bark on a low, <b>spreading</b> tree.', ['spreading', 'growing wide'], ['crown', 'the top branches and leaves of a tree'], ['smooth', 'without lumps']),
-      fruit: H('Red oval fruits in <b>clusters</b>, covered in soft, rubbery <b>hairs</b>; inside, a <b>translucent</b> white flesh around one seed.', ['cluster', 'a group growing together'], ['translucent', 'letting light through, but not clear'], ['aril', 'the fleshy cover around a seed'])
+      bark: H('Smooth grey-brown bark on a low tree with a <b>spreading</b> <b>crown</b>.', ['spreading', 'growing wide'], ['crown', 'the top branches and leaves of a tree'], ['smooth', 'without lumps']),
+      fruit: H('Red oval fruits in <b>clusters</b>, covered in soft, rubbery <b>hairs</b>; inside, a <b>translucent</b> white flesh (the <b>aril</b>) around one seed.', ['cluster', 'a group growing together'], ['translucent', 'letting light through, but not clear'], ['aril', 'the fleshy cover around a seed'])
     },
     lemongrass: {
       leaf: H('Long, narrow, <b>blue-green</b> blades with rough edges, <b>arching</b> outwards; rubbed, they smell of lemon.', ['arching', 'curving like a bridge'], ['blade', 'a long narrow leaf'], ['to rub', 'to move fingers over something while pressing']),
@@ -375,7 +446,7 @@ PS.BIOMES['indian-ocean'].guide = (function () {
     aloe: {
       leaf: H('A thick, <b>fleshy</b>, grey-green leaf with soft pale <b>teeth</b> on the edges and pale <b>spots</b> when young.', ['fleshy', 'thick and juicy'], ['teeth', 'here: small points along a leaf edge'], ['spot', 'a small round mark']),
       bark: H('No stem to speak of. Cut a leaf: a clear <b>gel</b> fills it, under a thin layer of yellow, bitter <b>latex</b>.', ['gel', 'a thick, clear, jelly-like substance'], ['latex', 'here: the bitter yellow sap under the skin'], ['bitter', 'a sharp unpleasant taste']),
-      fruit: H('A tall <b>spike</b> of <b>tubular</b> yellow flowers. Nothing here is food.', ['spike', 'a long stalk with flowers along it'], ['tubular', 'shaped like a tube'], ['nectar', 'sweet liquid in flowers'])
+      fruit: H('A tall <b>spike</b> of <b>tubular</b> yellow flowers, full of <b>nectar</b>. Nothing here is food.', ['spike', 'a long stalk with flowers along it'], ['tubular', 'shaped like a tube'], ['nectar', 'sweet liquid in flowers'])
     },
     ginger: {
       leaf: H('Narrow, <b>lance-shaped</b> leaves in two neat <b>rows</b> along reed-like shoots.', ['lance-shaped', 'long, narrow and pointed'], ['row', 'a line of things'], ['shoot', 'a new young stem']),
@@ -384,7 +455,7 @@ PS.BIOMES['indian-ocean'].guide = (function () {
     },
     marigold: {
       leaf: H('A leaf divided like a feather into narrow, <b>toothed</b> segments, dotted with dark <b>oil glands</b>; the smell is sharp.', ['toothed', 'with small points along the edge'], ['segment', 'one part of something divided'], ['oil gland', 'a tiny pocket of scented oil']),
-      bark: H('A <b>ridged</b>, branching green stem.', ['ridged', 'with raised lines along it'], ['branching', 'dividing into side stems'], ['herb', 'a small soft plant']),
+      bark: H('A <b>ridged</b>, branching green stem of a soft <b>herb</b>.', ['ridged', 'with raised lines along it'], ['branching', 'dividing into side stems'], ['herb', 'a small soft plant']),
       fruit: H('Round <b>pompom</b> flower heads of hundreds of <b>ruffled</b> orange and yellow <b>florets</b>.', ['pompom', 'a round fluffy ball'], ['ruffled', 'with wavy, folded edges'], ['floret', 'one of many tiny flowers in a flower head'])
     },
     bamboo: {
@@ -428,7 +499,7 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       fruit: H('A round green ball like a golf ball, with one big oily <b>seed</b>: <b>lamp oil</b>, not food.', ['seed', 'the part that grows into a new plant'], ['lamp oil', 'oil burnt to give light'], ['inedible', 'not fit to eat'])
     },
     beach_glory: {
-      leaf: H('A thick leaf split at the tip into two rounded <b>lobes</b>, like the <b>hoof</b> of a goat.', ['lobe', 'a rounded part of a leaf'], ['hoof', 'the hard foot of a goat or horse'], ['notched', 'with a V-shaped cut']),
+      leaf: H('A thick leaf, deeply <b>notched</b> at the tip into two rounded <b>lobes</b>, like the <b>hoof</b> of a goat.', ['lobe', 'a rounded part of a leaf'], ['hoof', 'the hard foot of a goat or horse'], ['notched', 'with a V-shaped cut']),
       bark: H('Long purplish <b>runners</b> creep over the sand and root as they go; a break oozes milky <b>sap</b>.', ['runner', 'a stem that creeps along the ground'], ['to creep', 'to move slowly, low to the ground'], ['sap', 'the liquid inside a plant']),
       fruit: H('A big pink-purple <b>funnel</b>-shaped flower with a dark throat, open in the morning.', ['funnel', 'a tube wide at one end'], ['throat', 'here: the inside of a flower tube'], ['to wither', 'to dry up and die'])
     },

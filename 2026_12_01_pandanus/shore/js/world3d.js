@@ -111,6 +111,12 @@ PS.world = (function () {
   const isPet = e => { const st = PS.state.get(); return !!(st && st.pets && st.pets.tamed.some(t => t.nodeId === e.nodeId)); };
   let slopeFactor = 1, lastGrade = 0, steepWarnAt = 0, torchLight = null;
   /* Dense lawn that follows the player: tufts on a fixed 1.1 m grid (jittered), refilled within 30 m when the player has moved 8 m. */
+  /** Broad patches in the grass: some places lusher and darker, others drier and yellower. */
+  function grassPatch(c, x, z) {
+    const a = Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2.3) * Math.sin(z * 0.13 + Math.sin(x * 0.05) * 1.7);
+    if (a > 0) { c.r *= 1 + a * 0.22; c.g *= 1 - a * 0.02; c.b *= 1 - a * 0.1; } else { c.r *= 1 + a * 0.2; c.g *= 1 + a * 0.12; c.b *= 1 + a * 0.04; }
+    return c;
+  }
   const NEAR_GRASS_MAX = 7000; let nearGrass = null, nearGrassAt = null;
   function refreshNearGrass(px, pz) {
     if (!nearGrass) return;
@@ -126,13 +132,74 @@ PS.world = (function () {
         if (clear.some(c => Math.hypot(x - c.x, z - c.z) < c.r)) continue;   // no grass inside the fire ring or the hut
         const r = h(gx * 3.1, gz * 1.7), sc = 0.7 + r * 0.8;
         dummy.position.set(x, y - 0.02, z); dummy.rotation.set(0, r * 6.28, 0); dummy.scale.set(sc, sc * (0.8 + h(gz, gx * 2) * 0.5), sc); dummy.updateMatrix();
-        nearGrass.setMatrixAt(n, dummy.matrix); tint.setRGB(0.85 + r * 0.25, 0.9 + h(gx, gz * 5) * 0.2, 0.75 + r * 0.2); nearGrass.setColorAt(n, tint); n++;
+        nearGrass.setMatrixAt(n, dummy.matrix); tint.setRGB(0.85 + r * 0.25, 0.9 + h(gx, gz * 5) * 0.2, 0.75 + r * 0.2); grassPatch(tint, dummy.position.x, dummy.position.z); nearGrass.setColorAt(n, tint); n++;
       }
     }
     nearGrass.count = n; nearGrass.instanceMatrix.needsUpdate = true; if (nearGrass.instanceColor) nearGrass.instanceColor.needsUpdate = true;
     nearGrassAt = { x: px, z: pz };
   }
   const ventFx = [];
+
+  /* ---------- Scattered things (grass, rainforest, stones, corals) in squares, each drawn only when in view ---------- */
+  const patches = [];   // { mesh, x, z, r, full, far, lite, liteAt }
+  /** Split one big instanced mesh into squares of the given size and add them to the scene. Three.js never hides an instanced mesh
+      by itself: undivided, the whole island was drawn every frame, and once more into the shadow map.
+      opt: far = not drawn beyond this distance (m); lite + liteAt = a simpler shape used beyond liteAt. */
+  function scatter(mesh, cell, opt = {}) {
+    const g = mesh.geometry, M = new THREE.Matrix4(), cells = new Map(), c = new THREE.Vector3(), sc = new THREE.Vector3(), A = mesh.instanceMatrix.array, C = mesh.instanceColor && mesh.instanceColor.array;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    for (let i = 0; i < mesh.count; i++) { const k = Math.floor(A[i * 16 + 12] / cell) + ',' + Math.floor(A[i * 16 + 14] / cell); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
+    const part = (geo, ids, mtx, col, sphere) => {   // the shape's buffers are shared, only the bounds are the square's own
+      const q = new THREE.BufferGeometry(); Object.keys(geo.attributes).forEach(k => q.setAttribute(k, geo.attributes[k])); if (geo.index) q.setIndex(geo.index); q.boundingSphere = sphere;
+      const m = new THREE.InstancedMesh(q, mesh.material, ids.length); m.instanceMatrix = mtx; if (col) m.instanceColor = col;
+      m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; if (mesh.customDepthMaterial) m.customDepthMaterial = mesh.customDepthMaterial;
+      m.frustumCulled = true; m.matrixAutoUpdate = false; scene.add(m); return m;
+    };
+    cells.forEach(ids => {
+      const a = new Float32Array(ids.length * 16), col = C && new Float32Array(ids.length * 3), box = new THREE.Box3();
+      ids.forEach((id, n) => {
+        a.set(A.subarray(id * 16, id * 16 + 16), n * 16); if (col) col.set(C.subarray(id * 3, id * 3 + 3), n * 3);
+        M.fromArray(A, id * 16); const r = g.boundingSphere.radius * M.getMaxScaleOnAxis() + 0.4; c.copy(g.boundingSphere.center).applyMatrix4(M); sc.set(r, r, r);
+        box.expandByPoint(c.clone().add(sc)); box.expandByPoint(c.sub(sc));
+      });
+      const sp = box.getBoundingSphere(new THREE.Sphere()), mtx = new THREE.InstancedBufferAttribute(a, 16), ca = col && new THREE.InstancedBufferAttribute(col, 3);
+      const m = part(g, ids, mtx, ca, sp), p = { mesh: m, x: sp.center.x, z: sp.center.z, r: sp.radius, far: opt.far || Infinity, liteAt: opt.liteAt || 0 };
+      if (opt.lite) { p.lite = part(opt.lite, ids, mtx, ca, sp); p.lite.visible = false; }
+      patches.push(p);
+    });
+  }
+  /* What is too small to see at a distance is left out: by layer, because .visible belongs to the rules (picked, felled, asleep). */
+  const DETAIL = { fruit: 95, herb: 170, small: 140, fauna: 90, flowers: 150 };   // metres at quality High
+  let detailAt = null, detailK = 1, shadowTick = false;
+  function listDetail(e) {   // [ [meshes, distance], ... ] of one object
+    const out = [], take = (o, far, skip) => { const l = []; o.traverse(q => { if (q.isMesh && !(skip && skip.has(q))) l.push(q); }); if (l.length) out.push([l, far]); return l; };
+    if (e.kind === 'plant') {
+      const seen = new Set(); (e.fruitMeshes || []).forEach(f => take(f, DETAIL.fruit).forEach(q => seen.add(q)));
+      if (e.visual.userData.flowers) take(e.visual.userData.flowers, DETAIL.flowers).forEach(q => seen.add(q));
+      if (e.isHerb3D) take(e.visual, DETAIL.herb, seen);
+    } else if (e.kind === 'fauna') take(e.visual, DETAIL.fauna);
+    else if (e.kind === 'resource' && !PS.DATA.FELL_INFO[e.id] && e.id !== 'rattan') take(e.visual, DETAIL.small);
+    return out;
+  }
+  function updateDetail(px, pz) {
+    if (detailAt && Math.abs(detailAt.x - px) < 3 && Math.abs(detailAt.z - pz) < 3 && detailAt.k === detailK && performance.now() - detailAt.t < 1500) return;
+    detailAt = { x: px, z: pz, k: detailK, t: performance.now() };
+    patches.forEach(p => {
+      const d = Math.max(0, Math.hypot(p.x - px, p.z - pz) - p.r), on = d < p.far * detailK, lite = !!p.lite && d > p.liteAt * detailK;
+      p.mesh.visible = on && !lite; if (p.lite) p.lite.visible = on && lite;
+    });
+    worldEntries.forEach(e => {
+      if (!e.detail) e.detail = listDetail(e);
+      const fauna = e.kind === 'fauna', d = Math.hypot((fauna ? e.curX : e.basePos.x) - px, (fauna ? e.curZ : e.basePos.z) - pz);
+      e.detail.forEach(q => { const near = d < q[1] * detailK; if (q[2] !== near) { q[2] = near; q[0].forEach(m => m.layers.set(near ? 0 : 1)); } });
+    });
+  }
+  /** Boulders and walls never move: those in one 60 m square become one mesh per kind of stone. */
+  const stones = [];
+  function bakeStones() {
+    const cells = {}; stones.forEach(m => { const k = Math.floor(m.position.x / 60) + ',' + Math.floor(m.position.z / 60); (cells[k] = cells[k] || new THREE.Group()).add(m); });
+    Object.values(cells).forEach(g => { bake(g); scene.add(g); }); stones.length = 0;
+  }
   let currentTarget = null;
   let currentTargetDist = 0;
 
@@ -141,7 +208,7 @@ PS.world = (function () {
 
   // Split into modules (loaded before this file): terrain, models, structures3d, sky
   const { WS, STREAM_Z0, STREAM_Z1, VOLC, VENTS, BROOK, sstep, brookMeander, brookCenter, brookWidth, brookDepth, brookG, brookBn, brookBed, brookPoolCenter, brookLocal, brookCarve, isInBrookPool, isInBrook, brookSurfaceY, STREAM_ZEND, FORDS, SP, streamT, fordAt, streamProfile, streamSurface, streamCarve, streamDepthAt, isNearSea, streamHasWater, getFords, TIDE_PERIOD, SPRING_PERIOD, TIDE_T0, HIGH_WATER, tideCache, tideAt, gameMinutes, getTideInfo, getSeaLevel, nHash, vnoise, fbm, I2, island2Height, RUIN, crateSpots, isOnIsland2, isInSpring, isInGarden2, landingPoint, coastRadiusAt, getStreamCenterX, volcanoConeHeight, getVolcanoHeight, lavaFactor, isLavaField, OBSIDIAN, isObsidianFlow, isJungle, isOnVolcano, getTerrainHeight, getSmoothHeight, getNaturalHeight, getLayoutHeight, getTerrainSlope, getBiomeAt, isInStreamChannel } = PS.terrain;
-  const { rockGeoCache, rockGeo, rockMesh, blobGeoCache, blobGeo, mergeGeos, crownGeos, leafShadow, frondGeo, fernGeoCache, fernGeo, grassTuftGeo, windUniform, addWind, fruitMatCache, fMat, stalkMat, hangStalk, makeFruit, herbMatCache, herbMat, createHerb3D, createFauna3D, createHybridTree3D } = PS.models;
+  const { rockGeoCache, rockGeo, rockMesh, blobGeoCache, blobGeo, mergeGeos, bake, grassFarGeo, crownGeos, leafShadow, frondGeo, fernGeoCache, fernGeo, grassTuftGeo, windUniform, addWind, fruitMatCache, fMat, stalkMat, hangStalk, makeFruit, herbMatCache, herbMat, createHerb3D, createFauna3D, createHybridTree3D } = PS.models;
   const { HUT_SITE_OFFSET, pileGeo, pileMats, fireFlames, getPileGeo, getPileMat, pileTokenKind, createStructureMeshGroup } = PS.structures3d;
   // Fish live only where there is visible water: the shallow reef or inside the stream's water surface.
   const brookFx = { falls: [], foam: [], water: [], sheets: [], spray: [] };
@@ -195,12 +262,12 @@ PS.world = (function () {
     const B = BROOK; brookG(0);
     const ss = []; for (let s = -2; s <= B.len; s += 0.5) ss.push(s);
     [B.W1 - B.T, B.W1, B.W2 - B.T, B.W2].forEach(w => ss.push(w - 0.03, w + 0.03)); ss.sort((a, b) => a - b);
-    const v = [], idx = [];
+    const v = [], idx = [], pc = brookPoolCenter(), inPool = (x, z) => Math.hypot(x - pc.x, z - pc.z) < B.PR - 0.25;
     ss.forEach((s, i) => {
       const sc = Math.max(0, s), c = brookCenter(sc), hw = brookWidth(sc) * 0.85 * (s < 0 ? 1 + s / 2.6 : 1), y = brookBed(sc) + 0.4;
       const cx = c.x + B.ux * Math.min(0, s), cz = c.z + B.uz * Math.min(0, s);
       v.push(cx - B.nx * hw, y, cz - B.nz * hw, cx + B.nx * hw, y, cz + B.nz * hw);
-      if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      if (i > 0 && !inPool(cx, cz)) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }   // no second sheet of water over the pool
     });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     // where each waterfall lands: rings, churning foam and spray spread from there
@@ -208,13 +275,21 @@ PS.world = (function () {
     const flowDir = new THREE.Vector2(B.ux, B.uz).normalize().multiplyScalar(0.9);
     const waterMat = PS.water.makeMaterial({ mode: 'flow', flow: flowDir, impacts, alpha: 0.82, phong: { color: 0x38b6dc } });
     const ribbon = new THREE.Mesh(geo, waterMat); scene.add(ribbon); ribbon.userData.y0 = 0; brookFx.water.push(ribbon);
-    const pc = brookPoolCenter(), pool = new THREE.Mesh(new THREE.CircleGeometry(B.PR + 0.3, 48), PS.water.makeMaterial({ mode: 'pool', flow: flowDir.clone().multiplyScalar(0.3), impacts, alpha: 0.86, phong: { color: 0x2f9fc8 } }));
+    const poolGeo = new THREE.CircleGeometry(B.PR + 0.3, 72), pp = poolGeo.attributes.position;
+    for (let i = 1; i < pp.count; i++) { const a = Math.atan2(pp.getY(i), pp.getX(i)), k = 1 + 0.07 * Math.sin(3 * a + 1) + 0.045 * Math.sin(7 * a) + 0.025 * Math.sin(13 * a + 2); pp.setXY(i, pp.getX(i) * k, pp.getY(i) * k); }   // an uneven shore
+    const pool = new THREE.Mesh(poolGeo, PS.water.makeMaterial({ mode: 'pool', flow: flowDir.clone().multiplyScalar(0.3), impacts, alpha: 0.86, phong: { color: 0x2f9fc8 } }));
     pool.rotation.x = -Math.PI / 2; pool.position.set(pc.x, B.P + 0.01, pc.z); scene.add(pool); pool.userData.y0 = B.P + 0.01; brookFx.water.push(pool);
     const rockM = new THREE.MeshLambertMaterial({ color: 0x55555a }), foamM = new THREE.MeshLambertMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.8 });
     [B.W1, B.W2].forEach((w, k) => {
       const c = brookCenter(w), top = brookBed(w - 0.05) + 0.4, bot = brookBed(w + 0.05) + 0.4, hgt = top - bot, wd = brookWidth(w) * 1.5;
       const tex = getFallTexture().clone(); tex.needsUpdate = true; tex.repeat.set(1, Math.max(1, hgt / 3)); tex.wrapS = THREE.ClampToEdgeWrapping;
-      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(wd, hgt), new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }));
+      const fallGeo = new THREE.PlaneGeometry(wd, hgt, 14, 20), fp = fallGeo.attributes.position;
+      for (let i = 0; i < fp.count; i++) {   // the water arcs out over the lip, spreads as it falls and has ragged sides
+        const u = fp.getX(i) / wd * 2, t = fp.getY(i) / hgt + 0.5;
+        fp.setXYZ(i, fp.getX(i) * (1.02 - 0.3 * t + 0.05 * Math.sin(t * 17 + u * 2) * u * u), fp.getY(i), (1 - t * t) * 0.55 + (1 - u * u) * 0.18 + 0.04 * Math.sin(u * 9 + t * 6));
+      }
+      fallGeo.computeVertexNormals();
+      const sheet = new THREE.Mesh(fallGeo, new THREE.MeshLambertMaterial({ map: tex, emissive: 0x6a8a96, emissiveMap: tex, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false }));
       sheet.position.set(c.x + B.ux * 0.12, bot + hgt / 2, c.z + B.uz * 0.12); sheet.rotation.y = Math.atan2(B.ux, B.uz); scene.add(sheet);
       brookFx.falls.push(tex); brookFx.sheets.push(sheet);
       brookFx.spray.push(PS.water.makeSpray(scene, c.x + B.ux * 1.0, bot + 0.1, c.z + B.uz * 1.0, wd));   // mist where the water lands; foam and rings are in the water shader
@@ -225,6 +300,18 @@ PS.world = (function () {
         rk.castShadow = true; scene.add(rk);
       }
     });
+    {   // wet stones along both banks and round the pool, so the water has no ruled edge (own generator: the world's stays untouched)
+      let sd = 8191; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, spots = [];
+      for (let s = 0; s <= B.len; s += 0.55) [-1, 1].forEach(side => {
+        const c = brookCenter(s), off = brookWidth(s) * 0.85 + (R() - 0.35) * 0.35, x = c.x + B.nx * side * off + B.ux * (R() - 0.5) * 0.4, z = c.z + B.nz * side * off + B.uz * (R() - 0.5) * 0.4;
+        if (!inPool(x, z) && Math.abs(s - B.W1) > 0.7 && Math.abs(s - B.W2) > 0.7 && R() < 0.8) spots.push([x, z, 0.12 + R() * R() * 0.34, brookBed(s) + 0.4]);
+      });
+      for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2 + R() * 0.05, d = B.PR + 0.22 + R() * 0.3; const dx = Math.cos(a) * d, dz = Math.sin(a) * d, outflow = dx * B.ux + dz * B.uz > 0 && Math.abs(dx * B.nx + dz * B.nz) < 1.3;   // leave the way out open
+        if (!outflow && R() < 0.85) spots.push([pc.x + Math.cos(a) * d, pc.z + Math.sin(a) * d, 0.14 + R() * R() * 0.42, B.P]); }
+      const stones = new THREE.InstancedMesh(rockGeo(3, true), rockM, spots.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+      spots.forEach(([x, z, r, water], i) => { q.setFromEuler(e.set((R() - 0.5) * 0.5, R() * 6.28, (R() - 0.5) * 0.5)); m.compose(new THREE.Vector3(x, Math.max(getTerrainHeight(x, z), water - r * 0.1) + r * 0.08, z), q, new THREE.Vector3(r * (0.8 + R() * 0.5), r * 0.6, r)); stones.setMatrixAt(i, m); });
+      stones.receiveShadow = true; scene.add(stones);
+    }
     for (let r = 0; r < 5; r++) {   // rocks around the spring
       const a = r * 1.3 + 0.4, x = B.x0 - B.ux * 1.5 + Math.cos(a) * 2.4, z = B.z0 - B.uz * 1.5 + Math.sin(a) * 2.4;
       const rk = rockMesh(rockM, 0.5 + (r % 3) * 0.25, r + 7); rk.position.set(x, getTerrainHeight(x, z) + 0.15, z); rk.castShadow = true; scene.add(rk);
@@ -290,6 +377,34 @@ PS.world = (function () {
     return getSeaLevel();
   }
 
+  /** Ground: sandy grain or leaf litter by the `veg` attribute; a second, much larger reading of the grain hides the tiling. */
+  let groundMat = null;
+  function groundMaterial() {
+    if (groundMat) return groundMat;
+    const litter = PS.tex.getLitterTexture();
+    groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: PS.tex.getTerrainTexture() });
+    groundMat.onBeforeCompile = sh => {
+      sh.uniforms.litterMap = { value: litter };
+      sh.vertexShader = 'attribute float veg;\nvarying float vVeg;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vVeg = veg;');
+      sh.fragmentShader = 'uniform sampler2D litterMap;\nvarying float vVeg;\n' + sh.fragmentShader.replace('#include <map_fragment>', [
+        'vec3 sandT = texture2D(map, vUv).rgb;',
+        'vec3 leafT = texture2D(litterMap, vUv * 1.9).rgb * 1.05;',
+        'float wide = texture2D(map, vUv * 0.137 + 0.31).r;',
+        'diffuseColor.rgb *= mix(sandT, leafT, vVeg) * (0.45 + 0.66 * wide);'].join('\n'));
+    };
+    return groundMat;
+  }
+
+  /** A woody climber one unit tall: two stems twisted round each other, sagging out and back. Stretched per tree. */
+  function lianaGeometry() {
+    const strand = (ph, r) => {
+      const pts = [];
+      for (let i = 0; i <= 10; i++) { const t = i / 10, hang = Math.sin(t * Math.PI), a = t * 19 + ph; pts.push(new THREE.Vector3(Math.cos(a) * 0.07 * hang + hang * 0.45 + Math.sin(t * 9) * 0.08, t, Math.sin(a) * 0.07 * hang + Math.sin(t * 6.28) * 0.18)); }
+      return [PS.models.lateTools.taper(pts, r * 1.3, r, 18, 4), new THREE.Matrix4()];
+    };
+    return PS.models.mergeGeos([strand(0, 0.035), strand(3.14, 0.022)]);
+  }
+
   /** Terrain mesh for a square of the world (vertex colours from biome, height, slope and noise). */
   function buildTerrain(cx, cz, size, segs) {
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
@@ -305,9 +420,11 @@ PS.world = (function () {
       jungle: C(0x3f6230), jLitter: C(0x6a5034), jMoss: C(0x4f7a35), jDark: C(0x2f4627),
       gravel: C(0x9a9482), mud: C(0x7a6648), bankRock: C(0x8a7c64), streamSand: C(0xd2bf8c)
     };
+    const veg = new Float32Array(pos.count);   // 1 where leaf litter shows, 0 on sand and bare rock
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i), ny = nrm.getY(i);
       const b = getBiomeAt(x, z), col = new THREE.Color();
+      let wetK = 0;   // how much this spot is stream bed
       const vd = Math.hypot(x - VOLC.x, z - VOLC.z), n1 = fbm(x * 0.045, z * 0.045), n2 = fbm(x * 0.16 + 40, z * 0.16 - 20), n3 = fbm(x * 0.5 - 7, z * 0.5 + 11);
       if (y < -0.45) col.copy(PAL.seabed);
       else if (y < 0.3) {   // between low and high water: wet sand, seagrass and coral rubble that dry out at low tide
@@ -335,15 +452,18 @@ PS.world = (function () {
           const bed = P.t > 0.55 ? PAL.streamSand : PAL.gravel;
           const k = lat < P.hw + 0.4 ? 1 : 1 - sstep((lat - P.hw - 0.4) / (P.bankW + P.fpW * 0.6));
           col.lerp(bed.clone().lerp(PAL.mud, n3 * 0.3), k * (P.t > 0.55 ? 0.85 : 0.7));
+          wetK = k;
         }
       }
       if (ny < 0.72 && y > 0.4) col.lerp(ny < 0.5 ? PAL.bankRock : PAL.mud, Math.min(1, (0.72 - ny) * 3) * 0.8);   // steep ground: bare earth and rock
       if (y >= 0.62 && b !== 'beach' && y < 2.1 && lavaFactor(x, z) < 0.35) col.lerp(PAL.sand, Math.max(0, Math.min(1, (2.1 - y) / 0.45)) * 0.75);
       col.multiplyScalar(0.9 + 0.2 * n3);
+      veg[i] = y > 0.62 && b !== 'beach' && lavaFactor(x, z) < 0.3 && ny > 0.6 ? Math.min(1, Math.max(0, (y - 1.4) / 0.9)) * (b === 'clearing' && !isJungle(x, z) ? 0.4 : 1) * Math.max(0, 1 - wetK * 2) * (b === 'stream' ? 0 : 1) : 0;
       colors.push(col.r, col.g, col.b);
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    const terrainMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: PS.tex.getTerrainTexture() }));
+    geo.setAttribute('veg', new THREE.BufferAttribute(veg, 1));
+    const terrainMesh = new THREE.Mesh(geo, groundMaterial());
     terrainMesh.receiveShadow = true;
     scene.add(terrainMesh);
     return terrainMesh;
@@ -352,9 +472,9 @@ PS.world = (function () {
 
   /* ---------- Graphics quality: low / medium / high, or auto (steps down while the frame rate stays low) ---------- */
   const GFX = {
-    low: { label: 'Low', pr: 0.75, shadows: false, map: 1024, water: 0, far: 450, spray: false },
-    medium: { label: 'Medium', pr: 1, shadows: true, map: 1024, water: 1, far: 900, spray: true },
-    high: { label: 'High', pr: 2, shadows: true, map: 2048, water: 2, far: 1500, spray: true }
+    low: { label: 'Low', detail: 0.5, pr: 0.75, shadows: false, map: 1024, water: 0, far: 450, spray: false },
+    medium: { label: 'Medium', detail: 0.75, pr: 1, shadows: true, map: 1024, water: 1, far: 900, spray: true },
+    high: { label: 'High', detail: 1, pr: 2, shadows: true, map: 2048, water: 2, far: 1500, spray: true }
   };
   let gfxLevel = 'high', gfxAuto = true, fpsAcc = { t: 0, n: 0, fps: 60, settle: 5 };
   function loadGfxPref() { try { const v = localStorage.getItem('ps_gfx'); return v && (v === 'auto' || GFX[v]) ? v : 'auto'; } catch (e) { return 'auto'; } }
@@ -366,7 +486,7 @@ PS.world = (function () {
     renderer.shadowMap.enabled = G.shadows; sunLight.castShadow = G.shadows;
     if (sunLight.shadow.mapSize.width !== G.map) { sunLight.shadow.mapSize.set(G.map, G.map); if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; } }
     if (shadowsChanged) scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
-    camera.far = G.far; camera.updateProjectionMatrix();
+    camera.far = G.far; camera.updateProjectionMatrix(); detailK = G.detail;
     if (PS.water) PS.water.setQuality(G.water);
     brookFx.spray.forEach(p => { p.userData.off = !G.spray; });
     fpsAcc = { t: 0, n: 0, fps: fpsAcc.fps, settle: 4, last: 0 };
@@ -400,6 +520,18 @@ PS.world = (function () {
     renderer.shadowMap.enabled = true;
     renderer.localClippingEnabled = true;   // building sites cut the rising structure at the share of materials delivered
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Soft shoulder: colours below the knee stay as they are, brighter ones are rolled off towards white instead of clipping,
+    // so sunlit grass and sand keep their texture. The sky, clouds and sun have their own shaders and are not touched.
+    THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+      'vec3 CustomToneMapping( vec3 color ) { return color; }',
+      `vec3 CustomToneMapping( vec3 color ) {
+        color *= toneMappingExposure;
+        vec3 over = max( color - 0.6, 0.0 );
+        return min( color, vec3( 0.6 ) ) + 0.4 * ( 1.0 - exp( -over / 0.4 ) );
+      }`);
+    renderer.toneMapping = THREE.CustomToneMapping;
+    renderer.toneMappingExposure = 0.9;
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;   // see update()
 
     const vp = document.getElementById('viewport');
     vp.innerHTML = '';
@@ -525,17 +657,17 @@ PS.world = (function () {
         dummy.rotation.set(0, rand() * Math.PI * 2, 0);
         const s = 0.8 + rand() * 0.9; dummy.scale.set(s, s * (0.8 + rand() * 0.5), s); dummy.updateMatrix();
         grassInst.setMatrixAt(gi, dummy.matrix);
-        tint.setRGB(0.85 + rand() * 0.25, 0.9 + rand() * 0.2, 0.75 + rand() * 0.2); grassInst.setColorAt(gi, tint); gi++;
+        tint.setRGB(0.85 + rand() * 0.25, 0.9 + rand() * 0.2, 0.75 + rand() * 0.2); grassPatch(tint, x, z); grassInst.setColorAt(gi, tint); gi++;
         if (bi < bloomCount && b === 'clearing' && rand() < 0.25) {
           dummy.position.set(x + (rand() - 0.5) * 0.3, y + 0.3 + rand() * 0.2, z + (rand() - 0.5) * 0.3); dummy.scale.set(1, 0.6, 1); dummy.updateMatrix();
           bloomInst.setMatrixAt(bi, dummy.matrix); bloomInst.setColorAt(bi, bloomCols[Math.floor(rand() * bloomCols.length)]); bi++;
         }
       }
     }
-    grassInst.count = gi; grassInst.receiveShadow = true; scene.add(grassInst);
+    grassInst.count = gi; grassInst.receiveShadow = true; scatter(grassInst, 40, { lite: grassFarGeo(), liteAt: 28, far: 330 });
     nearGrass = new THREE.InstancedMesh(grassTuftGeo(), tuftMat, NEAR_GRASS_MAX); const wc = new THREE.Color(1, 1, 1); for (let i = 0; i < NEAR_GRASS_MAX; i++) nearGrass.setColorAt(i, wc);
     nearGrass.count = 0; nearGrass.receiveShadow = true; nearGrass.frustumCulled = false; scene.add(nearGrass);
-    bloomInst.count = bi; scene.add(bloomInst);
+    bloomInst.count = bi; scatter(bloomInst, 60, { far: 90 });
 
     const pebGeo = rockGeo(2);
     const pebMat = new THREE.MeshLambertMaterial({ map: PS.tex.getStoneTexture() });
@@ -552,7 +684,7 @@ PS.world = (function () {
         pebInst.setMatrixAt(pi++, dummy.matrix);
       }
     }
-    pebInst.count = pi; scene.add(pebInst);
+    pebInst.count = pi; scatter(pebInst, 40, { far: 110, lite: rockGeo(2, true), liteAt: 15 });
   }
 
   /** Instanced rainforest giants with buttressed trunks, two canopy layers and dense undergrowth;
@@ -575,30 +707,32 @@ PS.world = (function () {
         d3.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a), 0.55, Math.sin(a)).normalize());
         d3.scale.set(1.5, 1.9 + (b % 2) * 0.6, 1.5); d3.updateMatrix(); lm.setMatrixAt(k++, d3.matrix);
       } });
-      lm.castShadow = true; scene.add(lm);
+      lm.castShadow = true; scatter(lm, 60);
       // another third carries low leafy branches (T: big leaves): a green limb ending in a flat spray of leaves
       const leafy = sp.filter((p, i) => i % 3 === 1), n2 = leafy.length * 3;
-      const lb = new THREE.InstancedMesh(lowGeo, new THREE.MeshLambertMaterial({ color: 0x5e5a3a }), n2), spray = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshLambertMaterial({ map: PS.tex.getFoliageTexture('#3c7a2e') }), n2);
+      const lb = new THREE.InstancedMesh(lowGeo, new THREE.MeshLambertMaterial({ color: 0x5e5a3a }), n2), spray = new THREE.InstancedMesh(PS.models.leafBall(26, 1), new THREE.MeshLambertMaterial({ map: PS.tex.getFoliageTexture('#3c7a2e') }), n2);
       k = 0;
       leafy.forEach((p, j) => { for (let b = 0; b < 3; b++) {
         const a = j * 2.07 + b * 2.1, r0 = 0.3 * p.s * 1.5 * 0.6, y = p.y + 2.0 + b * 0.5, dir = new THREE.Vector3(Math.cos(a), 0.35, Math.sin(a)).normalize(), L = 1.8 + (b % 2) * 0.5;
         d3.position.set(p.x + Math.cos(a) * r0, y, p.z + Math.sin(a) * r0); d3.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
         d3.scale.set(1.2, L, 1.2); d3.updateMatrix(); lb.setMatrixAt(k, d3.matrix);
-        d3.position.add(dir.clone().multiplyScalar(L)); d3.quaternion.identity(); d3.rotation.set(0, a, 0); d3.scale.set(0.9, 0.22, 0.7); d3.updateMatrix(); spray.setMatrixAt(k++, d3.matrix);
+        d3.position.add(dir.clone().multiplyScalar(L)); d3.quaternion.identity(); d3.rotation.set(0, a, 0); d3.scale.set(1.05, 0.3, 0.85); d3.updateMatrix(); spray.setMatrixAt(k++, d3.matrix);
       } });
-      lb.castShadow = true; spray.castShadow = true; scene.add(lb); scene.add(spray);
+      lb.castShadow = true; spray.castShadow = true; scatter(lb, 60); scatter(spray, 60);
     }
     // trunk with flaring buttress roots at the foot (5 fins), slightly irregular
-    const trunkGeo = new THREE.CylinderGeometry(0.2, 0.36, 1, 20, 14); trunkGeo.translate(0, 0.5, 0);
+    const trunkGeo = new THREE.CylinderGeometry(0.2, 0.36, 1, 18, 8); trunkGeo.translate(0, 0.5, 0);
     { const tp = trunkGeo.attributes.position;
+      const tuv = trunkGeo.attributes.uv;
       for (let i = 0; i < tp.count; i++) {
-        const x = tp.getX(i), y = tp.getY(i), z = tp.getZ(i), th = Math.atan2(z, x), low = Math.max(0, 1 - y / 0.16);
+        const x = tp.getX(i), z = tp.getZ(i), y = Math.pow(Math.max(0, tp.getY(i)), 1.8); tp.setY(i, y);   // rings crowded at the foot
+        const th = Math.atan2(z, x), low = Math.max(0, 1 - y / 0.16);
         const fin = Math.pow(Math.max(0, Math.cos(th * 5)), 6) * low * low * 4.2 + low * 0.5, k = 1 + fin + Math.sin(th * 3 + y * 9) * 0.04;
-        tp.setX(i, x * k); tp.setZ(i, z * k);
+        tp.setX(i, x * k); tp.setZ(i, z * k); tuv.setX(i, tuv.getX(i) + Math.hypot(x, z) * (k - 1) * 0.45);   // bark keeps its scale out along the roots
       }
       trunkGeo.computeVertexNormals(); }
     const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ map: PS.tex.getJungleBarkTexture() }), sp.length);
-    const lianaGeo = new THREE.CylinderGeometry(0.035, 0.045, 1, 5); lianaGeo.translate(0, 0.5, 0);
+    const lianaGeo = lianaGeometry();
     const lianas = new THREE.InstancedMesh(lianaGeo, new THREE.MeshLambertMaterial({ color: 0x5a5a3a }), sp.length);
     let li = 0;
     // giant crowns: three branched variants (limbs, foliage cores, leaf sprays), each instanced on its share of the trees
@@ -606,15 +740,15 @@ PS.world = (function () {
     const jTex = PS.tex.getCanopyCardTexture({ id: 'jungle_canopy', color: '#2f6b2c', noFruit: true });
     const cardM = addWind(new THREE.MeshLambertMaterial({ map: jTex, alphaTest: 0.35, transparent: true, side: THREE.DoubleSide }), JW, 0.06);
     const variants = [0, 1, 2].map(v => {
-      const g = crownGeos(v === 1 ? 'dome' : 'spread', 4.2, 4.6 + v * 0.4, 6 + v, rand, { forkY: 0, trunk: false, clusterScale: 1.55, limbR: 0.24 });
+      const g = crownGeos(v === 1 ? 'dome' : 'spread', 4.2, 4.6 + v * 0.4, 6 + v, rand, { forkY: 0, trunk: false, clusterScale: 1.55, limbR: 0.24, core: [10, 7], lite: [6, 4], slim: true });
       const n = Math.ceil(sp.length / 3);
       return [new THREE.InstancedMesh(g.wood, barkM, n), new THREE.InstancedMesh(g.cores, coreM, n), leafShadow(new THREE.InstancedMesh(g.cards, cardM, n), jTex, JW, 0.06)].map((im, k) => {
         // the colour buffer must be made while count is still n: made later at count 0 it was empty, every crown read black
         if (k) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
-        im.count = 0; return im; });
+        im.count = 0; if (k === 1) im.userData.lite = g.lite; return im; });
     });
     // understorey shrubs: a small leafy core wrapped in leaf sprays (no smooth balls)
-    const bush = crownGeos('dome', 1.1, 0.55, 3, rand, { forkY: 0, trunk: false, clusterScale: 0.62, limbR: 0.03 });
+    const bush = crownGeos('dome', 1.1, 0.55, 3, rand, { forkY: 0, trunk: false, clusterScale: 0.62, limbR: 0.03, core: [8, 6], lite: [5, 4], slim: true });
     const underCore = new THREE.InstancedMesh(bush.cores, new THREE.MeshLambertMaterial({ map: PS.tex.getFoliageTexture('#3f7a35') }), sp.length * 3);
     const under = new THREE.InstancedMesh(bush.cards, new THREE.MeshLambertMaterial({ map: PS.tex.getCanopyCardTexture({ id: 'jungle_under', color: '#3f7a35', noFruit: true }), alphaTest: 0.35, transparent: true, side: THREE.DoubleSide }), sp.length * 3);
     const ferns = new THREE.InstancedMesh(fernGeo(), addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getFernTexture(), alphaTest: 0.45, side: THREE.DoubleSide }), 0.12), sp.length * 2);
@@ -644,9 +778,9 @@ PS.world = (function () {
       }
       staticColliders.push({ x: p.x, z: p.z, r: 0.5 * p.s });
     });
-    [trunks, ...variants.flat()].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
-    lianas.count = li; scene.add(lianas);
-    under.receiveShadow = true; underCore.receiveShadow = true; scene.add(underCore); scene.add(under); scene.add(ferns);
+    [trunks, ...variants.flat()].forEach(m => { m.castShadow = true; m.receiveShadow = true; scatter(m, 60, m.userData.lite ? { lite: m.userData.lite, liteAt: 32 } : {}); });
+    lianas.count = li; scatter(lianas, 60, { far: 160 });
+    under.receiveShadow = true; underCore.receiveShadow = true; scatter(underCore, 40, { far: 230, lite: bush.lite, liteAt: 25 }); scatter(under, 50, { far: 230 }); scatter(ferns, 50, { far: 150 });
 
     const lavaGeo = rockGeo(4), lp = [];
     for (let t = 0; t < 12000 && lp.length < 900; t++) {
@@ -661,30 +795,32 @@ PS.world = (function () {
       dummy.position.set(x, getTerrainHeight(x, z) + s * 0.15, z); dummy.rotation.set(rand() * 3, rand() * 3, rand() * 3);
       dummy.scale.set(0.6 * s * (1 + rand()), 0.6 * s * 0.6, 0.6 * s); dummy.updateMatrix(); blocks.setMatrixAt(i, dummy.matrix);
     });
-    blocks.castShadow = true; blocks.receiveShadow = true; scene.add(blocks);
+    blocks.castShadow = true; blocks.receiveShadow = true; scatter(blocks, 50, { lite: rockGeo(4, true), liteAt: 40 });
   }
 
   /** Rainforest-only useful plants: Elemi resin tree, rattan (spiny climbing palm), Peach Palm (spiny trunk, hard wood), Walking Palm (spiny stilt roots). */
   function buildJungleUtilityPlants(rand) {
     const barkMat = new THREE.MeshLambertMaterial({ map: PS.tex.getJungleBarkTexture() });
-    const palmTrunkMat = new THREE.MeshLambertMaterial({ color: 0x9a9280 });
+    const trunkTex = PS.tex.getTrunkTexture('palm').clone(); trunkTex.needsUpdate = true; trunkTex.repeat.set(1, 2);
+    const palmTrunkMat = new THREE.MeshLambertMaterial({ map: trunkTex, color: 0xd8d0c0 });
+    const leafyMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const { taper } = PS.models.lateTools;
     const spineMat = new THREE.MeshLambertMaterial({ color: 0x141210 });
     const resinMat = new THREE.MeshPhongMaterial({ color: 0xe8c45a, shininess: 80, emissive: 0x3a2a00 });
-    const frondMat = new THREE.MeshLambertMaterial({ map: PS.tex.getPalmFrondTexture(), alphaTest: 0.4, side: THREE.DoubleSide });
     const rattanMat = new THREE.MeshLambertMaterial({ color: 0x8a8a4a });
     const spineGeo = new THREE.ConeGeometry(0.022, 0.22, 4);
-    const addSpines = (parent, y0, y1, r, n) => {   // merged black spines around a trunk section
+    const addSpines = (parent, y0, y1, r, n, at) => {   // at(k, y): the point on the stem that spine k grows from   // merged black spines around a trunk section
       const parts = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
       for (let k = 0; k < n; k++) {
         const a = rand() * 6.28, y = y0 + rand() * (y1 - y0);
         e.set(0, 0, 0); e.z = -Math.PI / 2 + (rand() - 0.5) * 0.6; q.setFromEuler(e); const q2 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a);
-        m.compose(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), q2.multiply(q), new THREE.Vector3(1, 1, 1)); parts.push([spineGeo, m.clone()]);
+        const o = at ? at(k, y) : new THREE.Vector3(0, y, 0); m.compose(o.add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)), q2.multiply(q), new THREE.Vector3(1, 1, 1)); parts.push([spineGeo, m.clone()]);
       }
       parent.add(new THREE.Mesh(mergeGeos(parts), spineMat));
     };
     const crown = (parent, y, n, len) => {
       for (let k = 0; k < n; k++) {
-        const f = new THREE.Mesh(frondGeo(0.7, len, 0.45, 0.1), frondMat);
+        const f = new THREE.Mesh(PS.models.pinnateGeo(len, 0.6), leafyMat);
         f.rotation.order = 'YXZ'; f.rotation.y = k * (6.28 / n) + rand() * 0.3; f.rotation.x = -0.9 - rand() * 0.3; f.position.y = y; parent.add(f);
       }
     };
@@ -711,23 +847,31 @@ PS.world = (function () {
           }
           staticColliders.push({ x, z, r: 0.45 });
         } else if (kd.id === 'rattan') {   // cluster of thin spiny canes climbing up, with a few feathery leaves
+          const stems = [];
           for (let k = 0; k < 4; k++) {
-            const a = k * 1.6, len = 3 + rand() * 3, cane = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, len, 6), rattanMat);
-            cane.position.set(Math.cos(a) * 0.25, len / 2, Math.sin(a) * 0.25); cane.rotation.set(Math.sin(a) * 0.25, 0, Math.cos(a) * 0.25); g.add(cane);
-            const f = new THREE.Mesh(frondGeo(0.5, 1.4, 0.4, 0.1), frondMat); f.rotation.order = 'YXZ'; f.rotation.y = a; f.rotation.x = -1.0; f.position.set(Math.cos(a) * 0.25 + Math.sin(a) * 0.25 * len / 2, len * 0.95, Math.sin(a) * 0.25 + Math.cos(a) * 0.25 * len / 2); g.add(f);
+            const a = k * 1.6, len = 3 + rand() * 3, base = new THREE.Vector3(Math.cos(a) * 0.25, 0, Math.sin(a) * 0.25);
+            const top = new THREE.Vector3(Math.cos(a) * 0.25 + Math.sin(a) * 0.25 * len / 2, len * 0.95, Math.sin(a) * 0.25 + Math.cos(a) * 0.25 * len / 2);
+            const mid = base.clone().lerp(top, 0.5).add(new THREE.Vector3(Math.sin(k * 2.3) * 0.22, 0, Math.cos(k * 1.7) * 0.22));
+            const curve = new THREE.CatmullRomCurve3([base, mid, top]); stems.push({ curve, h: top.y });
+            const cane = new THREE.Mesh(taper([base, mid, top], 0.042, 0.028, 16, 8), rattanMat); cane.castShadow = true; g.add(cane);
+            [1, 0.72, 0.48].forEach((u, n) => {   // feathery leaves along the upper cane
+              const f = new THREE.Mesh(PS.models.pinnateGeo(1.4, 0.45), leafyMat); f.rotation.order = 'YXZ'; f.rotation.y = a + n * 2.1; f.rotation.x = -1.0 - n * 0.15; f.position.copy(curve.getPoint(u)); g.add(f);
+            });
           }
-          addSpines(g, 0.2, 2.4, 0.08, 40);
+          addSpines(g, 0.2, 2.4, 0.06, 40, (k, y) => stems[k % 4].curve.getPoint(Math.min(1, y / stems[k % 4].h)).setY(y));
         } else if (kd.id === 'chonta') {   // slim palm, trunk ringed with black spines
           const h = 6 + rand() * 3, tr = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, h, 10), palmTrunkMat); tr.position.y = h / 2; tr.castShadow = true; g.add(tr);
           addSpines(g, 0.3, h - 0.3, 0.13, 120); crown(g, h, 9, 2.6);
           staticColliders.push({ x, z, r: 0.25 });
         } else {   // walking palm: trunk standing on a cone of spiny stilt roots
           const h = 7 + rand() * 3, tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, h - 1.4, 10), palmTrunkMat); tr.position.y = 1.4 + (h - 1.4) / 2; tr.castShadow = true; g.add(tr);
+          const roots = [];
           for (let k = 0; k < 7; k++) {
-            const a = k * 0.9 + rand() * 0.3, root = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.9, 6), palmTrunkMat);
-            root.position.set(Math.cos(a) * 0.45, 0.8, Math.sin(a) * 0.45); root.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); g.add(root);
+            const a = k * 0.9 + rand() * 0.3, at = (rr, y) => new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr);
+            const pts = [at(0.05, 1.65), at(0.45, 1.05), at(0.75, 0.5), at(0.92, -0.05)]; roots.push(new THREE.CatmullRomCurve3(pts));
+            const root = new THREE.Mesh(taper(pts, 0.05, 0.038, 14, 8), palmTrunkMat); root.castShadow = true; g.add(root);
           }
-          addSpines(g, 0.1, 1.5, 0.35, 60); crown(g, h, 8, 2.8);
+          addSpines(g, 0.1, 1.5, 0.07, 60, (k, y) => roots[k % 7].getPoint(Math.max(0, Math.min(1, (1.65 - y) / 1.7)))); crown(g, h, 8, 2.8);
           staticColliders.push({ x, z, r: 0.5 });
         }
         g.position.set(x, y, z); g.rotation.y = rand() * 6.28;
@@ -741,7 +885,7 @@ PS.world = (function () {
     const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(len / 0.9));
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, h = hgt * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.7 + x)));
-      const st = rockMesh(mat, 0.5, i, 1.1, h / 0.5 * 0.55, 0.8); st.position.set(x, getTerrainHeight(x, z) + h * 0.25, z); st.rotation.y = Math.atan2(x1 - x0, z1 - z0) + Math.PI / 2; st.castShadow = true; scene.add(st);
+      const st = rockMesh(mat, 0.5, i, 1.1, h / 0.5 * 0.55, 0.8); st.position.set(x, getTerrainHeight(x, z) + h * 0.25, z); st.rotation.y = Math.atan2(x1 - x0, z1 - z0) + Math.PI / 2; st.castShadow = true; stones.push(st);
       staticColliders.push({ x, z, r: 0.45 });
     }
   }
@@ -750,21 +894,18 @@ PS.world = (function () {
     const R = RUIN, wallMat = new THREE.MeshLambertMaterial({ map: PS.tex.getStoneTexture('granite'), color: 0xbab2a6 });
     stoneWall(wallMat, R.x - 4, R.z - 3, R.x + 4, R.z - 3, 1.1); stoneWall(wallMat, R.x + 4, R.z - 3, R.x + 4, R.z + 1, 0.8); stoneWall(wallMat, R.x - 4, R.z - 3, R.x - 4, R.z + 3, 1.3); stoneWall(wallMat, R.x - 4, R.z + 3, R.x + 0.5, R.z + 3, 0.7);
     // crates (only the chosen one shows)
-    const crateMat = new THREE.MeshLambertMaterial({ map: PS.tex.getWoodTexture(), color: 0x9a8268 }), ironMat = new THREE.MeshLambertMaterial({ color: 0x5a3a2a });
     crateSpots().forEach((c, k) => {
-      const g = new THREE.Group(), box = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.6, 0.65), crateMat); box.castShadow = true; g.add(box);
-      [-0.35, 0.35].forEach(x => { const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.67), ironMat); band.position.x = x; g.add(band); });
-      const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.025, 4, 16), ironMat); hoop.rotation.x = Math.PI / 2; hoop.position.set(0.9, -0.2, 0.4); g.add(hoop);   // a rusty barrel hoop nearby: a clue
+      const g = new THREE.Group();
       if (k === 2) { const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 7, 10), new THREE.MeshLambertMaterial({ map: PS.tex.getJungleBarkTexture() })); tr.rotation.z = Math.PI / 2; tr.position.set(0.4, 0.55, -0.2); tr.rotation.y = 0.3; g.add(tr); }
       const y = getTerrainHeight(c.x, c.z); g.position.set(c.x, y + 0.08, c.z); g.rotation.set(0.12, k * 1.3, -0.08);
-      registerWorldEntity(g, 0.9, 1.2, 0.3, { nodeId: `crate_${k}`, kind: 'crate', id: 'crate', name: 'Old Settlers\' Crate', basePos: g.position.clone(), crateIdx: k });
+      registerWorldEntity(g, 0.9, 1.2, 0.3, { nodeId: `crate_${k}`, kind: 'crate', id: 'crate', name: 'Old Settlers\' Crate', basePos: g.position.clone(), crateIdx: k, fill: () => g.add(PS.crate.make()) });
     });
     // island 2: granite boulders, the walled garden, coconuts and screw pines on the beach, firewood
     const granite = new THREE.MeshLambertMaterial({ map: PS.tex.getStoneTexture('granite'), color: 0xd0b8b0 });
     for (let i = 0, n = 0; i < 300 && n < 22; i++) {
       const a = rand() * 6.28, r = Math.sqrt(rand()) * I2.R, x = I2.x + Math.cos(a) * r, z = I2.z + Math.sin(a) * r, y = getTerrainHeight(x, z);
       if (y < 0.5 || isInGarden2(x, z) || isInSpring(x, z)) continue;
-      const sz = 1.2 + rand() * 2.6, b = rockMesh(granite, sz, n + 20, 1.2, 0.8, 1); b.position.set(x, y + sz * 0.3, z); b.rotation.y = rand() * 6; b.castShadow = true; scene.add(b); staticColliders.push({ x, z, r: sz * 0.9 }); n++;
+      const sz = 1.2 + rand() * 2.6, b = rockMesh(granite, sz, n + 20, 1.2, 0.8, 1); b.position.set(x, y + sz * 0.3, z); b.rotation.y = rand() * 6; b.castShadow = true; stones.push(b); staticColliders.push({ x, z, r: sz * 0.9 }); n++;
     }
     const G = { x: I2.x + I2.garden.dx, z: I2.z + I2.garden.dz, r: I2.garden.r };
     for (let k = 0; k < 10; k++) { if (k === 4) continue; const a0 = k / 10 * 6.28, a1 = (k + 1) / 10 * 6.28; stoneWall(wallMat, G.x + Math.cos(a0) * G.r, G.z + Math.sin(a0) * G.r, G.x + Math.cos(a1) * G.r, G.z + Math.sin(a1) * G.r, 0.9); }
@@ -778,17 +919,18 @@ PS.world = (function () {
         staticColliders.push({ x, z, r: 0.42 }); n++;
       }
     });
-    const woodMat = new THREE.MeshLambertMaterial({ map: PS.tex.getWoodTexture() });
+    const woodMat = new THREE.MeshLambertMaterial({ map: PS.tex.getTrunkTexture('drift') });
     for (let i = 0, n = 0; i < 200 && n < 8; i++) {
       const a = rand() * 6.28, r = I2.R * (0.8 + rand() * 0.25), x = I2.x + Math.cos(a) * r, z = I2.z + Math.sin(a) * r, y = getTerrainHeight(x, z);
       if (y < 0.4 || y > 2.5) continue;
-      const wood = n % 2 === 0, mesh = wood ? new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.65, 6), woodMat) : rockMesh(granite, 0.42, n);
+      const wood = n % 2 === 0, mesh = wood ? new THREE.Mesh(PS.models.driftGeo(0.12, 0.17, 1.65), woodMat) : rockMesh(granite, 0.42, n);
       if (wood) { mesh.rotation.z = Math.PI / 2; mesh.rotation.y = rand() * 3; }
       mesh.position.set(x, y + 0.22, z); mesh.castShadow = true;
       registerWorldEntity(mesh, 0.95, 1.2, 0, { nodeId: `res_i2_${wood ? 'firewood' : 'stones'}_${n}`, kind: 'resource', id: wood ? 'firewood' : 'stones', name: wood ? 'Dry Driftwood' : 'Granite Stones', basePos: mesh.position.clone() }); n++;
     }
   }
   function registerWorldEntity(visual, hitRadius, hitHeight, hitOffsetY, meta) {
+    if (meta.kind === 'resource' && visual.isGroup) bake(visual);
     scene.add(visual);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(hitRadius, hitRadius, hitHeight, 8), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.set(visual.position.x, visual.position.y + hitOffsetY, visual.position.z);
@@ -813,7 +955,7 @@ PS.world = (function () {
       if (y > 4.4 && VENTS.every(v => Math.hypot(x - v.x, z - v.z) > 9)) {
         const r = 1.1 + rand() * 1.3;
         const b = rockMesh(vol ? basaltMat : rockMat, r, i, 1, 1, 0.9); b.rotation.y = rand() * 6;
-        b.position.set(x, y + r * 0.4, z); b.castShadow = true; b.receiveShadow = true; scene.add(b);
+        b.position.set(x, y + r * 0.4, z); b.castShadow = true; b.receiveShadow = true; stones.push(b);
         staticColliders.push({ x, z, r: r * 0.88 });
       }
     }
@@ -869,9 +1011,9 @@ PS.world = (function () {
       sp.position.set(e.basePos.x, e.basePos.y + (big ? 2.35 : 2.6), e.basePos.z); sp.userData = { entry: e, y0: sp.position.y, phase: e.phase || 0 };
       scene.add(sp); fibreBadges.push(sp);
     });
-    buildIsland2AndRuins(rand, rockMat);
-    const woodMat = new THREE.MeshLambertMaterial({ map: PS.tex.getWoodTexture() });
-    const palmFrondMat = new THREE.MeshLambertMaterial({ map: PS.tex.getPalmFrondTexture(true), alphaTest: 0.45, side: THREE.DoubleSide });   // dead fronds: straw and brown
+    buildIsland2AndRuins(rand, rockMat); bakeStones();
+    const woodMat = new THREE.MeshLambertMaterial({ map: PS.tex.getTrunkTexture('drift') });
+    const palmFrondMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });   // dead fronds: straw and brown
     for (let i = 0; i < 120; i++) {
       const a = rand() * Math.PI * 2, r = (34 + rand() * 19) * WS;
       const x = Math.cos(a) * r, z = Math.sin(a) * r, y = getTerrainHeight(x, z);
@@ -879,11 +1021,11 @@ PS.world = (function () {
         const mod = i % 3;
         let mesh, resId, resName;
         if (mod === 0 && i % 2 === 0) {   // a whole trunk washed ashore: one heavy log for building
-          mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 3.4, 8), woodMat);
+          mesh = new THREE.Mesh(PS.models.driftGeo(0.23, 0.3, 3.4), woodMat);
           mesh.rotation.z = Math.PI / 2; mesh.rotation.y = rand() * 3.14;
           resId = 'log'; resName = 'Driftwood Log';
         } else if (mod === 0) {
-          mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.65, 6), woodMat);
+          mesh = new THREE.Mesh(PS.models.driftGeo(0.12, 0.17, 1.65), woodMat);
           mesh.rotation.z = Math.PI / 2; mesh.rotation.y = rand() * 3.14;
           resId = 'firewood'; resName = 'Dry Driftwood';
         } else if (mod === 1) {
@@ -893,7 +1035,7 @@ PS.world = (function () {
         } else {
           mesh = new THREE.Group();   // two fallen fronds lying on the sand
           for (let k = 0; k < 2; k++) {
-            const f = new THREE.Mesh(frondGeo(0.9, 2.4, 0.2, 0.08), palmFrondMat);
+            const f = new THREE.Mesh(PS.models.pinnateGeo(2.4, 0.2, true), palmFrondMat);
             f.rotation.order = 'YXZ'; f.rotation.y = rand() * 6.28; f.rotation.x = -Math.PI / 2 + 0.06; f.position.set((rand() - 0.5) * 0.4, -0.16 + k * 0.03, (rand() - 0.5) * 0.4);
             f.castShadow = true; mesh.add(f);
           }
@@ -907,14 +1049,14 @@ PS.world = (function () {
     // Thatch grass (Imperata) in the open clearings: tall pale tussocks with silvery plumes
     { const G = PS.DATA.BIOME.THATCH && PS.DATA.BIOME.THATCH.grass;
       if (G) {
-        const gMat = addWind(new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xe6d8a0 }), 0.35), plumeMat = new THREE.MeshLambertMaterial({ color: 0xf2efe6 });
+        const gMat = addWind(new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xe6d8a0 }), 0.35), plumeMat = new THREE.MeshLambertMaterial({ color: 0xf2efe6, emissive: 0x5a564c }), plumeGeo = PS.models.bumpy(0.035, 0.8, 5, 70, 0.35);
         for (let i = 0, n = 0; i < 3000 && n < G.patches; i++) {
           const x = (rand() - 0.5) * 100 * WS, z = (rand() - 0.5) * 100 * WS, y = getTerrainHeight(x, z);
           if (getBiomeAt(x, z) !== 'clearing' || y < 0.8 || y > 9 || isInStreamChannel(x, z) || staticColliders.some(c => Math.hypot(c.x - x, c.z - z) < 3)) continue;
           const g = new THREE.Group();
           for (let k = 0; k < 6; k++) {
             const t = new THREE.Mesh(grassTuftGeo(), gMat); t.position.set((rand() - 0.5) * 0.9, 0, (rand() - 0.5) * 0.9); t.rotation.y = rand() * 6.28; t.scale.set(2.2, 3.4 + rand() * 1.2, 2.2); g.add(t);
-            if (k % 2 === 0) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.012, 0.32, 5), plumeMat); pl.position.set(t.position.x, 1.45 + rand() * 0.3, t.position.z); g.add(pl); }
+            if (k % 2 === 0) { const pl = new THREE.Mesh(plumeGeo, plumeMat); pl.position.set(t.position.x, 1.45 + rand() * 0.3, t.position.z); g.add(pl); }
           }
           g.position.set(x, y - 0.02, z);
           registerWorldEntity(g, 0.9, 1.4, 0.4, { nodeId: `res_straw_${n}`, kind: 'resource', id: G.id, name: G.name, basePos: g.position.clone() }); n++;
@@ -1185,7 +1327,7 @@ PS.world = (function () {
   function refreshNodeStates() {
     const L2 = PS.state.get() && PS.state.get().level2;
     worldEntries.forEach(e => {
-      if (e.kind === 'crate') { const show = !!L2 && L2.spot === e.crateIdx && !L2.crateOpened; e.visual.visible = show; e.hit.userData.depleted = !show; return; }
+      if (e.kind === 'crate') { const show = !!L2 && L2.spot === e.crateIdx && !L2.crateOpened; if (show && e.fill) { e.fill(); e.fill = null; } e.visual.visible = show; e.hit.userData.depleted = !show; return; }
       const depleted = PS.state.isNodeDepleted(e.nodeId);
       const fs = PS.DATA.FELL_INFO[e.id] && (e.kind === 'plant' || e.kind === 'resource') ? getFelledState(e.nodeId) : null;
       const fk = fs ? fallenKey(e) : null;
@@ -1243,7 +1385,7 @@ PS.world = (function () {
 
 
   function rebuildBuiltStructures() {
-    builtMeshes.forEach(m => scene.remove(m)); builtMeshes.length = 0; siteBadges.length = 0; structColliders.length = 0; fireFlames.length = 0; nearGrassAt = null;
+    builtMeshes.forEach(m => { scene.remove(m); m.traverse(o => { if (o.geometry && o.geometry.userData.own) o.geometry.dispose(); }); }); builtMeshes.length = 0; siteBadges.length = 0; structColliders.length = 0; fireFlames.length = 0; nearGrassAt = null;
     for (let i = rayTargets.length - 1; i >= 0; i--) {
       if (rayTargets[i].userData && rayTargets[i].userData.kind === 'structure') { scene.remove(rayTargets[i]); rayTargets.splice(i, 1); }
     }
@@ -1555,7 +1697,7 @@ PS.world = (function () {
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) reefCells.add(reefKey(x + dx * 3, z + dz * 3));
       if (y > -0.7 && i % 6 === 0) reefSpots.push([x, z]);
     });
-    kinds.forEach((m, k) => { m.count = cnt[k]; m.receiveShadow = true; scene.add(m); });
+    kinds.forEach((m, k) => { m.count = cnt[k]; m.receiveShadow = true; scatter(m, 60, { far: 200 }); });
   }
   let reefWalk = 0, reefWarned = false;
   /** Wading over the reef flat: now and then a foot comes down on a stonefish hidden among the coral rubble. */
@@ -1716,7 +1858,7 @@ PS.world = (function () {
       torchLight.intensity = 1.9 + Math.sin(animTime * 13) * 0.25 + Math.cos(animTime * 7.3) * 0.18;
     } else torchLight.intensity = 0;
 
-    windUniform.value = animTime;
+    windUniform.value = animTime; updateDetail(s.player.x, s.player.z);
     if (!nearGrassAt || Math.hypot(s.player.x - nearGrassAt.x, s.player.z - nearGrassAt.z) > 8) refreshNearGrass(s.player.x, s.player.z);
     fireFlames.forEach((f, k) => { const fl = 1 + Math.sin(animTime * 11 + k) * 0.12 + Math.sin(animTime * 17.3) * 0.08; f.scale.set(1 + Math.sin(animTime * 7) * 0.06, fl, 1); f.rotation.y = animTime * 0.6; });
     const campFire = s.built.find(b => b.type === 'campfire');
@@ -1870,6 +2012,7 @@ PS.world = (function () {
       if (validHit) { currentTarget = validHit.object; currentTargetDist = validHit.distance; }
       else { currentTarget = null; currentTargetDist = 0; }
     }
+    if ((shadowTick = !shadowTick)) renderer.shadowMap.needsUpdate = true;   // shadows are redrawn every other frame: leaves sway too slowly for the eye to tell
     renderer.render(scene, camera);
   }
 

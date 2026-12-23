@@ -4,45 +4,108 @@
 window.PS = window.PS || {};
 
 PS.models = (function () {
+  const M_ = {};
   /* ---------- Soft natural shapes ---------- */
   const rockGeoCache = [];
   /** Rounded, slightly lumpy stone (unit size) with a flatter base; 6 variants. */
-  function rockGeo(k = 0) {
-    k = ((k % 6) + 6) % 6; if (rockGeoCache[k]) return rockGeoCache[k];
-    const g = new THREE.SphereGeometry(1, 18, 12), p = g.attributes.position, v = new THREE.Vector3(), s = k * 1.7 + 0.3;
+  function rockGeo(k = 0, lite = false) {   // lite: the same stone with fewer faces, for a distance
+    k = ((k % 6) + 6) % 6; const slot = lite ? k + 6 : k; if (rockGeoCache[slot]) return rockGeoCache[slot];
+    const g = lite ? new THREE.SphereGeometry(1, 9, 6) : new THREE.SphereGeometry(1, 18, 12), p = g.attributes.position, v = new THREE.Vector3(), s = k * 1.7 + 0.3;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
       let d = 1 + 0.16 * Math.sin(v.x * 2.7 + s) * Math.sin(v.y * 2.3 + s * 1.3) + 0.1 * Math.sin(v.z * 3.1 + s * 0.7) + 0.04 * Math.sin((v.x + v.z) * 7 + s);
       v.multiplyScalar(d); if (v.y < -0.35) v.y = -0.35 + (v.y + 0.35) * 0.25;
       p.setXYZ(i, v.x, v.y * 0.8, v.z);
     }
-    g.computeVertexNormals(); rockGeoCache[k] = g; return g;
+    g.computeVertexNormals(); rockGeoCache[slot] = g; return g;
   }
   function rockMesh(mat, r, k, sx = 1, sy = 1, sz = 1) { const m = new THREE.Mesh(rockGeo(k), mat); m.scale.set(r * sx, r * sy, r * sz); return m; }
   /** Puffy foliage mass (unit size). */
-  let blobGeoCache = null;
-  function blobGeo() {
-    if (blobGeoCache) return blobGeoCache;
-    const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position, v = new THREE.Vector3();
+  const blobGeoCache = {};
+  function blobGeo(w = 16, h = 12) {
+    const key = w + '_' + h; if (blobGeoCache[key]) return blobGeoCache[key];
+    const g = new THREE.SphereGeometry(1, w, h), p = g.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.12 * Math.sin(v.x * 5) * Math.sin(v.y * 4.4) * Math.sin(v.z * 4.8)); p.setXYZ(i, v.x, v.y, v.z); }
-    g.computeVertexNormals(); blobGeoCache = g; return g;
+    g.computeVertexNormals(); blobGeoCache[key] = g; return g;
   }
-  /** Joins plain (non-indexed) geometries with their own matrices into one. */
+  /** Joins geometries with their own matrices into one indexed geometry. Each item: [geometry, matrix, colour?, sway?];
+      a colour paints that part (vertex colours), sway keeps the part's own height for the wind (see addWind). */
   function mergeGeos(list) {
-    const pos = [], nor = [], uv = [], col = [], anyCol = list.some(([g]) => g.attributes.color);
-    const add = (dst, arr) => { for (let i = 0; i < arr.length; i++) dst.push(arr[i]); };
-    list.forEach(([geo, mtx]) => {
-      const g = (geo.index ? geo.toNonIndexed() : geo.clone()); g.applyMatrix4(mtx);
-      const n = g.attributes.position.count;
-      add(pos, g.attributes.position.array); add(nor, g.attributes.normal.array);
-      if (g.attributes.uv) add(uv, g.attributes.uv.array); else for (let i = 0; i < n * 2; i++) uv.push(0);
-      if (anyCol) { if (g.attributes.color) add(col, g.attributes.color.array); else for (let i = 0; i < n * 3; i++) col.push(1); }
+    let nv = 0, ni = 0; const anyCol = list.some(([g, , c]) => c || g.attributes.color), anySway = list.some(q => q[3]);
+    list.forEach(([g]) => { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = anyCol && new Float32Array(nv * 3).fill(1), sway = anySway && new Float32Array(nv);
+    const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    let o = 0, k = 0;
+    list.forEach(([g, mtx, c, sw]) => {
+      const P = g.attributes.position, N = g.attributes.normal, n = P.count; nm.getNormalMatrix(mtx);
+      const sk = sw ? Math.sqrt(v.setFromMatrixColumn(mtx, 0).length()) : 0;
+      for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(P, i); if (sway) sway[o + i] = v.y * sk; v.applyMatrix4(mtx); pos[(o + i) * 3] = v.x; pos[(o + i) * 3 + 1] = v.y; pos[(o + i) * 3 + 2] = v.z;
+        v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[(o + i) * 3] = v.x; nor[(o + i) * 3 + 1] = v.y; nor[(o + i) * 3 + 2] = v.z;
+      }
+      if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
+      if (col) { if (g.attributes.color) col.set(g.attributes.color.array, o * 3); if (c) for (let i = 0; i < n; i++) { col[(o + i) * 3] *= c.r; col[(o + i) * 3 + 1] *= c.g; col[(o + i) * 3 + 2] *= c.b; } }
+      if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[k++] = a[i] + o; } else for (let i = 0; i < n; i++) idx[k++] = o + i;
+      o += n;
     });
     const out = new THREE.BufferGeometry();
-    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    if (anyCol) out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    return out;
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (col) out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (sway) out.setAttribute('sway', new THREE.BufferAttribute(sway, 1));
+    out.setIndex(new THREE.BufferAttribute(idx, 1)); return out;
   }
+  /** Repeats a texture along a part by its own uv, so parts of different length can share one material. */
+  function uvScale(g, u, v) { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * u, a.getY(i) * v); return g; }
+
+  /* ---------- Baking: the many small parts of one object become one mesh per material (far fewer draw calls) ---------- */
+  const paintMats = {}, swayMats = new Map(), sharedMats = {};
+  /** One material for all plants of a kind (made on first use). */
+  const shared = (key, make) => sharedMats[key] || (sharedMats[key] = make());
+  /** Plain matt colour without a picture: such parts all share one material and keep their colour in the vertices. */
+  const isPaint = q => q.type === 'MeshLambertMaterial' && !q.map && !q.transparent && !q.vertexColors && !(q.userData && q.userData.wind) && q.emissive.getHex() === 0;
+  function swayMat(q) {   // copy of a wind material that reads the height of each part from the 'sway' attribute
+    if (!swayMats.has(q)) { const c = addWind(q.clone(), ...q.userData.wind); c.defines = Object.assign({}, c.defines, { USE_SWAY: '' }); swayMats.set(q, c); }
+    return swayMats.get(q);
+  }
+  const flat = m4 => { const e = m4.elements; return Math.abs(e[5] - 1) < 1e-4 && Math.abs(e[13]) < 1e-4 && Math.abs(e[1]) + Math.abs(e[9]) < 1e-4; };
+  /** Merge every visible mesh under root, except inside the nodes in keep (they are hidden or moved on their own). */
+  function bake(root, keep = []) {
+    const stop = new Set(keep), sets = new Map(), old = [];
+    const walk = (o, mtx) => {
+      o.children.forEach(ch => {
+        if (stop.has(ch) || ch.isInstancedMesh || ch.isSprite || ch.isLight) return;
+        ch.updateMatrix(); const rel = mtx.clone().multiply(ch.matrix);
+        if (ch.isMesh && ch.visible && !Array.isArray(ch.material)) {
+          const q = ch.material, wind = q.userData && q.userData.wind, paint = isPaint(q);
+          const key = paint ? 'paint' + q.side : (q.map || wind || q.vertexColors) ? q.uuid : [q.type, q.color && q.color.getHex(), q.emissive && q.emissive.getHex(), q.specular && q.specular.getHex(), q.shininess, q.side, q.transparent, q.opacity].join();
+          if (!sets.has(key)) sets.set(key, { q, paint, wind, list: [], cast: false, receive: false, depth: null });
+          const s = sets.get(key); s.list.push([ch.geometry, rel, paint ? q.color : null]);
+          s.cast = s.cast || ch.castShadow; s.receive = s.receive || ch.receiveShadow; s.depth = s.depth || ch.customDepthMaterial; old.push(ch);
+        }
+        walk(ch, rel);
+      });
+    };
+    walk(root, new THREE.Matrix4());
+    if (old.length <= sets.size) return root;   // nothing to gain
+    old.forEach(o => { if (o.children.length) { const g = new THREE.Group(); g.position.copy(o.position); g.quaternion.copy(o.quaternion); g.scale.copy(o.scale); o.children.slice().forEach(c => { if (!old.includes(c)) g.add(c); }); if (g.children.length) o.parent.add(g); } o.parent.remove(o); });
+    const tidy = o => { o.children.slice().forEach(c => { if (stop.has(c)) return; tidy(c); if (c.type === 'Group' && !c.children.length) o.remove(c); }); }; tidy(root);
+    sets.forEach(s => {
+      let mat = s.q;
+      if (s.paint) mat = paintMats[s.q.side] || (paintMats[s.q.side] = new THREE.MeshLambertMaterial({ vertexColors: true, side: s.q.side }));
+      else if (s.wind && s.list.some(([, m4]) => !flat(m4))) { mat = swayMat(s.q); s.list.forEach(q => { q[3] = true; }); }
+      const mesh = new THREE.Mesh(mergeGeos(s.list), mat); mesh.castShadow = s.cast; mesh.receiveShadow = s.receive;
+      if (s.depth) mesh.customDepthMaterial = s.depth; root.add(mesh);
+    });
+    return root;
+  }
+  /** Finished plant: the parts you gather become one group (hidden together), everything else is baked by material. */
+  function finishPlant(group, body, fruitMeshes) {
+    const keep = [];
+    if (fruitMeshes.length) { const fg = new THREE.Group(); fruitMeshes.forEach(f => fg.add(f)); bake(fg); group.add(fg); keep.push(fg); fruitMeshes.length = 0; fruitMeshes.push(fg); }
+    if (group.userData.flowers) keep.push(group.userData.flowers);
+    bake(body, keep);
+  }
+
   /** Bent leaf strip (frond, fern), pivot at its base, lying along +y before rotation. */
   /** Jointed stalk textures. 'bamboo': green culm with pale node rings, laid out along u (for a tube along its length);
       'cane': sugarcane, purple-red with a whitish waxy band under each node, laid out along v (for an upright cylinder). */
@@ -70,6 +133,50 @@ PS.models = (function () {
     for (let i = 0; i < p.count; i++) { const n = (p.getY(i) + L / 2) / L, a = Math.abs(p.getX(i)) / (w / 2); p.setZ(i, n * n * droop + a * fold); }
     g.translate(0, L / 2, 0); g.computeVertexNormals(); return g;
   }
+  /** A feather-shaped (pinnate) palm leaf along +y, drooping towards +z: a midrib with many narrow pointed leaflets.
+      Coloured by vertex colours; `dry` gives the straw and brown of a fallen frond. */
+  const pinnateCache = {};
+  function pinnateGeo(len, droop, dry = false) {
+    const key = [len, droop, dry].join(); if (pinnateCache[key]) return pinnateCache[key];
+    let sd = 1009; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    const pos = [], col = [], c = new THREE.Color(), tones = dry ? [0xc2a35a, 0xa9843f, 0x8c6a38, 0xd0b877] : [0x3f7a2e, 0x4f8f36, 0x35692a, 0x5d9a3c];
+    const tri = (hex, ...p) => { c.setHex(hex); p.forEach(q => { pos.push(q[0], q[1], q[2]); col.push(c.r, c.g, c.b); }); };
+    const rib = u => [0, u * len, u * u * droop], n = 30;
+    for (let i = 0; i < n; i++) {
+      const u = 0.1 + i / n * 0.9, w = 0.035 * len / 2.4 + 0.012;
+      [-1, 1].forEach(sd2 => {
+        const L = len * (0.2 + 0.06 * Math.sin(u * 3)) * (1 - 0.55 * u * u) * (0.85 + R() * 0.3), a = rib(u), lean = 0.55 + R() * 0.25;
+        const tip = [sd2 * L * 0.8, a[1] + L * lean, a[2] + (R() - 0.6) * L * 0.35], mx = sd2 * L * 0.42, my = a[1] + L * lean * 0.45, mz = a[2] + L * 0.06;
+        const tone = tones[Math.floor(R() * 4)];
+        tri(tone, a, [mx, my - w, mz], [mx, my + w, mz]); tri(tone, [mx, my - w, mz], tip, [mx, my + w, mz]);
+      });
+    }
+    for (let i = 0; i < 12; i++) {   // the midrib
+      const a = rib(i / 12), b = rib((i + 1) / 12), w = 0.022 * (1 - i / 14), hex = dry ? 0x7a5c30 : 0x6f8a3a;
+      tri(hex, [a[0] - w, a[1], a[2] + 0.004], [a[0] + w, a[1], a[2] + 0.004], [b[0] + w, b[1], b[2] + 0.004]); tri(hex, [a[0] - w, a[1], a[2] + 0.004], [b[0] + w, b[1], b[2] + 0.004], [b[0] - w, b[1], b[2] + 0.004]);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+    return pinnateCache[key] = g;
+  }
+  /** A piece of driftwood lying along y: uneven girth, broken ends and the stubs of branches. */
+  const driftCache = {};
+  function driftGeo(r0, r1, len) {
+    const key = [r0, r1, len].join(); if (driftCache[key]) return driftCache[key];
+    const side = new THREE.CylinderGeometry(r0, r1, len, 14, 12), p = side.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i); const a = Math.atan2(v.z, v.x), t = v.y / len, k = 1 + 0.1 * Math.sin(a * 3 + t * 7) + 0.07 * Math.sin(a * 7 - t * 19);
+      const end = Math.abs(t) > 0.49 ? Math.sin(a * 5 + t * 9) * 0.035 : 0;   // splintered ends
+      if (Math.hypot(v.x, v.z) > 1e-4) p.setXYZ(i, v.x * k + Math.sin(t * 4.5) * r1 * 0.45, v.y + end * len * 0.6, v.z * k); else p.setX(i, v.x + Math.sin(t * 4.5) * r1 * 0.45);
+    }
+    side.computeVertexNormals();
+    const parts = [[side, new THREE.Matrix4()]], q = new THREE.Quaternion(), m = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
+    [[-0.22, 0.4], [0.14, 3.6], [0.3, 1.9]].forEach(([t, a]) => {
+      const d = new THREE.Vector3(Math.cos(a), 0.7, Math.sin(a)).normalize(), L = r1 * 1.3; q.setFromUnitVectors(up, d);
+      m.compose(new THREE.Vector3(Math.sin(t * 4.5) * r1 * 0.45, t * len, 0).addScaledVector(d, r1 * 0.8 + L / 2), q, new THREE.Vector3(1, 1, 1));
+      parts.push([new THREE.CylinderGeometry(r1 * 0.14, r1 * 0.36, L, 7), m.clone()]);
+    });
+    return driftCache[key] = mergeGeos(parts);
+  }
   /** Fern rosette made of 7 arching fronds. */
   let fernGeoCache = null;
   function fernGeo() {
@@ -86,16 +193,28 @@ PS.models = (function () {
   function grassTuftGeo() {
     const pos = [], col = [], nor = [], idx = []; let vi = 0;
     for (let b = 0; b < 12; b++) {
-      const a = (b / 12) * Math.PI * 2 + b * 0.7, lean = 0.18 + (b % 3) * 0.1, h = 0.24 + ((b * 37) % 10) / 10 * 0.24, w = 0.018 + (b % 2) * 0.007;
+      const a = (b / 12) * Math.PI * 2 + b * 0.7, lean = 0.18 + (b % 3) * 0.1, h = 0.14 + ((b * 37) % 10) / 10 * 0.38, w = 0.016 + (b % 2) * 0.007;
       const ox = Math.cos(a) * 0.05, oz = Math.sin(a) * 0.05, dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx;
       for (let k = 0; k <= 3; k++) {
         const t = k / 3, cx = ox + dx * lean * t * t * h * 2.2, cz = oz + dz * lean * t * t * h * 2.2, y = h * t, ww = w * (1 - t);
         pos.push(cx - px * ww, y, cz - pz * ww, cx + px * ww, y, cz + pz * ww);
-        const c0 = [0.28 + t * 0.24, 0.48 + t * 0.3, 0.17 + t * 0.1];
+        const dryTip = b % 5 === 0 ? t * t : 0, c0 = [0.19 + t * 0.2 + dryTip * 0.16 + (b % 3) * 0.015, 0.36 + t * 0.27 + dryTip * 0.02, 0.13 + t * 0.09];
         col.push(...c0, ...c0); nor.push(0, 1, 0, 0, 1, 0);
-        if (k < 3) idx.push(vi, vi + 1, vi + 2, vi + 1, vi + 3, vi + 2, vi, vi + 2, vi + 1, vi + 1, vi + 2, vi + 3);   // both windings, so both sides are lit alike
+        if (k < 2) idx.push(vi, vi + 1, vi + 2, vi + 1, vi + 3, vi + 2, vi, vi + 2, vi + 1, vi + 1, vi + 2, vi + 3); else if (k < 3) idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 1);   // both windings, so both sides are lit alike
         vi += 2;
       }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+  }
+  /** The same tuft seen from afar: six broad single-triangle blades instead of twelve finely curved ones (12 triangles, not 120). */
+  function grassFarGeo() {
+    const pos = [], col = [], nor = [], idx = [];
+    for (let b = 0; b < 6; b++) {
+      const a = b * 1.047 + 0.4, h = 0.3 + (b % 3) * 0.07, w = 0.04, dx = Math.cos(a), dz = Math.sin(a), n = b * 3;
+      pos.push(dx * 0.05 + dz * w, 0, dz * 0.05 - dx * w, dx * 0.05 - dz * w, 0, dz * 0.05 + dx * w, dx * (0.05 + h * 0.6), h, dz * (0.05 + h * 0.6));
+      col.push(0.23, 0.42, 0.15, 0.23, 0.42, 0.15, 0.39, 0.62, 0.22); for (let k = 0; k < 3; k++) nor.push(0, 1, 0); idx.push(n, n + 1, n + 2, n, n + 2, n + 1);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -104,16 +223,22 @@ PS.models = (function () {
   const windUniform = { value: 0 };
   /** Grass and ferns sway in the wind (vertex shader bend, stronger towards the tips). */
   function addWind(mat, strength, flutter = 0) {
+    mat.userData.wind = [strength, flutter];
+    mat.customProgramCacheKey = () => `wind_${strength}_${flutter}`;   // the strength is written into the shader: without its own key, materials of different strength shared one program
     mat.onBeforeCompile = sh => {
       sh.uniforms.uWind = windUniform;
-      sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.vertexShader = 'uniform float uWind;\n#ifdef USE_SWAY\nattribute float sway;\n#endif\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         float wph = modelMatrix[3].x * 0.31 + modelMatrix[3].z * 0.23;
         #ifdef USE_INSTANCING
           wph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23;
         #endif
-        float wb = position.y * position.y * ${strength.toFixed(3)};
+        float wy = position.y;
+        #ifdef USE_SWAY
+          wy = sway;   // a merged part keeps its own height
+        #endif
+        float wb = wy * wy * ${strength.toFixed(4)};
         transformed.x += sin(uWind * 1.7 + wph) * wb; transformed.z += cos(uWind * 1.3 + wph * 1.4) * wb * 0.6;
-        ${flutter ? `float fl = sin(uWind * 7.3 + position.x * 2.1 + position.z * 1.7 + wph) * ${flutter.toFixed(3)} * min(1.0, position.y * 0.4);
+        ${flutter ? `float fl = sin(uWind * 7.3 + position.x * 2.1 + position.z * 1.7 + wph) * ${flutter.toFixed(3)} * min(1.0, wy * 0.4);
         transformed.y += fl; transformed.x += fl * 0.6;` : ''}`);
     };
     return mat;
@@ -127,7 +252,44 @@ PS.models = (function () {
     return mesh;
   }
 
+  const taper = (...a) => M_.taper(...a);   // from herbs.js, loaded right after this file
+  const geoCache = {};
+  const latheGeo = pts => geoCache[pts.join()] || (geoCache[pts.join()] = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 18));
+  function coconutGeo() {
+    if (geoCache.coco) return geoCache.coco;
+    const g = new THREE.SphereGeometry(0.2, 18, 14), p = g.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.z, v.x), k = 1 + 0.07 * Math.cos(3 * a) * (1 - Math.abs(v.y) / 0.2); p.setXYZ(i, v.x * k, v.y * 1.2, v.z * k); }
+    g.computeVertexNormals(); return geoCache.coco = g;
+  }
+  /** Carambola: a waxy body with five deep ribs. */
+  function starGeo() {
+    if (geoCache.star) return geoCache.star;
+    const g = new THREE.SphereGeometry(1, 40, 18), p = g.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.z, v.x), k = 0.42 + 0.58 * Math.pow(Math.abs(Math.cos(a * 2.5)), 2.2); p.setXYZ(i, v.x * 0.085 * k, v.y * 0.135, v.z * 0.085 * k); }
+    g.computeVertexNormals(); return geoCache.star = g;
+  }
+  /** Rambutan: a small fruit bristling with soft bent hairs. */
+  function hairyGeo() {
+    if (geoCache.hairy) return geoCache.hairy;
+    const parts = [[new THREE.SphereGeometry(0.046, 10, 8), new THREE.Matrix4()]], hair = new THREE.ConeGeometry(0.005, 0.034, 3), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    for (let k = 0; k < 46; k++) { const y = 1 - 2 * (k + 0.5) / 46, r = Math.sqrt(1 - y * y), d = new THREE.Vector3(Math.cos(k * 2.39996) * r, y, Math.sin(k * 2.39996) * r); q.setFromUnitVectors(up, d.clone().add(new THREE.Vector3(d.z * 0.5, -0.25, -d.x * 0.5)).normalize()); m.compose(d.multiplyScalar(0.057), q, one); parts.push([hair, m.clone()]); }
+    return geoCache.hairy = mergeGeos(parts);
+  }
+
   /* ---------- Fruits with their real shape and colour (as they hang on the plant) ---------- */
+  /** Smooth rounded fruit with soft knobs (unit of metres): r radius, sx/sy stretch, n knobs, amp their height. */
+  const bumpyCache = {};
+  function bumpy(r, sx = 1, sy = 1, n = 40, amp = 0.07) {
+    const key = [r, sx, sy, n, amp].join(); if (bumpyCache[key]) return bumpyCache[key];
+    const g = new THREE.SphereGeometry(1, 22, 16), p = g.attributes.position, v = new THREE.Vector3(), seeds = [];
+    for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, s = Math.sqrt(1 - y * y), a = i * 2.39996; seeds.push(new THREE.Vector3(Math.cos(a) * s, y, Math.sin(a) * s)); }
+    const reach = 2.2 / Math.sqrt(n);
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).normalize(); let near = 9; for (const q of seeds) { const d = v.distanceTo(q); if (d < near) near = d; }
+      v.multiplyScalar(r * (1 + amp * Math.max(0, 1 - near / reach * 1.4))); p.setXYZ(i, v.x * sx, v.y * sy, v.z * sx);
+    }
+    g.computeVertexNormals(); return bumpyCache[key] = g;
+  }
   const fruitMatCache = {};
   const fMat = hex => fruitMatCache[hex] || (fruitMatCache[hex] = new THREE.MeshLambertMaterial({ color: hex }));
   const stalkMat = () => fMat('#5b6b32');
@@ -155,11 +317,16 @@ PS.models = (function () {
       for (let k = 0; k < 7; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), fMat(k % 3 === 0 ? '#8e2a22' : '#2a1c1c')); m.position.set(Math.cos(k * 2.4) * 0.07, -0.3 - (k % 3) * 0.06, Math.sin(k * 2.4) * 0.07); g.add(m); }
       return g;
     }
-    if (id === 'coconut') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 9, 8), fMat(i % 3 === 2 ? '#8a6a3a' : '#6f9a3a')); m.scale.set(1, 1.18, 1); g.add(m); return g; }
-    if (id === 'papaya') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 9, 8), fMat(['#7fa83a', '#c4b03a', '#ef9a3a'][i % 3])); m.scale.set(1, 1.75, 1); m.position.y = -0.18; g.add(m); return g; }
-    if (id === 'jackfruit') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), fMat(i % 2 ? '#a9b24a' : '#8fa63e')); m.scale.set(1, 1.8, 1); m.position.y = -0.36; g.add(m); return g; }
-    if (id === 'breadfruit') { hangStalk(g, 0.12); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), fMat('#8dbb4e')); m.position.y = -0.18; g.add(m); return g; }
-    if (id === 'soursop') { hangStalk(g, 0.1); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 1), fMat('#5f9a40')); m.scale.set(1, 1.45, 1); m.position.y = -0.2; g.add(m); return g; }
+    if (id === 'coconut') {   // slightly three-sided husk with its brown calyx
+      const m = new THREE.Mesh(coconutGeo(), fMat(i % 3 === 2 ? '#8a6a3a' : '#6f9a3a')); g.add(m);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 6, 0, 6.29, 0, 1.2), fMat('#8a7a42')); cap.position.y = 0.17; cap.scale.y = 0.6; g.add(cap); return g;
+    }
+    if (id === 'papaya') { const m = new THREE.Mesh(latheGeo([[0, -0.21], [0.07, -0.19], [0.118, -0.1], [0.12, 0], [0.095, 0.1], [0.05, 0.18], [0, 0.2]]), fMat(['#7fa83a', '#c4b03a', '#ef9a3a'][i % 3])); m.position.y = -0.18; g.add(m); return g; }
+    if (id === 'jackfruit') { const m = new THREE.Mesh(bumpy(0.22, 1, 1.75, 150, 0.06), fMat(i % 2 ? '#a9b24a' : '#8fa63e')); m.position.y = -0.36; g.add(m); hangStalk(g, 0.04); return g; }
+    if (id === 'breadfruit') { hangStalk(g, 0.12); const m = new THREE.Mesh(bumpy(0.19, 1, 1.05, 120, 0.035), fMat('#8dbb4e')); m.position.y = -0.18; g.add(m); return g; }
+    if (id === 'soursop') {   // heart-shaped, studded with soft curved spines
+      hangStalk(g, 0.1); const m = new THREE.Mesh(bumpy(0.135, 1, 1.4, 44, 0.3), fMat('#5f9a40')); m.position.y = -0.2; m.rotation.z = 0.15; g.add(m); return g;
+    }
     if (id === 'mango') {   // oval, on a long stalk; green with orange-red blush when ripe
       hangStalk(g, 0.28); const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 9, 8), fMat(['#8fb83c', '#e8892f', '#d9542f'][i % 3])); m.scale.set(0.82, 1.25, 0.7); m.position.y = -0.1; g.add(m); return g;
     }
@@ -171,18 +338,15 @@ PS.models = (function () {
     if (id === 'guava') { hangStalk(g, 0.1); const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 9, 8), fMat(i % 2 ? '#c9d46a' : '#a9c454')); m.scale.set(1, 1.12, 1); m.position.y = -0.1; g.add(m); return g; }
     if (id === 'starfruit') {   // five sharp ribs, star-shaped in cross-section, waxy yellow
       hangStalk(g, 0.08);
-      const sh = new THREE.Shape();
-      for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.035 : 0.075, a = (k / 10) * Math.PI * 2; if (k === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.012, bevelSegments: 1 }), fMat(i % 2 ? '#e8d23a' : '#c9cf48'));
-      m.rotation.x = Math.PI / 2; m.position.y = -0.02; g.add(m); return g;
+      const m2 = new THREE.Mesh(starGeo(), fMat(i % 2 ? '#e8d23a' : '#c9cf48')); m2.position.y = -0.13; g.add(m2); return g;
     }
-    if (id === 'rambutan') {   // cluster of small red hairy fruits
+    if (id === 'rambutan') {   // cluster of red fruits covered in soft curled hairs
       hangStalk(g, 0.15);
-      for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 0), fMat(k % 3 ? '#d4283a' : '#e8653a')); m.position.set(Math.cos(k * 1.1) * 0.06, -0.04 - (k % 3) * 0.05, Math.sin(k * 1.1) * 0.06); g.add(m); }
+      for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(hairyGeo(), fMat(k % 3 ? '#d4283a' : '#e8653a')); m.position.set(Math.cos(k * 1.1) * 0.065, -0.04 - (k % 3) * 0.055, Math.sin(k * 1.1) * 0.065); m.rotation.set(k, k * 2, 0); g.add(m); }
       return g;
     }
-    if (id === 'moringa') {   // long thin "drumstick" pods
-      for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.85, 5), fMat('#6f9a3e')); m.position.set((k - 1) * 0.06, -0.42, 0); m.rotation.z = (k - 1) * 0.12; g.add(m); }
+    if (id === 'moringa') {   // long thin three-sided "drumstick" pods
+      for (let k = 0; k < 3; k++) { const x = (k - 1) * 0.07, m = new THREE.Mesh(taper([new THREE.Vector3(x * 0.3, 0, 0), new THREE.Vector3(x, -0.3, 0.02 * k), new THREE.Vector3(x * 1.5, -0.62, 0), new THREE.Vector3(x * 1.7, -0.86, 0.015)], 0.02, 0.008, 10, 3), fMat('#6f9a3e')); g.add(m); }
       return g;
     }
     if (id === 'pineapple') {   // oval golden fruit covered in hexagonal eyes, with a tuft of stiff leaves on top
@@ -202,10 +366,20 @@ PS.models = (function () {
       g.add(new THREE.Mesh(mergeGeos(parts), fMat('#4f7a48')));
       return g;
     }
-    if (id === 'chili') { const m = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.16, 6), fMat('#d42a1f')); m.rotation.x = Math.PI; m.position.y = -0.08; g.add(m); return g; }
-    if (id === 'pandanus') {   // big round syncarp of orange-tipped wedges, hanging on a short stalk
-      hangStalk(g, 0.15); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), fMat(i % 2 ? '#e8862a' : '#c9a23a')); m.scale.set(1, 1.15, 1); m.position.y = -0.22; g.add(m);
-      for (let k = 0; k < 10; k++) { const w = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.06, 5), fMat('#d9682a')); const a = k * 0.63, b = (k % 3 - 1) * 0.6; w.position.set(Math.cos(a) * 0.19 * Math.cos(b), -0.22 + Math.sin(b) * 0.2, Math.sin(a) * 0.19 * Math.cos(b)); w.lookAt(0, -0.22, 0); w.rotateX(-Math.PI / 2); g.add(w); }
+    if (id === 'chili') {   // slender curved pod with a green cap
+      g.add(new THREE.Mesh(taper([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.006, -0.045, 0), new THREE.Vector3(0.022, -0.085, 0), new THREE.Vector3(0.045, -0.11, 0)], 0.018, 0.002, 10, 8), fMat(i % 4 === 1 ? '#e8641f' : '#d42a1f')));
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.019, 8, 5, 0, 6.29, 0, 1.6), fMat('#4f7a32')); g.add(cap); return g;
+    }
+    if (id === 'pandanus') {   // big round syncarp of closely packed wedge-shaped keys
+      hangStalk(g, 0.15);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), fMat('#8a8a32')); core.position.y = -0.22; g.add(core);
+      const n = 70, key = new THREE.CylinderGeometry(0.046, 0.022, 0.085, 6, 1, true), tipG = new THREE.ConeGeometry(0.046, 0.028, 6, 1, true), mm = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), a0 = [], a1 = [];
+      for (let k = 0; k < n; k++) {
+        const y = 1 - 2 * (k + 0.5) / n, r = Math.sqrt(1 - y * y), d = new THREE.Vector3(Math.cos(k * 2.39996) * r, y, Math.sin(k * 2.39996) * r); q.setFromUnitVectors(up, d);
+        mm.compose(new THREE.Vector3(d.x * 0.165, -0.22 + d.y * 0.19, d.z * 0.165), q, one); a0.push([key, mm.clone()]);
+        mm.compose(new THREE.Vector3(d.x * 0.218, -0.22 + d.y * 0.25, d.z * 0.218), q, one); a1.push([tipG, mm.clone()]);
+      }
+      g.add(new THREE.Mesh(mergeGeos(a0), fMat(i % 2 ? '#e0a030' : '#a9a23a'))); g.add(new THREE.Mesh(mergeGeos(a1), fMat(i % 2 ? '#d9582a' : '#7a8a32')));
       return g;
     }
     if (id === 'cerbera') { hangStalk(g, 0.1); const m = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), fMat(['#6f9a3a', '#b8403a', '#4a1f3a'][i % 3])); m.scale.set(0.9, 1.35, 0.9); m.position.y = -0.12; g.add(m); return g; }
@@ -216,7 +390,15 @@ PS.models = (function () {
       const pr = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.009, 0.42, 6), fMat(i % 2 ? '#5f7a34' : '#6f8a3a')); pr.position.y = -0.27; g.add(pr); hangStalk(g, 0.03); return g;
     }
     if (id === 'thespesia') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), fMat(i % 2 ? '#f2d02e' : '#6a7a3a')); m.scale.set(1, 0.7, 1); g.add(m); return g; }
-    if (id === 'dragonfruit') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 0), fMat('#e0437a')); m.scale.set(1, 1.3, 1); g.add(m); return g; }
+    if (id === 'dragonfruit') {   // magenta egg with broad green-tipped scales
+      const m = new THREE.Mesh(latheGeo([[0, -0.11], [0.05, -0.095], [0.082, -0.04], [0.082, 0.025], [0.06, 0.08], [0.025, 0.11], [0, 0.115]]), fMat('#d8357a')); g.add(m);
+      for (let k = 0; k < 16; k++) {
+        const a = k * 2.39996, y = -0.07 + (k / 16) * 0.16, r = 0.083 * Math.sqrt(1 - (y / 0.125) ** 2), o = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), at = o.clone().multiplyScalar(r * 0.92).setY(y);
+        const mid = at.clone().addScaledVector(o, 0.02).setY(y + 0.028), tip = at.clone().addScaledVector(o, 0.036).setY(y + 0.055);
+        g.add(new THREE.Mesh(taper([at, mid], 0.018, 0.009, 4, 5), fMat('#d8357a'))); g.add(new THREE.Mesh(taper([mid, tip], 0.009, 0.001, 3, 5), fMat('#8ab04a')));
+      }
+      return g;
+    }
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 7), fMat(p.fruitColor || '#ebba62')); g.add(m);
     return g;
   }
@@ -225,177 +407,11 @@ PS.models = (function () {
   const herbMatCache = {};
   function herbMat(kind, hex) {
     const k = kind + hex;
-    return herbMatCache[k] || (herbMatCache[k] = addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getHerbLeafTexture(kind, hex), alphaTest: 0.45, side: THREE.DoubleSide }), 0.06));
+    return herbMatCache[k] || (herbMatCache[k] = addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getHerbLeafTexture(kind, hex), alphaTest: 0.45, side: THREE.DoubleSide }), 0.012));
   }
-  /** Returns { group, fruitMeshes, body } for a non-tree plant; fruit/flowers/tubers go in fruitMeshes (hidden when picked). */
-  function createHerb3D(p, rand) {
-    const group = new THREE.Group(), body = new THREE.Group(), fruitMeshes = [], batches = {};
-    group.add(body);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
-    /** leaf pointing out at compass angle a, tilted from vertical by tilt, base at (x, y, z) */
-    const leaf = (kind, hex, w, L, droop, a, tilt, x = 0, y = 0, z = 0, fold = 0.03) => {
-      e.set(tilt, -a + Math.PI / 2, 0, 'YXZ'); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, one);
-      const key = kind + hex; (batches[key] = batches[key] || { mat: herbMat(kind, hex), list: [] }).list.push([frondGeo(w, L, droop, fold, 4), m4.clone()]);
-    };
-    const stem = (hex, r, x0, y0, z0, x1, y1, z1) => {
-      const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0), c = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, len, 6), fMat(hex));
-      c.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-      c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0).normalize()); c.castShadow = r > 0.02; body.add(c); return c;
-    };
-    const ball = (hex, r, x, y, z, sx = 1, sy = 1, sz = 1, fruit = true) => {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), fMat(hex)); b.scale.set(sx, sy, sz); b.position.set(x, y, z);
-      (fruit ? group : body).add(b); if (fruit) fruitMeshes.push(b); return b;
-    };
-    const flower = (petalHex, centreHex, r, x, y, z) => {   // five petals around a centre, facing up
-      const f = new THREE.Group(), parts = [], mm = new THREE.Matrix4(), pg = new THREE.SphereGeometry(r, 8, 6); pg.scale(1, 0.25, 0.6);
-      for (let k = 0; k < 5; k++) { mm.makeRotationY(-k * 1.257); mm.setPosition(Math.cos(k * 1.257) * r, 0, Math.sin(k * 1.257) * r); parts.push([pg, mm.clone()]); }
-      f.add(new THREE.Mesh(mergeGeos(parts), fMat(petalHex)));
-      const cn = new THREE.Mesh(new THREE.SphereGeometry(r * 0.45, 8, 6), fMat(centreHex)); cn.position.y = r * 0.15; f.add(cn);
-      f.position.set(x, y, z); f.rotation.set((rand() - 0.5) * 0.6, rand() * 6, (rand() - 0.5) * 0.6); group.add(f); fruitMeshes.push(f); return f;
-    };
-    const R = (a, b) => a + rand() * (b - a), id = p.id;
-
-    if (id === 'pineapple') {   // rosette of stiff, spiny grey-green leaves; fruit on a short stalk in the centre
-      for (let i = 0; i < 26; i++) leaf('spiky', '#557a4c', 0.09, R(0.7, 1.0), R(0.15, 0.4), i * 2.4, R(0.35, 1.25), 0, 0.05, 0);
-      stem('#5b7d44', 0.03, 0, 0, 0, 0, 0.4, 0);
-      const f = makeFruit(p, 0, rand); f.scale.setScalar(1.5); f.position.y = 0.55; group.add(f); fruitMeshes.push(f);
-    } else if (id === 'rice') {   // upright clump of narrow leaves with nodding golden panicles
-      for (let i = 0; i < 34; i++) leaf('blade', '#86a64a', 0.04, R(0.7, 1.05), R(0.1, 0.35), rand() * 6.28, R(0.05, 0.4), R(-0.08, 0.08), 0, R(-0.08, 0.08));
-      for (let i = 0; i < 7; i++) {
-        const pan = new THREE.Group(), a = rand() * 6.28;
-        for (let k = 0; k < 9; k++) { const g = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), fMat(k % 3 ? '#d8bf62' : '#c9a94a')); g.scale.set(1, 1.8, 1); g.position.set(Math.cos(a) * k * 0.022, -k * k * 0.004, Math.sin(a) * k * 0.022); pan.add(g); }
-        pan.position.set(R(-0.1, 0.1), R(0.85, 1.05), R(-0.1, 0.1)); group.add(pan); fruitMeshes.push(pan);
-      }
-    } else if (id === 'sweet_potato') {   // low trailing vine with heart-shaped leaves; pale lilac flowers; a tuber showing
-      for (let i = 0; i < 26; i++) { const a = rand() * 6.28, r = R(0.1, 1.0); leaf('heart', '#5a9a48', 0.2, 0.2, 0.02, rand() * 6.28, R(1.0, 1.4), Math.cos(a) * r, R(0.08, 0.2), Math.sin(a) * r); }
-      for (let i = 0; i < 6; i++) { const a = rand() * 6.28, r = R(0.2, 0.9); stem('#6b7a3a', 0.008, 0, 0.05, 0, Math.cos(a) * r, 0.06, Math.sin(a) * r); }
-      for (let i = 0; i < 3; i++) { const a = rand() * 6.28; flower('#d9c2ea', '#7a3f8c', 0.035, Math.cos(a) * 0.5, 0.25, Math.sin(a) * 0.5); }
-      ball('#b8553a', 0.07, 0.15, 0.03, 0.1, 1.8, 0.8, 1);
-    } else if (id === 'taro') {   // big arrow-heart leaves hanging tip-down on long stalks
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.05 + rand() * 0.3, h = R(0.65, 0.95), r = R(0.15, 0.3);
-        stem('#5b8a4a', 0.018, 0, 0, 0, Math.cos(a) * r, h, Math.sin(a) * r);
-        leaf('heart', '#3f7d45', 0.7, 0.75, 0.12, a, R(1.75, 2.1), Math.cos(a) * r, h, Math.sin(a) * r, 0.08);
-      }
-      ball('#7a5a44', 0.09, 0, 0.04, 0, 1, 0.8, 1);
-    } else if (id === 'cassava') {   // slender knobbly stems, hand-shaped leaves on reddish stalks near the top
-      for (let s = 0; s < 4; s++) {
-        const a = s * 1.6, tx = Math.cos(a) * 0.25, tz = Math.sin(a) * 0.25, h = R(1.4, 1.8);
-        stem('#8c7a64', 0.025, 0, 0, 0, tx, h, tz);
-        for (let k = 0; k < 4; k++) { const la = rand() * 6.28, y = h - k * 0.18; stem('#a5463a', 0.006, tx, y, tz, tx + Math.cos(la) * 0.2, y + 0.06, tz + Math.sin(la) * 0.2); leaf('palmate', '#4f8a46', 0.42, 0.42, 0.08, la, R(1.1, 1.5), tx + Math.cos(la) * 0.2, y + 0.06, tz + Math.sin(la) * 0.2); }
-      }
-      ball('#9e7a56', 0.05, 0.12, 0.03, 0.05, 1, 0.7, 3);
-    } else if (id === 'winged_bean' || id === 'passionfruit') {   // vine climbing a bamboo stake
-      stem('#c9b77a', 0.03, 0, 0, 0, 0, 1.9, 0); stem('#c9b77a', 0.02, -0.5, 1.7, 0, 0.5, 1.7, 0);
-      for (let i = 0; i < 26; i++) { const t = i / 26, a = t * 14, y = 0.15 + t * 1.6; leaf(id === 'winged_bean' ? 'trifol' : 'lance', '#4d9150', 0.2, 0.22, 0.05, a, R(0.9, 1.3), Math.cos(a) * 0.05, y, Math.sin(a) * 0.05); }
-      for (let i = 0; i < 6; i++) leaf('lance', '#4d9150', 0.14, 0.18, 0.05, rand() * 6.28, R(1, 1.4), R(-0.45, 0.45), 1.72, 0);
-      if (id === 'winged_bean') {
-        for (let i = 0; i < 6; i++) {   // four-winged pods hanging down
-          const pod = new THREE.Group(); [0, Math.PI / 2].forEach(r => { const w = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.22, 0.006), fMat('#7cb04a')); w.rotation.y = r; pod.add(w); });
-          pod.position.set(R(-0.4, 0.4), R(0.9, 1.55), R(-0.08, 0.08)); group.add(pod); fruitMeshes.push(pod);
-        }
-        for (let i = 0; i < 3; i++) flower('#8fa8f0', '#f0f0ff', 0.03, R(-0.3, 0.3), R(1.0, 1.7), 0.08);
-      } else {
-        for (let i = 0; i < 6; i++) ball(i % 3 ? '#6b2f6e' : '#8a3f7e', 0.065, R(-0.45, 0.45), R(1.0, 1.6), R(-0.08, 0.08), 1, 1.05, 1);
-        flower('#f4f0ff', '#7b3fa0', 0.05, 0.2, 1.45, 0.1);
-      }
-    } else if (id === 'peanuts') {   // low clover-like mound with small yellow flowers
-      for (let i = 0; i < 30; i++) { const a = rand() * 6.28, r = R(0, 0.3); leaf('trifol', '#5c9646', 0.13, 0.13, 0.02, rand() * 6.28, R(0.7, 1.3), Math.cos(a) * r, R(0.08, 0.3), Math.sin(a) * r); }
-      for (let i = 0; i < 5; i++) { const a = rand() * 6.28; flower('#f2c430', '#d98f1a', 0.022, Math.cos(a) * 0.25, 0.3, Math.sin(a) * 0.25); }
-    } else if (['calamansi', 'chili', 'sisal', 'marigold', 'noni', 'scaevola', 'jatropha'].includes(id)) {   // bushes
-      const cfg = { calamansi: [1.3, 0.5, '#3c7d3e', 'lance', 0.12, 0.2], chili: [0.6, 0.32, '#488a43', 'lance', 0.06, 0.13], sisal: [1.7, 0.75, '#4f8a4a', 'heart', 0.2, 0.2], marigold: [0.5, 0.28, '#4a8a41', 'palmate', 0.12, 0.12],
-        noni: [2.0, 0.8, '#2a6a32', 'lance', 0.22, 0.32], scaevola: [1.2, 0.85, '#86b86a', 'lance', 0.12, 0.16], jatropha: [1.8, 0.6, '#4f8f46', 'palmate', 0.22, 0.22] }[id];
-      const [H, Rr, hex, kind, lw, ll] = cfg;
-      for (let s = 0; s < (id === 'sisal' ? 5 : 3); s++) { const a = s * 2.1; stem(id === 'sisal' ? '#7a6a52' : '#6a7a42', id === 'sisal' ? 0.035 : 0.012, 0, 0, 0, Math.cos(a) * Rr * 0.4, H * 0.5, Math.sin(a) * Rr * 0.4); }
-      const fol = new THREE.MeshLambertMaterial({ map: PS.tex.getFoliageTexture(hex) });
-      for (let k = 0; k < 3; k++) {   // a few overlapping leafy masses reaching down towards the ground: irregular, natural outline
-        const a = k * 2.1 + rand(), core = new THREE.Mesh(blobGeo(), fol);
-        core.scale.set(Rr * R(0.5, 0.7), H * R(0.3, 0.4), Rr * R(0.5, 0.7)); core.position.set(Math.cos(a) * Rr * 0.3, H * R(0.42, 0.6), Math.sin(a) * Rr * 0.3); core.rotation.y = rand() * 6; core.castShadow = true; body.add(core);
-      }
-      const n = id === 'sisal' ? 70 : 55;
-      for (let i = 0; i < n; i++) {   // leaves all over the bush, pointing outwards
-        const a = rand() * 6.28, u = R(-0.7, 1), y = H * (0.5 + u * 0.42), rr = Rr * Math.sqrt(Math.max(0.05, 1 - u * u));
-        leaf(kind, hex, lw * 1.25, ll * 1.25, 0.05, a, R(0.8, 1.7), Math.cos(a) * rr * 0.75, y, Math.sin(a) * rr * 0.75);
-      }
-      if (id === 'calamansi') for (let i = 0; i < 12; i++) { const a = rand() * 6.28, u = R(-0.4, 0.8); ball(i % 3 ? '#e0a92e' : '#8fb83c', 0.035, Math.cos(a) * Rr * 0.85, H * (0.62 + u * 0.3), Math.sin(a) * Rr * 0.85); }
-      if (id === 'chili') for (let i = 0; i < 12; i++) { const a = rand() * 6.28, f = makeFruit(p, i, rand); f.position.set(Math.cos(a) * Rr * 0.8, H * R(0.45, 0.85), Math.sin(a) * Rr * 0.8); f.rotation.z = R(-0.3, 0.3); group.add(f); fruitMeshes.push(f); }
-      if (id === 'sisal') for (let i = 0; i < 7; i++) { const a = rand() * 6.28, u = R(0, 0.8); flower('#f2d02e', '#7a1f2a', 0.06, Math.cos(a) * Rr * 0.95, H * (0.62 + u * 0.3), Math.sin(a) * Rr * 0.95); }
-      if (id === 'sisal') for (let i = 0; i < 6; i++) {   // pale strips of peeled bast hanging from the stems: the fibre you twist into rope
-        const a = i * 1.05 + rand() * 0.4, r = Rr * 0.55, strip = new THREE.Mesh(new THREE.BoxGeometry(0.035, R(0.5, 0.8), 0.006), fMat(i % 2 ? '#f1e4c0' : '#e3cf9c'));
-        strip.position.set(Math.cos(a) * r, R(0.35, 0.55), Math.sin(a) * r); strip.rotation.set(R(-0.25, 0.25), a, R(-0.3, 0.3)); body.add(strip);
-      }
-      if (id === 'noni') for (let i = 0; i < 8; i++) {   // lumpy pale fruits covered in eyes
-        const a = rand() * 6.28, f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), fMat(i % 3 ? '#d8d8a0' : '#9ab84a')); f.scale.set(1, 1.4, 1);
-        f.position.set(Math.cos(a) * Rr * 0.9, H * R(0.4, 0.85), Math.sin(a) * Rr * 0.9); group.add(f); fruitMeshes.push(f);
-      }
-      if (id === 'scaevola') for (let i = 0; i < 12; i++) { const a = rand() * 6.28; ball(i % 3 ? '#f6f4ee' : '#f2f2f8', 0.025, Math.cos(a) * Rr * 0.95, H * R(0.6, 0.95), Math.sin(a) * Rr * 0.95); }
-      if (id === 'jatropha') {
-        for (let i = 0; i < 7; i++) { const a = rand() * 6.28; ball(i % 2 ? '#e8c83a' : '#9ab83c', 0.04, Math.cos(a) * Rr * 0.9, H * R(0.55, 0.9), Math.sin(a) * Rr * 0.9, 1, 1.15, 1); }
-      }
-      if (id === 'marigold') for (let i = 0; i < 10; i++) {   // ruffled pompom flower heads
-        const a = rand() * 6.28, fl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), fMat(i % 3 ? '#f5a224' : '#f2c62e')); fl.scale.set(1, 0.7, 1);
-        fl.position.set(Math.cos(a) * Rr * 0.7, H * R(0.85, 1.02), Math.sin(a) * Rr * 0.7); group.add(fl); fruitMeshes.push(fl);
-      }
-    } else if (id === 'beach_glory') {   // long runners over the sand with notched leaves and pink funnel flowers
-      for (let r = 0; r < 5; r++) {
-        const a = r * 1.26 + rand() * 0.3, L = R(1.2, 2.0);
-        stem('#7a3f5a', 0.01, 0, 0.02, 0, Math.cos(a) * L, 0.03, Math.sin(a) * L);
-        for (let k = 1; k < 7; k++) { const t = k / 7, x = Math.cos(a) * L * t, z = Math.sin(a) * L * t; leaf('heart', '#4f9a48', 0.16, 0.14, 0.02, rand() * 6.28, R(1.2, 1.5), x, 0.1, z); if (k % 3 === 0) flower('#d860a8', '#f6e0ee', 0.06, x + 0.05, 0.16, z); }
-      }
-    } else if (id === 'alocasia') {   // thick upright stem ringed with leaf scars; huge arrow leaves held up to the sky
-      stem('#9a8a6a', 0.09, 0, 0, 0, 0.05, 0.9, 0.02);
-      for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.01, 4, 12), fMat('#7a6a4a')); c.rotation.x = Math.PI / 2; c.position.set(0.02, 0.2 + k * 0.18, 0.01); body.add(c); }
-      for (let i = 0; i < 5; i++) {
-        const a = i * 1.26 + rand() * 0.3, h = R(1.5, 2.0), r = R(0.2, 0.35);
-        stem('#5b8a4a', 0.025, 0.04, 0.85, 0.02, Math.cos(a) * r, h, Math.sin(a) * r);
-        leaf('heart', '#3f8a45', 0.95, 1.1, 0.05, a, R(0.5, 0.8), Math.cos(a) * r, h, Math.sin(a) * r, 0.1);
-      }
-      ball('#9a8a6a', 0.08, 0.1, 0.05, 0.05, 1, 0.7, 1);
-    } else if (id === 'gloriosa' || id === 'abrus') {   // scrambling vines over a dead branch
-      stem('#8a7a5a', 0.03, 0, 0, 0, 0.1, 1.5, 0); stem('#8a7a5a', 0.02, 0.1, 1.2, 0, 0.6, 1.5, 0.1);
-      for (let i = 0; i < 24; i++) { const t = i / 24, a = t * 13; leaf(id === 'gloriosa' ? 'lance' : 'trifol', id === 'gloriosa' ? '#5a9a48' : '#6aa84a', id === 'gloriosa' ? 0.06 : 0.12, id === 'gloriosa' ? 0.26 : 0.14, 0.05, a, R(0.9, 1.3), Math.cos(a) * 0.06, 0.15 + t * 1.35, Math.sin(a) * 0.06); }
-      if (id === 'gloriosa') for (let i = 0; i < 5; i++) {   // swept-back red and yellow flame flowers
-        const fl = new THREE.Group(), x = R(-0.3, 0.5), y = R(0.8, 1.55);
-        for (let k = 0; k < 6; k++) { const pt = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.12, 5), fMat(k % 2 ? '#e8402a' : '#f2c02e')); pt.position.set(Math.cos(k * 1.05) * 0.04, 0.05, Math.sin(k * 1.05) * 0.04); pt.rotation.set(Math.sin(k * 1.05) * 0.9, 0, -Math.cos(k * 1.05) * 0.9); fl.add(pt); }
-        fl.position.set(x, y, R(-0.1, 0.1)); group.add(fl); fruitMeshes.push(fl);
-      } else for (let i = 0; i < 6; i++) {   // curled pods showing scarlet seeds with a black spot
-        const pod = new THREE.Group(), x = R(-0.3, 0.5), y = R(0.8, 1.5);
-        const sh = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.09, 0.012), fMat('#b89a6a')); pod.add(sh);
-        for (let k = 0; k < 3; k++) { const sd = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), fMat('#d8282a')); sd.position.set(0.012, -0.03 + k * 0.03, 0.008); pod.add(sd); const dot = new THREE.Mesh(new THREE.SphereGeometry(0.005, 6, 4), fMat('#111111')); dot.position.set(0.02, -0.03 + k * 0.03, 0.012); pod.add(dot); }
-        pod.position.set(x, y, R(-0.1, 0.1)); pod.rotation.z = R(-0.6, 0.6); group.add(pod); fruitMeshes.push(pod);
-      }
-    } else if (id === 'dragonfruit') {   // climbing cactus: three-ribbed green stems arching over a wooden post, magenta fruits
-      stem('#7a5a3a', 0.06, 0, 0, 0, 0, 1.5, 0);
-      const cactusParts = [];
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.05 + rand() * 0.3; let x = 0, y = 1.45, z = 0;
-        for (let k = 0; k < 4; k++) {
-          const nx = x + Math.cos(a) * 0.17, ny = y + (k < 1 ? 0.12 : -0.14 * k), nz = z + Math.sin(a) * 0.17;
-          const sq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx - x, ny - y, nz - z).normalize());
-          cactusParts.push([new THREE.CylinderGeometry(0.045, 0.05, Math.hypot(nx - x, ny - y, nz - z), 3), new THREE.Matrix4().compose(new THREE.Vector3((x + nx) / 2, (y + ny) / 2, (z + nz) / 2), sq, one)]);
-          x = nx; y = ny; z = nz;
-        }
-        if (i % 2 === 0) { const f = makeFruit(p, i, rand); f.position.set(x, y + 0.02, z); group.add(f); fruitMeshes.push(f); }
-      }
-      const cac = new THREE.Mesh(mergeGeos(cactusParts), fMat('#5c9a54')); cac.castShadow = true; body.add(cac);
-    } else if (id === 'lemongrass') {   // dense clump of long arching blue-green blades
-      for (let i = 0; i < 44; i++) leaf('blade', '#7fae6c', 0.045, R(0.8, 1.25), R(0.35, 0.7), rand() * 6.28, R(0.1, 0.55), R(-0.07, 0.07), 0, R(-0.07, 0.07));
-      for (let i = 0; i < 8; i++) { const a = rand() * 6.28; stem('#c9c79a', 0.018, Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05, Math.cos(a) * 0.07, 0.25, Math.sin(a) * 0.07); }
-    } else if (id === 'aloe') {   // fleshy toothed leaves in a low rosette
-      for (let i = 0; i < 16; i++) leaf('aloe', '#6f9e7c', 0.13, R(0.4, 0.6), R(0.05, 0.25), i * 2.4, i < 5 ? R(0.25, 0.5) : R(0.6, 1.2), 0, 0.03, 0, 0.05);
-    } else if (id === 'ginger') {   // leafy upright shoots with leaves in two ranks; knobbly rhizome at the surface
-      for (let s = 0; s < 7; s++) {
-        const a = rand() * 6.28, r = R(0.03, 0.22), bx = Math.cos(a) * r, bz = Math.sin(a) * r, h = R(0.7, 1.0), side = rand() * 6.28;
-        stem('#6d9a4a', 0.012, bx, 0, bz, bx, h, bz);
-        for (let k = 0; k < 7; k++) leaf('lance', '#5c9a4a', 0.07, 0.26, 0.06, side + (k % 2) * Math.PI, R(0.9, 1.2), bx, 0.25 + k * (h - 0.25) / 7, bz);
-      }
-      for (let k = 0; k < 4; k++) ball('#d8b46c', 0.045, R(-0.15, 0.15), 0.03, R(-0.15, 0.15), 1.5, 0.7, 1);
-    }
-    Object.values(batches).forEach(b => { const m = new THREE.Mesh(mergeGeos(b.list), b.mat); m.castShadow = true; body.add(m); });
-    return { group, fruitMeshes, body };
-  }
-
   /* ---------- Animals as small 3D models; each faces +z (its walking direction) ---------- */
+  const faunaCache = {};
+  const cachedFauna = (key, make) => faunaCache[key] || (faunaCache[key] = make());
   function createFauna3D(id) {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     const part = (geo, hex, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, mat) => {
@@ -409,27 +425,61 @@ PS.models = (function () {
       part(S(r, 14, 10), null, x, y, z, 1, 1, 1, 0, 0, 0, new THREE.MeshPhongMaterial({ color: 0x15110e, shininess: 120, specular: 0xffffff }));
       const hl = part(S(r * 0.32, 8, 6), null, x + sd * r * 0.25, y + r * 0.45, z + r * 0.75, 1, 1, 1, 0, 0, 0, new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.castShadow = false;
     };
-    if (id === 'fish') {   // reef fish: deep oval body, forked yellow tail, dorsal fin
-      part(S(0.06), '#3fb8d8', 0, 0, 0, 0.55, 1, 1.9);
-      part(S(0.05), '#ffe066', 0, 0.005, -0.03, 0.5, 0.85, 1.2);
-      const tail = new THREE.Shape(); tail.moveTo(0, 0); tail.lineTo(-0.06, 0.07); tail.lineTo(-0.04, 0); tail.lineTo(-0.06, -0.07); tail.lineTo(0, 0);
-      part(new THREE.ShapeGeometry(tail), '#ffd23a', 0, 0, -0.1, 1, 1, 1, 0, Math.PI / 2, 0).material.side = THREE.DoubleSide;
-      part(S(0.04, 8, 6), '#2a8fb0', 0, 0.055, -0.01, 0.15, 0.6, 1.4);
-      eye(0.03, 0.015, 0.08); eye(-0.03, 0.015, 0.08);
-    } else if (id === 'crab') {   // broad red-orange shell, two claws, six walking legs, stalked eyes
-      part(S(0.09), '#d4552f', 0, 0.07, 0, 1.3, 0.45, 0.95);
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const tube = (pts, r0, r1, hex, seg = 10, rad = 8, mat) => part(taper(pts, r0, r1, seg, rad), hex, 0, 0, 0, 1, 1, 1, 0, 0, 0, mat);
+    /** A smooth body turned along z from [z, radius] pairs. */
+    const spindle = (prof, segs = 24) => { const g2 = new THREE.LatheGeometry(prof.map(([z, r]) => new THREE.Vector2(r, z)), segs); g2.rotateX(Math.PI / 2); return g2; };
+    /** A thin fin or membrane in the upright y-z plane from an outline of [z, y] points. */
+    const fin = (pts, hex, x = 0, mat) => {
+      const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i += 2) sh.quadraticCurveTo(pts[i][0], pts[i][1], ...(pts[i + 1] || pts[0]));
+      const g2 = new THREE.ShapeGeometry(sh, 10); g2.rotateY(-Math.PI / 2);
+      const m = part(g2, hex, x, 0, 0, 1, 1, 1, 0, 0, 0, mat || new THREE.MeshLambertMaterial({ color: new THREE.Color(hex), side: THREE.DoubleSide })); return m;
+    };
+    if (id === 'fish') {   // reef fish: deep oval body tapering to a slim tail stalk, banded skin, forked yellow tail and soft fins
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+      const gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#ffe066'); gr.addColorStop(0.22, '#3fb8d8'); gr.addColorStop(1, '#2a7fa8'); x.fillStyle = gr; x.fillRect(0, 0, 256, 128);
+      x.fillStyle = 'rgba(16,60,110,0.55)'; [44, 70].forEach(y => { x.fillRect(0, y, 256, 9); });   // bands across the body (v runs from tail to snout)
+      x.strokeStyle = 'rgba(255,255,255,0.28)'; for (let q = 0; q < 16; q++) for (let k = 0; k < 16; k++) { x.beginPath(); x.arc(k * 17 + (q % 2) * 8, q * 8 + 4, 6, 0.3, 2.8); x.stroke(); }
+      const skin = new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(c), shininess: 70, specular: 0x446677 });
+      part(spindle([[-0.1, 0.012], [-0.08, 0.016], [-0.05, 0.036], [-0.01, 0.058], [0.03, 0.062], [0.07, 0.048], [0.1, 0.024], [0.114, 0.008], [0.116, 0]]), null, 0, 0, 0, 0.45, 1, 1, 0, 0, 0, skin);
+      fin([[-0.092, 0.012], [-0.12, 0.05], [-0.162, 0.07], [-0.13, 0.02], [-0.128, 0], [-0.13, -0.02], [-0.162, -0.07], [-0.12, -0.05], [-0.092, -0.012]], '#ffd23a');
+      fin([[0.05, 0.052], [0.02, 0.098], [-0.035, 0.092], [-0.05, 0.062], [-0.072, 0.022], [-0.02, 0.045]], '#f4c838');
+      fin([[0.0, -0.054], [-0.03, -0.088], [-0.058, -0.074], [-0.055, -0.04], [-0.07, -0.022], [-0.035, -0.045]], '#f4c838');
       [-1, 1].forEach(sd => {
-        for (let k = 0; k < 3; k++) { const l = part(C(0.008, 0.006, 0.13), '#c24a28', sd * 0.13, 0.05, -0.03 + k * 0.04, 1, 1, 1, 0, 0, sd * 1.0); }
-        part(C(0.012, 0.012, 0.08), '#c24a28', sd * 0.1, 0.07, 0.08, 1, 1, 1, 1.2, 0, sd * 0.5);
-        part(S(0.03), '#e0703a', sd * 0.12, 0.08, 0.12, 1, 0.7, 1.3);
-        part(C(0.004, 0.004, 0.04), '#c24a28', sd * 0.025, 0.11, 0.06); eye(sd * 0.025, 0.135, 0.06, 0.009);
+        const f = fin([[0.04, -0.012], [0.015, 0.006], [-0.008, -0.014], [0.012, -0.036], [0.038, -0.024]], '#e8d868', sd * 0.031); f.rotation.y = sd * 0.35; f.position.z = sd * 0.0;
+        friendlyEye(sd * 0.022, 0.012, 0.078, 0.01, sd, '#f2e6a0');
+      });
+    } else if (id === 'crab') {   // broad red-orange shell with a toothed front edge, two claws, four pairs of jointed walking legs
+      const shell = cachedFauna('crabshell', () => {
+        const g2 = new THREE.SphereGeometry(0.09, 40, 20), q = g2.attributes.position, v = new THREE.Vector3();
+        for (let i = 0; i < q.count; i++) {
+          v.fromBufferAttribute(q, i); const a = Math.atan2(v.z, v.x), front = Math.max(0, v.z / 0.09), edge = 1 - Math.min(1, Math.abs(v.y) / 0.035);
+          const k = (1.22 + 0.16 * front) * (1 + Math.max(0, Math.sin(a * 17)) * 0.09 * front * edge);
+          v.x *= k; v.z *= 0.95; v.y *= v.y > 0 ? 0.5 + 0.05 * Math.sin(v.x * 90) * Math.sin(v.z * 80) : 0.3; q.setXYZ(i, v.x, v.y, v.z);
+        }
+        g2.computeVertexNormals(); return g2;
+      });
+      part(shell, '#d4552f', 0, 0.072, 0);
+      part(S(0.085, 20, 10), '#e8b890', 0, 0.062, -0.004, 1.05, 0.22, 0.8);   // pale underside
+      [-1, 1].forEach(sd => {
+        for (let k = 0; k < 4; k++) {
+          const z = 0.035 - k * 0.032, spread = (k - 1.2) * 0.032, hip = V(sd * 0.085, 0.062, z), knee = V(sd * (0.17 - k * 0.006), 0.098, z - spread), ankle = V(sd * (0.215 - k * 0.008), 0.052, z - spread * 1.6), tip = V(sd * (0.235 - k * 0.01), 0.002, z - spread * 2);
+          tube([hip, knee], 0.012, 0.009, '#c94d2a', 4); tube([knee, ankle], 0.009, 0.007, '#d4602f', 4); tube([ankle, tip], 0.007, 0.0015, '#a83c22', 4);
+          part(S(0.0092, 8, 6), '#c94d2a', knee.x, knee.y, knee.z);
+        }
+        const el = V(sd * 0.15, 0.08, 0.07), wr = V(sd * 0.135, 0.078, 0.122);
+        tube([V(sd * 0.07, 0.062, 0.05), el, wr], 0.017, 0.017, '#c94d2a', 8);
+        part(S(0.032, 16, 12), '#e0703a', sd * 0.122, 0.079, 0.15, 0.85, 0.75, 1.25, 0, -sd * 0.35);   // the claw's palm and its two curved fingers
+        tube([V(sd * 0.112, 0.09, 0.175), V(sd * 0.092, 0.092, 0.205), V(sd * 0.07, 0.08, 0.215)], 0.012, 0.002, '#f0d8c0', 8, 6);
+        tube([V(sd * 0.11, 0.068, 0.172), V(sd * 0.088, 0.062, 0.2), V(sd * 0.07, 0.074, 0.213)], 0.009, 0.002, '#f0d8c0', 8, 6);
+        tube([V(sd * 0.022, 0.09, 0.07), V(sd * 0.03, 0.128, 0.085)], 0.006, 0.005, '#c94d2a', 3, 6); friendlyEye(sd * 0.03, 0.134, 0.087, 0.01, sd);
       });
     } else if (id === 'rodent') {   // hooded rat (a descendant of laboratory rats): white body, black hood over head and shoulders, black stripe down the back
       const white = new THREE.MeshPhongMaterial({ color: 0xf1ede4, shininess: 14, specular: 0x222222 });
       const fur = new THREE.MeshPhongMaterial({ color: 0x24201d, shininess: 16, specular: 0x333333 });   // the black hood
       part(S(0.07, 20, 14), null, 0, 0.075, -0.01, 0.95, 0.85, 1.45, 0, 0, 0, white);              // body, a soft pear
       part(S(0.058, 16, 12), null, 0, 0.09, 0.06, 0.98, 0.86, 0.62, 0, 0, 0, fur);                // black shoulders
-      part(S(0.03, 12, 10), null, 0, 0.128, -0.04, 0.9, 0.35, 3.2, 0, 0, 0, fur);                // black stripe along the back
+      part(taper([0.04, 0.0, -0.035, -0.065, -0.09].map(z => new THREE.Vector3(0, 0.0725 + 0.0595 * Math.sqrt(1 - ((z + 0.01) / 0.1015) ** 2), z)), 0.012, 0.005, 14, 8), null, 0, 0, 0, 1, 1, 1, 0, 0, 0, fur);   // black stripe along the back
       part(S(0.05, 18, 14), null, 0, 0.1, 0.1, 0.95, 0.9, 1.05, 0, 0, 0, fur);                      // head
       part(new THREE.ConeGeometry(0.034, 0.07, 16), null, 0, 0.093, 0.155, 1, 1, 0.9, Math.PI / 2, 0, 0, fur);   // muzzle
       part(S(0.011, 10, 8), null, 0, 0.094, 0.19, 1.1, 0.85, 1, 0, 0, 0, new THREE.MeshPhongMaterial({ color: 0xf2a0a8, shininess: 60 }));   // pink nose
@@ -440,7 +490,12 @@ PS.models = (function () {
         for (let w = 0; w < 3; w++) {   // whiskers
           const wh = part(C(0.0009, 0.0006, 0.065, 3), '#f6f0e6', sd * 0.045, 0.092 + (w - 1) * 0.007, 0.168, 1, 1, 1, 0, 0, sd * (1.35 + (w - 1) * 0.18)); wh.castShadow = false;
         }
-        [0.06, -0.07].forEach(z => part(S(0.014, 8, 6), '#f0b0b4', sd * 0.045, 0.012, z + 0.01, 1.1, 0.5, 1.4));   // pink paws
+        [0.05, -0.065].forEach((z, leg) => {   // legs out of the body down to pink paws with toes
+          const hind = leg === 1, hip = new THREE.Vector3(sd * 0.042, 0.062, z), foot = new THREE.Vector3(sd * 0.052, 0.01, z + 0.012);
+          part(taper([hip, new THREE.Vector3(sd * (hind ? 0.066 : 0.055), 0.036, z + (hind ? 0.018 : -0.004)), foot], hind ? 0.022 : 0.013, 0.007, 10, 8), null, 0, 0, 0, 1, 1, 1, 0, 0, 0, white);
+          part(S(0.01, 10, 8), '#f0b0b4', foot.x, 0.008, foot.z + 0.004, 1, 0.6, 1.2);
+          for (let t = -1.5; t <= 1.5; t++) part(taper([new THREE.Vector3(foot.x + t * 0.003, 0.008, foot.z + 0.008), new THREE.Vector3(foot.x + t * 0.008, 0.003, foot.z + 0.026 - Math.abs(t) * 0.003)], 0.0032, 0.0016, 3, 5), '#f0b0b4', 0, 0, 0);
+        });
       });
       const tc = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.06, -0.1), new THREE.Vector3(0, 0.03, -0.18), new THREE.Vector3(0.04, 0.02, -0.26), new THREE.Vector3(0.1, 0.03, -0.3), new THREE.Vector3(0.14, 0.06, -0.27)]);
       part(new THREE.TubeGeometry(tc, 24, 0.007, 6, false), '#d9a8a0', 0, 0, 0);                   // long, gently curled tail
@@ -537,28 +592,47 @@ PS.models = (function () {
       gr.addColorStop(0, 'rgba(220,170,255,0.9)'); gr.addColorStop(1, 'rgba(160,90,255,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 32, 32);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       glow.scale.set(0.07, 0.07, 1); glow.position.set(0, 0.026, 0.056); body.add(glow); g.userData.glow = glow;
-    } else if (id === 'cone_snail') {   // textile cone: a cream shell netted with golden-brown "tents", the narrow end (and its harpoon) forward
-      const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d');
-      x.fillStyle = '#efe4c4'; x.fillRect(0, 0, 128, 64);
-      for (let i = 0; i < 90; i++) { const px = Math.random() * 128, py = Math.random() * 64, r = 2 + Math.random() * 5; x.fillStyle = i % 3 ? '#6a4224' : '#b8862e'; x.beginPath(); x.moveTo(px, py - r); x.lineTo(px + r, py + r); x.lineTo(px - r, py + r); x.closePath(); x.fill(); }
-      const shell = new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(c), shininess: 60, specular: 0x555544 });
-      part(new THREE.ConeGeometry(0.035, 0.12, 16), null, 0, 0.03, 0.01, 1, 1, 0.8, Math.PI / 2, 0, 0, shell);   // body whorl, narrow end forward
-      part(new THREE.ConeGeometry(0.034, 0.025, 16), null, 0, 0.03, -0.062, 1, 1, 0.8, -Math.PI / 2, 0, 0, shell);   // low spire
-      part(C(0.006, 0.008, 0.04, 6), '#d8a8a0', 0, 0.02, 0.085, 1, 1, 1, Math.PI / 2, 0, 0);   // the siphon, sniffing for prey
+    } else if (id === 'cone_snail') {   // textile cone: a cream shell netted with golden-brown "tents", the narrow end (and its siphon) forward
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+      let sd2 = 5; const R = () => (sd2 = sd2 * 16807 % 2147483647) / 2147483647;
+      x.fillStyle = '#efe4c4'; x.fillRect(0, 0, 256, 128);
+      for (let i = 0; i < 16; i++) { x.fillStyle = 'rgba(176,122,40,0.55)'; x.beginPath(); x.ellipse(R() * 256, R() * 128, 6 + R() * 10, 12 + R() * 22, 0, 0, 6.3); x.fill(); }
+      for (let i = 0; i < 420; i++) { const px = R() * 256, py = R() * 128, r = 2 + R() * R() * 9; x.fillStyle = '#f7eed4'; x.strokeStyle = '#5a3418'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px - r, py - r * 0.8); x.lineTo(px + r, py); x.lineTo(px - r, py + r * 0.8); x.closePath(); x.fill(); x.stroke(); }
+      const shell = new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(c), shininess: 70, specular: 0x666655, side: THREE.DoubleSide });
+      // low stepped spire at the back, broad shoulder, then a long taper to the narrow front
+      part(spindle([[-0.074, 0], [-0.07, 0.007], [-0.065, 0.01], [-0.064, 0.015], [-0.058, 0.018], [-0.056, 0.024], [-0.05, 0.028], [-0.046, 0.036], [-0.036, 0.039], [-0.016, 0.035], [0.02, 0.024], [0.055, 0.013], [0.074, 0.008], [0.076, 0.004]], 32), null, 0, 0.038, 0, 1, 0.9, 1, 0, 0, 0, shell);
+      tube([V(0.012, 0.018, -0.04), V(0.022, 0.022, 0.01), V(0.008, 0.032, 0.072)], 0.006, 0.0035, '#8a4a38', 12);   // the long narrow opening along the side
+      part(S(0.03, 16, 10), '#c9a48c', 0, 0.01, 0.0, 0.8, 0.28, 2.1);   // the soft foot it creeps on
+      tube([V(0, 0.034, 0.07), V(0, 0.038, 0.1), V(0, 0.056, 0.122)], 0.008, 0.005, '#d8a8a0', 10);   // the siphon, sniffing for prey
+      part(new THREE.TorusGeometry(0.0052, 0.0018, 6, 12), '#7a3a30', 0, 0.056, 0.122, 1, 1, 1, -0.75, 0, 0);
+      [-1, 1].forEach(q => { tube([V(q * 0.008, 0.016, 0.055), V(q * 0.016, 0.02, 0.085)], 0.003, 0.0022, '#c9a48c', 5, 6); part(S(0.0026, 8, 6), '#141414', q * 0.016, 0.021, 0.086); });
     } else if (id === 'flying_fox') {   // Seychelles fruit bat (Pteropus): golden-brown mantle, fox-like face, dark leathery wings (span ~1 m)
-      const fur = new THREE.MeshLambertMaterial({ color: 0x3a2a22 }), mantle = new THREE.MeshLambertMaterial({ color: 0xb07a3a });
-      part(S(0.07, 14, 10), null, 0, 0, 0, 0.9, 0.85, 1.6, 0, 0, 0, fur);                       // body, nose along +z
-      part(S(0.062, 14, 10), null, 0, 0.01, 0.08, 1.05, 0.95, 0.8, 0, 0, 0, mantle);             // golden mantle on the shoulders
-      part(S(0.045, 12, 10), null, 0, 0.012, 0.15, 1, 0.95, 1.1, 0, 0, 0, mantle);              // head
-      part(new THREE.ConeGeometry(0.022, 0.06, 10), '#4a3226', 0, 0.006, 0.205, 1, 1, 1, Math.PI / 2, 0, 0);   // pointed snout
+      const fur = new THREE.MeshLambertMaterial({ color: 0x3a2a22 }), mantle = new THREE.MeshLambertMaterial({ color: 0xb07a3a }), skin = new THREE.MeshLambertMaterial({ color: 0x2c201b, side: THREE.DoubleSide }), bone = new THREE.MeshLambertMaterial({ color: 0x4a362c });
+      part(spindle([[-0.13, 0], [-0.115, 0.024], [-0.07, 0.048], [0, 0.062], [0.05, 0.064], [0.09, 0.05], [0.125, 0.034], [0.13, 0]]), null, 0, 0, 0, 0.95, 0.9, 1, 0, 0, 0, fur);   // body, nose along +z
+      part(S(0.062, 20, 14), null, 0, 0.012, 0.075, 1.02, 0.92, 0.85, 0, 0, 0, mantle);        // golden mantle on the shoulders
+      part(S(0.043, 20, 14), null, 0, 0.022, 0.14, 1, 0.95, 1.05, 0, 0, 0, mantle);            // head
+      part(spindle([[0, 0.03], [0.02, 0.022], [0.045, 0.012], [0.058, 0.007], [0.062, 0]], 16), null, 0, 0.012, 0.165, 1, 0.9, 1, 0.12, 0, 0, fur);   // long fox-like muzzle
+      part(S(0.008, 10, 8), '#14100e', 0, 0.006, 0.226);
       [-1, 1].forEach(sd => {
-        part(new THREE.ConeGeometry(0.014, 0.04, 8), '#2a1e18', sd * 0.024, 0.05, 0.14, 1, 1, 0.6, -0.2, 0, sd * -0.35);   // ears
-        friendlyEye(sd * 0.022, 0.025, 0.185, 0.009, sd);
+        const ear = part(S(0.014, 12, 10), '#2a1e18', sd * 0.028, 0.068, 0.128, 0.8, 1.9, 0.4, -0.2, sd * 0.3, sd * -0.35);
+        ear.castShadow = false;
+        friendlyEye(sd * 0.026, 0.034, 0.172, 0.009, sd);
+        tube([V(sd * 0.022, -0.03, -0.095), V(sd * 0.038, -0.052, -0.13), V(sd * 0.036, -0.066, -0.142)], 0.008, 0.004, '#2a1e18', 8, 6);   // hind foot, what it hangs by
+        for (let t = -1; t <= 1; t++) tube([V(sd * 0.036, -0.066, -0.142), V(sd * 0.036 + t * 0.007, -0.072, -0.156), V(sd * 0.036 + t * 0.009, -0.084, -0.157)], 0.0024, 0.0006, '#14100e', 4, 4);
         // wing: a membrane stretched between long finger bones, hinged at the shoulder (flaps in the animation)
-        const w = new THREE.Shape(); w.moveTo(0, 0.04); w.lineTo(0.22, 0.1); w.lineTo(0.48, 0.02); w.quadraticCurveTo(0.36, -0.03, 0.34, -0.1); w.quadraticCurveTo(0.24, -0.06, 0.2, -0.14); w.quadraticCurveTo(0.1, -0.08, 0, -0.1); w.lineTo(0, 0.04);
-        const wg = new THREE.ShapeGeometry(w); wg.rotateX(-Math.PI / 2); if (sd < 0) wg.scale(-1, 1, 1);
         const hinge = new THREE.Group(); hinge.position.set(sd * 0.04, 0.01, 0.04); body.add(hinge);
-        const wm = new THREE.Mesh(wg, new THREE.MeshLambertMaterial({ color: 0x2c201b, side: THREE.DoubleSide })); wm.castShadow = true; hinge.add(wm);
+        const at = (a, b) => V(sd * a, 0, b);   // wing plane: a outwards, b forwards
+        const w = new THREE.Shape(), P = (a, b) => [a, b];
+        w.moveTo(...P(0, 0.05)); w.quadraticCurveTo(0.07, 0.07, 0.14, 0.055); w.lineTo(0.22, 0.105); w.quadraticCurveTo(0.38, 0.1, 0.49, 0.02);
+        w.quadraticCurveTo(0.39, 0.0, 0.37, -0.11); w.quadraticCurveTo(0.3, -0.05, 0.24, -0.165); w.quadraticCurveTo(0.17, -0.08, 0.1, -0.16); w.quadraticCurveTo(0.05, -0.1, 0, -0.14); w.lineTo(0, 0.05);
+        const wg = new THREE.ShapeGeometry(w, 8), q = wg.attributes.position;
+        for (let i = 0; i < q.count; i++) { const a = q.getX(i), b = q.getY(i); q.setXYZ(i, sd * a, -Math.sin(Math.min(1, a / 0.49) * Math.PI) * 0.012, b); }
+        wg.computeVertexNormals();
+        const wm = new THREE.Mesh(wg, skin); wm.castShadow = true; hinge.add(wm);
+        const rib = (pts, r0, r1) => { const m = new THREE.Mesh(taper(pts, r0, r1, 10, 6), bone); hinge.add(m); };
+        rib([at(0, 0.03), at(0.09, 0.02), at(0.14, 0.055)], 0.012, 0.007); rib([at(0.14, 0.055), at(0.22, 0.105)], 0.007, 0.005);   // arm and forearm to the wrist
+        rib([at(0.22, 0.105), at(0.37, 0.085), at(0.49, 0.02)], 0.005, 0.0012); rib([at(0.22, 0.105), at(0.32, 0.02), at(0.37, -0.11)], 0.004, 0.0012); rib([at(0.22, 0.105), at(0.235, -0.02), at(0.24, -0.165)], 0.004, 0.0012);
+        rib([at(0.22, 0.105), at(0.228, 0.128), at(0.215, 0.14)], 0.004, 0.001);   // the thumb claw
         (g.userData.wings = g.userData.wings || []).push({ hinge, sd });
       });
     }
@@ -572,6 +646,7 @@ PS.models = (function () {
       if (id === 'tortoise') collar.position.set(0, 0.13, 0.31); else if (id === 'rodent') collar.position.set(0, 0.085, 0.075); else collar.position.set(0, 0.028, 0.05);
       collar.rotation.x = id === 'tortoise' ? -0.55 : -0.2; collar.visible = false; body.add(collar); g.userData.collar = collar;
     }
+    bake(body, [g.userData.collar, g.userData.glow, ...(g.userData.wings || []).map(w => w.hinge)].filter(Boolean));
     return { group: g, body };
   }
 
@@ -579,6 +654,26 @@ PS.models = (function () {
      wrapped in outward-facing leaf sprays), so the crown has an irregular, lobed outline instead of a ball. */
   // crown shapes per species come from the biome pack: [type, height, limb reach, limbs]
   const crownOf = id => ((PS.BIOME && PS.BIOME.CROWN) || {})[id] || ['dome', 4.0, 2.6, 5];
+  /** A loose ball of leaves (unit size) that fills the heart of a cluster: ragged, with gaps, no smooth surface. */
+  const leafBallCache = {};
+  function leafBall(n, k = 0, slim = false) {   // slim: pointed three-cornered leaves, half the faces (for the forest's thousands)
+    const key = n + '_' + k + (slim ? 's' : ''); if (leafBallCache[key]) return leafBallCache[key];
+    let sd = 4099 + n * 31 + k * 977; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    const pos = [], nor = [], uv = [], idx = [], big = Math.sqrt(40 / n), d = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const y = 1 - 2 * (i + 0.5) / n, s = Math.sqrt(1 - y * y), t = i * 2.39996 + R() * 0.6; d.set(Math.cos(t) * s, y, Math.sin(t) * s);
+      c.copy(d).multiplyScalar(0.55 + R() * 0.5);
+      a.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(d).normalize(); b.crossVectors(d, a);
+      const L = (0.34 + R() * 0.2) * big, W = L * 0.52, v0 = pos.length / 3, u0 = R(), w0 = R();
+      [[a, -L], [b, -W], [a, L], [b, W]].forEach(([ax, len], j) => {
+        pos.push(c.x + ax.x * len, c.y + ax.y * len, c.z + ax.z * len); nor.push(d.x, d.y, d.z); uv.push(u0 + (j === 2 ? 0.18 : j === 0 ? 0 : 0.09), w0 + (j === 1 ? 0 : j === 3 ? 0.14 : 0.07));
+      });
+      if (slim) idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 1);
+      else idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3, v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return leafBallCache[key] = g;
+  }
   /** Geometry of a branched crown, in metres with the trunk foot at the origin: wood (trunk + limbs), foliage cores,
       outward-facing leaf cards, and the cluster centres (for fruit). Reused by the jungle giants (instanced). */
   function crownGeos(type, H, W, nLimb, rand, opt = {}) {
@@ -589,7 +684,7 @@ PS.models = (function () {
     const forkY = opt.forkY != null ? opt.forkY : H * (type === 'dome' ? 0.5 : 0.42), trunkR = opt.trunkR || 0.27, withTrunk = opt.trunk !== false;
     const lean = new THREE.Vector3((rand() - 0.5) * 0.5, 0, (rand() - 0.5) * 0.5);
     const wood = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-    const limb = (a, b, r0, r1) => { const d = b.clone().sub(a), L = d.length(); q.setFromUnitVectors(up, d.normalize()); m.compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, L, 1)); wood.push([new THREE.CylinderGeometry(r1, r0, 1, 7), m.clone()]); };
+    const limb = (a, b, r0, r1) => { const d = b.clone().sub(a), L = d.length(); q.setFromUnitVectors(up, d.normalize()); m.compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, L, 1)); wood.push([new THREE.CylinderGeometry(r1, r0, 1, 10), m.clone()]); };
     const top = new THREE.Vector3(lean.x, forkY, lean.z);
     if (withTrunk) {
       limb(new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(lean.x * 0.4, forkY * 0.5, lean.z * 0.4), trunkR, trunkR * 0.78);
@@ -633,10 +728,11 @@ PS.models = (function () {
       }
     }
     if (type !== 'tiered') clusters.push({ c: top.clone().add(new THREE.Vector3(0, H - forkY - 0.6, 0)), r: (type === 'airy' ? 0.8 : 1.25) * (opt.clusterScale || 1), fy: 0.75 });
-    const cores = [], cards = [], e = new THREE.Euler(), dir = new THREE.Vector3(), look = new THREE.Matrix4(), zAx = new THREE.Vector3(0, 0, 1), spin = new THREE.Quaternion();
+    const cores = [], lite = [], cards = [], e = new THREE.Euler(), dir = new THREE.Vector3(), look = new THREE.Matrix4(), zAx = new THREE.Vector3(0, 0, 1), spin = new THREE.Quaternion();
     clusters.forEach(({ c, r, fy, flat }) => {
       // a small dark core keeps the cluster from looking hollow; the leaf sprays around it carry the shape
-      m.compose(c, q.setFromEuler(e.set(0, rand() * 6, 0)), new THREE.Vector3(r * 0.5, r * fy * 0.5, r * 0.5)); cores.push([blobGeo(), m.clone()]);
+      const turn = rand() * 6, cw = opt.core || [12, 8], lw = opt.lite;
+      m.compose(c, q.setFromEuler(e.set(0, turn, 0)), new THREE.Vector3(r * 0.66, r * fy * 0.66, r * 0.66)); cores.push([leafBall(Math.max(14, Math.round(cw[0] * cw[1] / 3)), cores.length % 4, opt.slim), m.clone()]); if (lw) lite.push([leafBall(Math.max(9, Math.round(lw[0] * lw[1] / 4)), lite.length % 4, opt.slim), m.clone()]);
       const n = flat ? 11 : type === 'airy' ? 10 : 16;
       for (let k = 0; k < n; k++) {
         const th = rand() * Math.PI * 2, ph = flat ? rand() * 1.0 : Math.acos(0.97 - rand() * 1.8);   // all round, a little more on the upper side; a flat plate faces the sky
@@ -647,7 +743,7 @@ PS.models = (function () {
         m.compose(pos, q, new THREE.Vector3(sz, sz, sz)); cards.push([new THREE.PlaneGeometry(1, 1), m.clone()]);
       }
     });
-    return { wood: mergeGeos(wood), cores: mergeGeos(cores), cards: mergeGeos(cards), clusters };
+    return { wood: mergeGeos(wood), cores: mergeGeos(cores), lite: lite.length ? mergeGeos(lite) : null, cards: mergeGeos(cards), clusters };
   }
   function leafyCrown(p, rand, group, canopyMats, trunk, trunkH) {
     const [type, H, W, nLimb] = crownOf(p.id);
@@ -655,8 +751,8 @@ PS.models = (function () {
     group.remove(trunk);   // the crown brings its own curved, forking trunk
     const g = crownGeos(type, H, W, nLimb, rand);
     const WIND = 0.0045;   // the crown sways as one (wood, core and leaves), the leaves also flutter
-    const woodMesh = new THREE.Mesh(g.wood, addWind(trunk.material.clone(), WIND)); woodMesh.castShadow = true; group.add(woodMesh);
-    const coreMesh = new THREE.Mesh(g.cores, addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getFoliageTexture(leafHex) }), WIND)); coreMesh.castShadow = true; group.add(coreMesh);
+    const woodMesh = new THREE.Mesh(g.wood, shared('wood', () => addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getBarkTexture() }), WIND))); woodMesh.castShadow = true; group.add(woodMesh);
+    const coreMesh = new THREE.Mesh(g.cores, shared('core' + leafHex, () => addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getFoliageTexture(leafHex) }), WIND))); coreMesh.castShadow = true; group.add(coreMesh);
     const cardTex = PS.tex.getCanopyCardTexture(p, false);
     const cardMat = addWind(new THREE.MeshLambertMaterial({ map: cardTex, alphaTest: 0.35, transparent: true, side: THREE.DoubleSide }), WIND, 0.05);
     canopyMats.push(cardMat);
@@ -668,6 +764,7 @@ PS.models = (function () {
         const c = g.clusters[i % g.clusters.length], th = rand() * 6.28, ph = Math.acos(0.9 - rand() * 1.2);
         dir.set(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th));
         const pos = c.c.clone().add(new THREE.Vector3(dir.x * c.r * 0.95, dir.y * c.r * c.fy * 0.95, dir.z * c.r * 0.95)), sz = 0.09 + rand() * 0.05;
+        if (p.id === 'jackfruit') pos.set(Math.cos(th) * 0.27, H * (0.18 + (i % 7) * 0.045), Math.sin(th) * 0.27);
         q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); m.compose(pos, q, new THREE.Vector3(sz, sz * 0.5, sz)); parts.push([new THREE.SphereGeometry(1, 6, 4), m.clone()]);
       }
       const fm = new THREE.Mesh(mergeGeos(parts), addWind(new THREE.MeshLambertMaterial({ color: p.flower.col, emissive: new THREE.Color(p.flower.col).multiplyScalar(0.18) }), WIND, 0.05));
@@ -722,7 +819,7 @@ PS.models = (function () {
 
   function createHybridTree3D(p, rand) {
     const group = new THREE.Group(), fruitMeshes = [], canopyMats = [];
-    const barkMat = new THREE.MeshLambertMaterial({ map: PS.tex.getBarkTexture() });
+    const barkMat = shared('bark', () => new THREE.MeshLambertMaterial({ map: PS.tex.getBarkTexture() }));
 
     if (p.shape === 'palm') {
       const fan = p.id === 'fan_palm', TH = fan ? 7.6 : 5.6, lean = fan ? 0.25 : 1.1;
@@ -731,20 +828,20 @@ PS.models = (function () {
       const pts = [];
       for (let i = 0; i <= segs; i++) { const t = i / segs; pts.push(new THREE.Vector3(leanX * t * t, TH * t - 0.1, leanZ * t * t)); }
       cx = pts[segs].x; cy = pts[segs].y + 0.1; cz = pts[segs].z;
-      const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.17, 8, false), tp = tube.attributes.position;
+      const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.17, 12, false), tp = tube.attributes.position;
       for (let v = 0; v < tp.count; v++) {   // taper from a swollen base to a slimmer top, smooth and curved
         const t = Math.max(0, Math.min(1, (tp.getY(v) + 0.1) / TH)), k = fan ? 1.1 - t * 0.35 : 1.25 - t * 0.45, c = new THREE.Vector3(leanX * t * t, tp.getY(v), leanZ * t * t);
         tp.setX(v, c.x + (tp.getX(v) - c.x) * k); tp.setZ(v, c.z + (tp.getZ(v) - c.z) * k);
       }
       tube.computeVertexNormals();
       const PW = 0.0016;   // the whole palm bends in the wind: the higher, the more
-      const trunkMesh = new THREE.Mesh(tube, addWind(barkMat.clone(), PW)); trunkMesh.castShadow = true; group.add(trunkMesh);
-      const leafMat = addWind(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), PW, 0.04);
+      const trunkMesh = new THREE.Mesh(tube, shared('palmwood', () => { const t = PS.tex.getTrunkTexture('palm').clone(); t.needsUpdate = true; t.repeat.set(5.5, 1); t.rotation = Math.PI / 2; return addWind(new THREE.MeshLambertMaterial({ map: t }), PW); })); trunkMesh.castShadow = true; group.add(trunkMesh);
+      const leafMat = shared('palmleaf', () => addWind(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), PW, 0.04));
       const placed = [], m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler();
       if (fan) {   // round fan leaves on long stalks, the old ones drooping
-        const petMat = addWind(new THREE.MeshLambertMaterial({ color: 0x6b7a3a }), PW), pets = [], leaves = [];
+        const petMat = shared('palmstalk', () => addWind(new THREE.MeshLambertMaterial({ color: 0x6b7a3a }), PW)), pets = [], leaves = [];
         for (let i = 0; i < 16; i++) {   // stalks radiate, young leaves upright, old ones drooping and a few dead and brown
-          const yaw = (i / 16) * Math.PI * 2 + rand() * 0.3, elev = i % 3 === 0 ? 0.85 : (i % 3 === 1 ? 0.35 : -0.2 - rand() * 0.35), old = i % 7 === 6;
+          const yaw = (i / 16) * Math.PI * 2 + rand() * 0.3, elev = i % 3 === 0 ? 0.7 + (i % 4) * 0.2 : (i % 3 === 1 ? -0.05 + (i % 5) * 0.13 : -0.25 - rand() * 0.55), old = i % 7 === 6;
           const dir = new THREE.Vector3(Math.cos(yaw) * Math.cos(elev), Math.sin(elev), -Math.sin(yaw) * Math.cos(elev)), L = 1.5, tip = new THREE.Vector3(cx, cy, cz).addScaledVector(dir, L);
           q4.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); m4.compose(new THREE.Vector3(cx, cy, cz).addScaledVector(dir, L / 2), q4, new THREE.Vector3(1, L, 1)); pets.push([new THREE.CylinderGeometry(0.022, 0.04, 1, 5), m4.clone()]);
           e4.set(0, yaw, elev * 0.5 - 0.15, 'YZX'); q4.setFromEuler(e4); m4.compose(tip, q4, new THREE.Vector3(1, 1, 1));
@@ -776,18 +873,18 @@ PS.models = (function () {
       }
     } else if (p.shape === 'pandanus') {   // leaning trunk on stilt roots, forked branches each ending in a spiral tuft of long sword leaves
       const lx = (rand() - 0.5) * 0.8, TH = 3.2;
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, TH, 8), barkMat); trunk.position.set(lx / 2, 0.6 + TH / 2, 0); trunk.rotation.z = -lx / TH; trunk.castShadow = true; group.add(trunk);
+      const ringMat = shared('pandanuswood', () => new THREE.MeshLambertMaterial({ map: PS.tex.getTrunkTexture('palm') }));
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, TH, 16), ringMat); trunk.position.set(lx / 2, 0.6 + TH / 2, 0); trunk.rotation.z = -lx / TH; trunk.castShadow = true; group.add(trunk);
       for (let k = 0; k < 7; k++) {   // prop roots from the lower trunk down into the sand
         const a = k / 7 * Math.PI * 2 + rand() * 0.3, top = new THREE.Vector3(lx * 0.15, 1.0 + rand() * 0.4, 0), bot = new THREE.Vector3(Math.cos(a) * 0.7, -0.05, Math.sin(a) * 0.7);
-        const len = top.distanceTo(bot), r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, len, 6), barkMat);
-        r.position.copy(top).add(bot).multiplyScalar(0.5); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bot.clone().sub(top).normalize()); r.castShadow = true; group.add(r);
+        const knee = top.clone().lerp(bot, 0.5); knee.x += Math.cos(a) * 0.14; knee.z += Math.sin(a) * 0.14; knee.y += 0.08;   // the root bows out, then runs down
+        const r = new THREE.Mesh(taper([top, knee, bot], 0.045, 0.06, 8, 6), ringMat); r.castShadow = true; group.add(r);
       }
-      const leafMat = addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getHerbLeafTexture('spiky', '#4f8a4a'), alphaTest: 0.45, side: THREE.DoubleSide }), 0.08);
+      const leafMat = shared('pandanus', () => addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getHerbLeafTexture('spiky', '#4f8a4a'), alphaTest: 0.45, side: THREE.DoubleSide }), 0.08));
       const top = new THREE.Vector3(lx, 0.6 + TH, 0);
       for (let b = 0; b < 3; b++) {
         const a = b * 2.1 + rand() * 0.5, tip = new THREE.Vector3(top.x + Math.cos(a) * 0.9, top.y + 0.6 + rand() * 0.4, top.z + Math.sin(a) * 0.9);
-        const len = tip.distanceTo(top), br = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, len, 6), barkMat);
-        br.position.copy(top).add(tip).multiplyScalar(0.5); br.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tip.clone().sub(top).normalize()); br.castShadow = true; group.add(br);
+        const br = new THREE.Mesh(taper([top.clone().add(new THREE.Vector3(0, -0.12, 0)), top.clone().lerp(tip, 0.5).add(new THREE.Vector3(Math.cos(a) * 0.12, -0.05, Math.sin(a) * 0.12)), tip], 0.11, 0.07, 10, 10), ringMat); br.castShadow = true; group.add(br);
         for (let l = 0; l < 14; l++) {
           const la = l * 2.4, lf = new THREE.Mesh(frondGeo(0.12, 1.5, 0.9 + (l % 3) * 0.3, 0.06, 6), leafMat);
           lf.position.copy(tip); lf.rotation.order = 'YXZ'; lf.rotation.y = la; lf.rotation.x = 0.25 + (l % 4) * 0.28; lf.castShadow = true; group.add(lf);
@@ -800,14 +897,13 @@ PS.models = (function () {
       const rr = (() => { let sd = Math.floor(rand() * 2147483646) + 1; for (let k = 0; k < 49; k++) rand(); return () => (sd = sd * 16807 % 2147483647) / 2147483647; })();
       // Sugarcane: a dense tussock of thin (3–5 cm) jointed stalks 2–3 m tall, purple-red with a waxy bloom below each node, never branching;
       // long ribbon leaves arch out and droop from the upper third, old leaves hang dry and brown lower down.
-      const caneTex = stalkTexture('cane'), green = addWind(new THREE.MeshLambertMaterial({ color: 0x6aa646, emissive: 0x1c3010, side: THREE.DoubleSide }), 0.12, 0.6);   // a little self-light so the undersides do not go black
+      const caneMat = shared('cane', () => new THREE.MeshLambertMaterial({ map: stalkTexture('cane') })), green = shared('caneleaf', () => addWind(new THREE.MeshLambertMaterial({ color: 0x6aa646, emissive: 0x1c3010, side: THREE.DoubleSide }), 0.005, 0.035));   // a little self-light so the undersides do not go black
       const dry = new THREE.MeshLambertMaterial({ color: 0xb59a62, side: THREE.DoubleSide });
       const dryParts = [];
       for (let i = 0; i < 11; i++) {
         const a = i * 2.4 + rr() * 0.4, dist = 0.05 + rr() * 0.32, h = 2.2 + rr() * 1.0, r = 0.022 + rr() * 0.008;
         const sub = new THREE.Group(); sub.position.set(Math.cos(a) * dist, 0, Math.sin(a) * dist); sub.rotation.set(Math.sin(a) * 0.08, 0, -Math.cos(a) * 0.08);
-        const t = caneTex.clone(); t.needsUpdate = true; t.repeat.set(1, h / 0.55);
-        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r, h, 8), new THREE.MeshLambertMaterial({ map: t }));
+        const stalk = new THREE.Mesh(uvScale(new THREE.CylinderGeometry(r * 0.8, r, h, 8), 1, h / 0.55), caneMat);
         stalk.position.y = h / 2; stalk.castShadow = true; sub.add(stalk);
         const leaves = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
         for (let l = 0; l < 7; l++) {   // leaves alternate on two sides of the stalk, the youngest upright at the top
@@ -833,14 +929,13 @@ PS.models = (function () {
       // with short side branches from the upper nodes carrying feathery sprays of small leaves.
       const leafMat = new THREE.MeshLambertMaterial({ map: PS.tex.getCanopyCardTexture(p, false), alphaTest: 0.35, transparent: true, side: THREE.DoubleSide });
       canopyMats.push(leafMat);
-      const culmTex = stalkTexture('bamboo'), branchMat = new THREE.MeshLambertMaterial({ color: 0x7a9a4a });
+      const culmMat = shared('culm', () => new THREE.MeshLambertMaterial({ map: stalkTexture('bamboo') })), branchMat = new THREE.MeshLambertMaterial({ color: 0x7a9a4a });
       for (let i = 0; i < 10; i++) {
         const a = i * 2.4 + rr() * 0.5, dist = 0.12 + rr() * 0.45, h = 8 + rr() * 3, r = 0.07 + rr() * 0.035;
         const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), lean = 0.12 + dist * 0.35;
         const pts = [0, 0.3, 0.6, 0.85, 1].map(t => new THREE.Vector3(out.x * (dist + h * lean * t * t), h * t * (1 - lean * 0.25 * t), out.z * (dist + h * lean * t * t)));
         const curve = new THREE.CatmullRomCurve3(pts), sub = new THREE.Group();
-        const t = culmTex.clone(); t.needsUpdate = true; t.repeat.set(h / 1.4, 1);
-        const culm = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, r, 8, false), new THREE.MeshLambertMaterial({ map: t }));
+        const culm = new THREE.Mesh(uvScale(new THREE.TubeGeometry(curve, 16, r, 8, false), h / 1.4, 1), culmMat);
         culm.castShadow = true; sub.add(culm);
         for (let k = 0; k < 6; k++) {   // side branches from the upper half, with a leaf spray at the tip and along them
           const u = 0.5 + k * 0.085, p0 = curve.getPoint(u), ba = a + (k % 2 ? 1.2 : -1.2) + rr() * 0.6, bl = 0.8 + rr() * 0.7;
@@ -856,8 +951,9 @@ PS.models = (function () {
       }
     } else {
       const trunkH = p.id === 'banana' ? 2.6 : 3.4;
-      const trunkMat = p.id === 'banana' ? new THREE.MeshLambertMaterial({ color: 0x5c8c42 }) : barkMat;
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, trunkH, 7), trunkMat);
+      const soft = p.id === 'banana' || p.id === 'papaya';
+      const trunkMat = soft ? shared('stem_' + p.id, () => new THREE.MeshLambertMaterial({ map: PS.tex.getTrunkTexture(p.id) })) : barkMat;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(p.id === 'papaya' ? 0.12 : p.id === 'banana' ? 0.13 : 0.18, p.id === 'banana' ? 0.24 : p.id === 'papaya' ? 0.21 : 0.28, trunkH, soft ? 24 : 14), trunkMat);
       trunk.position.y = trunkH * 0.5; trunk.castShadow = true; group.add(trunk);
 
       if (p.id === 'banana') {   // long flat paddle leaves rising from the top and arching over; one old leaf hangs dry
@@ -878,7 +974,7 @@ PS.models = (function () {
           leaf.rotation.order = 'YXZ'; leaf.rotation.y = -a + Math.PI / 2; leaf.rotation.x = tilt;
           leaf.castShadow = true; group.add(leaf);
         }
-        const cigar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.08, 0.9, 6), new THREE.MeshLambertMaterial({ color: 0x6fae4f }));
+        const cigar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.11, 0.95, 16), new THREE.MeshLambertMaterial({ color: 0x6fae4f }));
         cigar.position.y = trunkH + 0.4; group.add(cigar);   // young rolled-up leaf in the centre
       } else if (p.id === 'papaya') {   // one soft stem with an umbrella of big lobed leaves on long hollow stalks
         const leafMat = new THREE.MeshLambertMaterial({ map: PS.tex.getHerbLeafTexture('palmate', '#4e9444'), alphaTest: 0.45, side: THREE.DoubleSide }), petMat = new THREE.MeshLambertMaterial({ color: 0x9db86a });
@@ -895,15 +991,14 @@ PS.models = (function () {
       } else {
         leafyCrown(p, rand, group, canopyMats, trunk, trunkH);
         if (p.id === 'mangrove') {   // arching stilt roots from the lower trunk down into the mud, branching as they go
-          const rootMat = new THREE.MeshLambertMaterial({ color: 0x6a5e4e }), parts = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-          const seg = (a, b, r) => { const d = b.clone().sub(a), L = d.length(); q.setFromUnitVectors(up, d.normalize()); m.compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, L, 1)); parts.push([new THREE.CylinderGeometry(r * 0.8, r, 1, 6), m.clone()]); };
+          const rootMat = new THREE.MeshLambertMaterial({ color: 0x6a5e4e }), parts = [];
           for (let k = 0; k < 11; k++) {
-            const a = k / 11 * 6.28 + rand() * 0.4, h0 = 0.6 + rand() * 1.3, reach = 1.1 + rand() * 1.1;
-            let prev = new THREE.Vector3(0, h0, 0);
+            const a = k / 11 * 6.28 + rand() * 0.4, h0 = 0.6 + rand() * 1.3, reach = 1.1 + rand() * 1.1, pts = [new THREE.Vector3(0, h0, 0)];
             for (let t = 1; t <= 6; t++) {   // a bow: out and up a little first, then down into the mud
               const u = t / 6, rr = reach * u, y = h0 + Math.sin(u * Math.PI * 0.9) * 0.45 - h0 * u * u;
-              const pnt = new THREE.Vector3(Math.cos(a) * rr, Math.max(-0.15, y), Math.sin(a) * rr); seg(prev, pnt, 0.05 - u * 0.015); prev = pnt;
+              pts.push(new THREE.Vector3(Math.cos(a) * rr, Math.max(-0.15, y), Math.sin(a) * rr));
             }
+            parts.push([taper(pts, 0.065, 0.032, 10, 6), new THREE.Matrix4()]);
           }
           const rm = new THREE.Mesh(mergeGeos(parts), rootMat); rm.castShadow = true; group.add(rm);
         }
@@ -927,10 +1022,11 @@ PS.models = (function () {
         }
       }
     }
+    finishPlant(group, group, fruitMeshes);
     return { group, fruitMeshes, canopyMats };
   }
 
   return {
-    rockGeoCache, rockGeo, rockMesh, blobGeoCache, blobGeo, mergeGeos, crownGeos, leafShadow, frondGeo, fernGeoCache, fernGeo, grassTuftGeo, windUniform, addWind, fruitMatCache, fMat, stalkMat, hangStalk, makeFruit, herbMatCache, herbMat, createHerb3D, createFauna3D, createHybridTree3D
+    bumpy, leafBall, pinnateGeo, driftGeo, lateTools: M_, finishPlant, rockGeoCache, rockGeo, rockMesh, blobGeoCache, blobGeo, mergeGeos, bake, grassFarGeo, crownGeos, leafShadow, frondGeo, fernGeoCache, fernGeo, grassTuftGeo, windUniform, addWind, fruitMatCache, fMat, stalkMat, hangStalk, makeFruit, herbMatCache, herbMat, createFauna3D, createHybridTree3D
   };
 })();

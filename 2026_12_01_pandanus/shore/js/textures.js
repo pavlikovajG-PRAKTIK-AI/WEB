@@ -42,22 +42,82 @@ PS.tex = (function () {
     cache.terrain = tex; return tex;
   }
 
+  /** Close-up ground where plants grow: fallen leaves, twigs, crumbs of soil and small stones. Nearly grey,
+      so the vertex colour of the ground still decides the hue. Tiles without a seam. */
+  function getLitterTexture() {
+    if (cache.litter) return cache.litter;
+    const sz = 1024, c = document.createElement('canvas'); c.width = sz; c.height = sz; const x = c.getContext('2d'), R = seeded(313);
+    x.fillStyle = 'rgb(196,196,190)'; x.fillRect(0, 0, sz, sz);
+    const at = f => { const px = R() * sz, py = R() * sz; [-sz, 0, sz].forEach(dx => [-sz, 0, sz].forEach(dy => { if (px + dx > -70 && px + dx < sz + 70 && py + dy > -70 && py + dy < sz + 70) f(px + dx, py + dy); })); };
+    const tone = (v, warm) => `rgb(${Math.round(v + warm)},${Math.round(v)},${Math.round(v - warm * 0.8 - 4)})`;
+    for (let i = 0; i < 9000; i++) { const v = 150 + R() * 100, r = 1 + R() * 3; at((px, py) => { x.fillStyle = tone(v, 4); x.beginPath(); x.arc(px, py, r, 0, 6.3); x.fill(); }); }
+    for (let i = 0; i < 1500; i++) {   // fallen leaves, each with a shadow and a midrib
+      const L = 12 + R() * 30, W = L * (0.24 + R() * 0.2), a = R() * 6.3, v = 168 + R() * 80, warm = R() * 22 - 6, bend = (R() - 0.5) * W;
+      const leaf = (px, py) => { const cs = Math.cos(a), sn = Math.sin(a), ex = cs * L / 2, ey = sn * L / 2, nx = -sn * W, ny = cs * W; x.beginPath(); x.moveTo(px - ex, py - ey); x.quadraticCurveTo(px + nx, py + ny, px + ex, py + ey); x.quadraticCurveTo(px - nx, py - ny, px - ex, py - ey); };
+      at((px, py) => {
+        x.fillStyle = 'rgba(70,62,50,0.38)'; leaf(px + 3, py + 4); x.fill(); x.fillStyle = tone(v, warm); leaf(px, py); x.fill();
+        x.strokeStyle = tone(v - 42, warm); x.lineWidth = 1; x.beginPath(); x.moveTo(px - Math.cos(a) * L / 2, py - Math.sin(a) * L / 2); x.quadraticCurveTo(px - Math.sin(a) * bend * 0.3, py + Math.cos(a) * bend * 0.3, px + Math.cos(a) * L / 2, py + Math.sin(a) * L / 2); x.stroke();
+      });
+    }
+    x.lineCap = 'round';
+    for (let i = 0; i < 170; i++) { const a = R() * 6.3, L = 18 + R() * 46, k = (R() - 0.5) * 16, w = 1.5 + R() * 2.5; at((px, py) => { x.strokeStyle = 'rgb(128,112,92)'; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * L / 2 + k, py + Math.sin(a) * L / 2 - k, px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke(); }); }
+    for (let i = 0; i < 130; i++) { const r = 3 + R() * 7, v = 175 + R() * 65, a = R() * 3; at((px, py) => { x.fillStyle = 'rgba(60,55,48,0.4)'; x.beginPath(); x.ellipse(px + 2, py + 3, r, r * 0.7, a, 0, 6.3); x.fill(); x.fillStyle = tone(v, 2); x.beginPath(); x.ellipse(px, py, r, r * 0.7, a, 0, 6.3); x.fill(); }); }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 4;
+    cache.litter = tex; return tex;
+  }
+
+  /** Deterministic generator for drawn textures, so they look the same on every load. */
+  const seeded = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  /** Draws f(dx) three times so that shapes crossing the side edges wrap around the trunk. */
+  const wrap = f => [-256, 0, 256].forEach(f);
+  /** Broadleaf tree bark: irregular upright plates split by dark fissures that wander and fork, with pale lichen. */
   function getBarkTexture() {
     if (cache.bark) return cache.bark;
-    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#6c5036'; ctx.fillRect(0, 0, 256, 256);
-    for (let y = 0; y < 256; y += 16) {
-      ctx.fillStyle = 'rgba(42,28,16,0.45)'; ctx.fillRect(0, y, 256, 4);
-      ctx.fillStyle = 'rgba(165,134,96,0.28)'; ctx.fillRect(0, y + 4, 256, 3);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'), R = seeded(71);
+    x.fillStyle = '#75604a'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 260; i++) { const px = R() * 256, py = R() * 256, rx = 3 + R() * 9, ry = 8 + R() * 26, v = R(); wrap(dx => [-256, 0, 256].forEach(dy => { x.fillStyle = v < 0.5 ? 'rgba(150,126,98,0.30)' : 'rgba(70,52,36,0.28)'; x.beginPath(); x.ellipse(px + dx, py + dy, rx, ry, 0, 0, 6.3); x.fill(); })); }
+    x.lineCap = 'round';
+    for (let i = 0; i < 46; i++) {
+      let px = R() * 256, py = R() * 256; const pts = [[px, py]], n = 3 + Math.floor(R() * 6); for (let k = 0; k < n; k++) { px += (R() - 0.5) * 12; py += 9 + R() * 14; pts.push([px, py]); }
+      const w = 1.2 + R() * 2.6; wrap(dx => [-256, 0].forEach(dy => { [[0, 'rgba(36,24,14,0.7)', w], [w, 'rgba(185,160,126,0.3)', w * 0.6]].forEach(([off, col, lw]) => { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); pts.forEach(([a, b], k) => x[k ? 'lineTo' : 'moveTo'](a + dx + off, b + dy)); x.stroke(); }); }));
     }
-    for (let i = 0; i < 400; i++) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(30,20,10,0.22)' : 'rgba(190,158,118,0.18)';
-      ctx.fillRect(Math.random() * 256, Math.random() * 256, 3 + Math.random() * 6, 8 + Math.random() * 18);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 3);
+    for (let i = 0; i < 30; i++) { const px = R() * 256, py = R() * 256; for (let k = 0; k < 14; k++) { x.fillStyle = i % 4 ? 'rgba(186,190,160,0.35)' : 'rgba(112,128,70,0.35)'; x.beginPath(); x.arc(px + (R() - 0.5) * 22, py + (R() - 0.5) * 16, 1 + R() * 3, 0, 6.3); x.fill(); } }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 2);
     cache.bark = tex; return tex;
+  }
+
+  /** Smooth trunks with their own marks: 'palm' rings of fallen fronds, 'papaya' big shield-shaped leaf scars,
+      'banana' the overlapping leaf sheaths that make up the false stem. */
+  function getTrunkTexture(kind) {
+    const key = 'trunk_' + kind; if (cache[key]) return cache[key];
+    const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'), R = seeded(kind.length * 977 + 5);
+    const speck = (col, n, w, h) => { x.fillStyle = col; for (let i = 0; i < n; i++) x.fillRect(R() * 256, R() * 512, 1 + R() * w, 1 + R() * h); };
+    if (kind === 'palm') {
+      x.fillStyle = '#8d8070'; x.fillRect(0, 0, 256, 512); speck('rgba(60,50,40,0.25)', 900, 2, 12); speck('rgba(200,190,170,0.22)', 700, 2, 9);
+      for (let y = 6; y < 512; y += 17 + R() * 7) {
+        const ph = R() * 6; [[0, 'rgba(48,38,28,0.6)', 3], [3.5, 'rgba(210,200,180,0.45)', 2.5]].forEach(([off, col, w]) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); for (let px = 0; px <= 256; px += 16) x[px ? 'lineTo' : 'moveTo'](px, y + off + Math.sin(px / 256 * 6.283 * 2 + ph) * 3); x.stroke(); });
+      }
+    } else if (kind === 'drift') {   // sun-bleached, sea-worn wood: pale, with long open grain and a few dark knots
+      x.fillStyle = '#b3a795'; x.fillRect(0, 0, 256, 512); speck('rgba(100,88,72,0.35)', 900, 2, 40); speck('rgba(228,222,208,0.35)', 700, 2, 30);
+      for (let i = 0; i < 60; i++) { const px = R() * 256, py = R() * 512, L = 30 + R() * 150; wrap(dx => { x.strokeStyle = 'rgba(66,56,44,0.55)'; x.lineWidth = 0.8 + R() * 1.6; x.beginPath(); x.moveTo(px + dx, py); x.quadraticCurveTo(px + dx + 6 - R() * 12, py + L / 2, px + dx, py + L); x.stroke(); }); }
+      for (let i = 0; i < 7; i++) { const px = R() * 256, py = R() * 512; wrap(dx => { x.fillStyle = 'rgba(70,56,42,0.7)'; x.beginPath(); x.ellipse(px + dx, py, 5, 11, 0, 0, 6.3); x.fill(); }); }
+    } else if (kind === 'papaya') {
+      x.fillStyle = '#9a9a72'; x.fillRect(0, 0, 256, 512); speck('rgba(90,110,60,0.25)', 800, 3, 14); speck('rgba(215,215,180,0.2)', 600, 2, 8);
+      for (let r = 0; r < 12; r++) for (let k = 0; k < 5; k++) {
+        const cx = k * 51.2 + (r % 2) * 25.6, cy = r * 42.6 + 20; [-256, 0, 256].forEach(dx => {
+          x.fillStyle = 'rgba(92,80,54,0.75)'; x.beginPath(); x.moveTo(cx + dx - 14, cy); x.quadraticCurveTo(cx + dx, cy - 15, cx + dx + 14, cy); x.quadraticCurveTo(cx + dx, cy + 9, cx + dx - 14, cy); x.fill();
+          x.strokeStyle = 'rgba(222,218,180,0.55)'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx + dx - 14, cy + 2); x.quadraticCurveTo(cx + dx, cy + 14, cx + dx + 14, cy + 2); x.stroke();
+        });
+      }
+    } else {
+      x.fillStyle = '#6f9444'; x.fillRect(0, 0, 256, 512); speck('rgba(50,80,30,0.3)', 700, 2, 30); speck('rgba(190,215,130,0.25)', 500, 2, 24);
+      for (let i = 0; i < 16; i++) { const px = R() * 256, py = R() * 512, rx = 6 + R() * 16, ry = 20 + R() * 60; wrap(dx => { x.fillStyle = 'rgba(92,52,36,0.32)'; x.beginPath(); x.ellipse(px + dx, py, rx, ry, 0, 0, 6.3); x.fill(); }); }
+      for (let i = 0; i < 9; i++) {   // the edge of each sheath runs slanting up the stem
+        const px = i * 29 + R() * 14, lean = 30 + R() * 50;
+        wrap(dx => { x.strokeStyle = 'rgba(40,52,22,0.65)'; x.lineWidth = 3; x.beginPath(); x.moveTo(px + dx, 512); x.quadraticCurveTo(px + dx + lean * 0.3, 260, px + dx + lean, 0); x.stroke(); x.strokeStyle = 'rgba(200,220,140,0.4)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px + dx + 4, 512); x.quadraticCurveTo(px + dx + 4 + lean * 0.3, 260, px + dx + 4 + lean, 0); x.stroke(); });
+      }
+    }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; cache[key] = tex; return tex;
   }
 
   function getBambooTexture() {
@@ -221,7 +281,7 @@ PS.tex = (function () {
    *  'lance' (pointed oval), 'heart', 'palmate' (cassava), 'trifol' (three rounded leaflets). */
   function getHerbLeafTexture(kind, hex) {
     const key = `herb_${kind}_${hex}`; if (cache[key]) return cache[key];
-    const size = { blade: [32, 256], spiky: [48, 256], aloe: [64, 256], lance: [64, 192], heart: [192, 192], palmate: [256, 256], trifol: [128, 128] }[kind];
+    const size = { blade: [32, 256], spiky: [48, 256], aloe: [64, 256], lance: [64, 192], heart: [192, 192], palmate: [256, 256], trifol: [128, 128], oval: [128, 192], notched: [192, 192], spoon: [96, 192], trilobe: [256, 256] }[kind];
     const c = document.createElement('canvas'); c.width = size[0]; c.height = size[1];
     const ctx = c.getContext('2d'), W = size[0], H = size[1], R = Math.random;
     const grad = (x0, x1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, shadeHex(hex, 0.7)); g.addColorStop(0.5, shadeHex(hex, 0.95)); g.addColorStop(1, shadeHex(hex, 0.66)); return g; };
@@ -251,6 +311,20 @@ PS.tex = (function () {
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(L * 0.12, -L * 0.5, 0, -L); ctx.quadraticCurveTo(-L * 0.12, -L * 0.5, 0, 0); ctx.fill();
         ctx.strokeStyle = 'rgba(240,220,200,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -L * 0.95); ctx.stroke(); ctx.restore();
       }
+    } else if (kind === 'oval' || kind === 'notched' || kind === 'spoon') {   // simple blades: oval leaflet; broad with a notched tip; spoon-shaped, widest near the tip
+      ctx.fillStyle = grad(0, W); ctx.beginPath(); ctx.moveTo(W / 2, H);
+      if (kind === 'oval') { ctx.bezierCurveTo(W * 1.12, H * 0.82, W * 1.1, H * 0.14, W / 2, 2); ctx.bezierCurveTo(-W * 0.1, H * 0.14, -W * 0.12, H * 0.82, W / 2, H); }
+      else if (kind === 'notched') { ctx.bezierCurveTo(W * 1.1, H * 0.9, W * 1.12, H * 0.02, W * 0.7, H * 0.02); ctx.quadraticCurveTo(W * 0.56, H * 0.04, W / 2, H * 0.22); ctx.quadraticCurveTo(W * 0.44, H * 0.04, W * 0.3, H * 0.02); ctx.bezierCurveTo(-W * 0.12, H * 0.02, -W * 0.1, H * 0.9, W / 2, H); }
+      else { ctx.bezierCurveTo(W * 0.6, H * 0.7, W * 1.05, H * 0.45, W * 0.97, H * 0.2); ctx.bezierCurveTo(W * 0.9, -H * 0.05, W * 0.1, -H * 0.05, W * 0.03, H * 0.2); ctx.bezierCurveTo(-W * 0.05, H * 0.45, W * 0.4, H * 0.7, W / 2, H); }
+      ctx.fill(); const top = kind === 'notched' ? H * 0.22 : 10;
+      vein(W / 2, H, W / 2, top, 2, 0.45); for (let y = H * 0.82; y > H * 0.3; y -= 22) { vein(W / 2, y, W * 0.16, y - 24, 1, 0.24); vein(W / 2, y, W * 0.84, y - 24, 1, 0.24); }
+    } else if (kind === 'trilobe') {   // three deep lobes from one base
+      ctx.fillStyle = grad(0, W); ctx.beginPath(); ctx.moveTo(W / 2, H * 0.94);
+      ctx.bezierCurveTo(W * 0.62, H * 0.9, W * 0.95, H * 0.8, W * 0.98, H * 0.34); ctx.bezierCurveTo(W * 0.82, H * 0.38, W * 0.68, H * 0.5, W * 0.62, H * 0.58);
+      ctx.bezierCurveTo(W * 0.72, H * 0.34, W * 0.64, H * 0.12, W / 2, 2); ctx.bezierCurveTo(W * 0.36, H * 0.12, W * 0.28, H * 0.34, W * 0.38, H * 0.58);
+      ctx.bezierCurveTo(W * 0.32, H * 0.5, W * 0.18, H * 0.38, W * 0.02, H * 0.34); ctx.bezierCurveTo(W * 0.05, H * 0.8, W * 0.38, H * 0.9, W / 2, H * 0.94); ctx.fill();
+      vein(W / 2, H * 0.94, W / 2, 14, 2.2, 0.45); vein(W / 2, H * 0.94, W * 0.93, H * 0.39, 2, 0.4); vein(W / 2, H * 0.94, W * 0.07, H * 0.39, 2, 0.4);
+      for (let y = H * 0.7; y > H * 0.2; y -= 30) { vein(W / 2, y, W * 0.4, y - 26, 1, 0.22); vein(W / 2, y, W * 0.6, y - 26, 1, 0.22); }
     } else {   // trifol
       [[-0.55, 0.62], [0, 0.42], [0.55, 0.62]].forEach(([dx, cy]) => {
         ctx.fillStyle = shadeHex(hex, 0.9 + R() * 0.25); ctx.beginPath(); ctx.ellipse(W / 2 + dx * W * 0.32, H * cy, W * 0.18, H * 0.26, dx * 0.9, 0, 6.3); ctx.fill();
@@ -263,10 +337,17 @@ PS.tex = (function () {
   /** Rainforest bark: grey-brown with vertical fissures and pale lichen and moss patches. */
   function getJungleBarkTexture() {
     if (cache.jbark) return cache.jbark;
-    const c = document.createElement('canvas'); c.width = 128; c.height = 256; const ctx = c.getContext('2d'), R = Math.random;
-    ctx.fillStyle = '#6f665a'; ctx.fillRect(0, 0, 128, 256);
-    for (let i = 0; i < 70; i++) { const x = R() * 128; ctx.strokeStyle = `rgba(40,34,28,${0.25 + R() * 0.35})`; ctx.lineWidth = 1 + R() * 2.5; ctx.beginPath(); ctx.moveTo(x, 0); for (let y = 0; y <= 256; y += 32) ctx.lineTo(x + Math.sin(y * 0.05 + i) * 3, y); ctx.stroke(); }
-    for (let i = 0; i < 40; i++) { ctx.fillStyle = R() < 0.6 ? `rgba(196,200,170,${0.25 + R() * 0.3})` : `rgba(90,130,60,${0.3 + R() * 0.3})`; ctx.beginPath(); ctx.ellipse(R() * 128, R() * 256, 4 + R() * 10, 3 + R() * 7, R() * 3, 0, 6.3); ctx.fill(); }
+    const c = document.createElement('canvas'); c.width = 256; c.height = 512; const ctx = c.getContext('2d'), R = seeded(997);
+    ctx.fillStyle = '#726858'; ctx.fillRect(0, 0, 256, 512);
+    const wr = f => [-256, 0, 256].forEach(f);
+    for (let i = 0; i < 170; i++) {   // long shallow grooves
+      const px = R() * 256, py = R() * 512, L = 30 + R() * 110, w = 1 + R() * 3, ph = R() * 6, al = 0.25 + R() * 0.4;
+      wr(dx => [0, -512].forEach(dy => { [[0, `rgba(36,30,22,${al})`], [w, `rgba(176,166,140,${al * 0.5})`]].forEach(([off, col]) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); for (let y = 0; y <= L; y += 10) ctx[y ? 'lineTo' : 'moveTo'](px + dx + off + Math.sin(y * 0.06 + ph) * 3, py + dy + y); ctx.stroke(); }); }));
+    }
+    for (let i = 0; i < 46; i++) {   // pale lichen and soft moss, built from many tiny specks so that no edge is smooth
+      const px = R() * 256, py = R() * 512, rx = 8 + R() * 26, ry = 10 + R() * 40, moss = i % 3 > 0;
+      for (let k = 0; k < 130; k++) { const a = R() * 6.3, d = R() ** 0.7, sx = px + Math.cos(a) * d * rx, sy = py + Math.sin(a) * d * ry, r = 0.7 + R() * 2.4; ctx.fillStyle = moss ? `rgba(${70 + R() * 50},${105 + R() * 55},${40 + R() * 25},0.55)` : 'rgba(192,198,168,0.4)'; wr(dx => { ctx.beginPath(); ctx.arc(sx + dx, sy, r, 0, 6.3); ctx.fill(); }); }
+    }
     const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 5);
     cache.jbark = tex; return tex;
   }
@@ -313,6 +394,18 @@ PS.tex = (function () {
 
     // a loose, round spray of small leaves: darker and denser inside, lit from above
     const base = /^#[0-9a-f]{6}$/i.test(leafCol) ? leafCol : '#3e7f3c';
+    if (plantDef.id === 'bamboo') {   // twigs of long, narrow, pointed leaves that hang in fans
+      ctx.lineCap = 'round';
+      for (let t = 0; t < 13; t++) {
+        const a = t / 13 * Math.PI * 2 + Math.random() * 0.4, L = 52 + Math.random() * 42, ex = 128 + Math.cos(a) * L, ey = 122 + Math.sin(a) * L * 0.8;
+        ctx.strokeStyle = '#8f9c46'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(128, 122); ctx.quadraticCurveTo((128 + ex) / 2, (122 + ey) / 2 - 12, ex, ey); ctx.stroke();
+        for (let k = 0; k < 9; k++) {
+          const u = 0.35 + k * 0.08, lx = 128 + (ex - 128) * u, ly = 122 + (ey - 122) * u - Math.sin(u * Math.PI) * 6, dir = a + (k % 2 ? 1 : -1) * (0.5 + Math.random() * 0.4) + (Math.sin(a) < 0 ? 0 : 0.2);
+          drawLeaf(ctx, lx, ly, 34 + Math.random() * 14, 7 + Math.random() * 2, dir + Math.PI / 2, shadeHex(base, 0.85 + (1 - ly / 256) * 0.45 + Math.random() * 0.2), true);
+        }
+      }
+      const tx = new THREE.CanvasTexture(c); tx.needsUpdate = true; cache[key] = tx; return tx;
+    }
     for (let i = 0; i < 260; i++) {
       const r = Math.sqrt(Math.random()) * 104, a = Math.random() * Math.PI * 2;
       const lx = 128 + Math.cos(a) * r, ly = 128 + Math.sin(a) * r * 0.9;
@@ -629,7 +722,7 @@ PS.tex = (function () {
   }
 
   return {
-    getTerrainTexture, getBananaLeafTexture, getJungleBarkTexture, getShellTexture, getHerbLeafTexture, getFoliageTexture, getPalmFrondTexture, getFernTexture, getFlameTexture, getBarkTexture, getBambooTexture, getThatchTexture, getStoneTexture, getWoodTexture, getSoilTexture,
+    getTerrainTexture, getLitterTexture, getBananaLeafTexture, getJungleBarkTexture, getShellTexture, getHerbLeafTexture, getFoliageTexture, getPalmFrondTexture, getFernTexture, getFlameTexture, getBarkTexture, getTrunkTexture, getBambooTexture, getThatchTexture, getStoneTexture, getWoodTexture, getSoilTexture,
     getCanopyCardTexture, getBotanicalTexture, getFaunaTexture, shadeHex,
     applyCustomDataUrl, resetCustomAsset, probeLocalAssetsFolder
   };

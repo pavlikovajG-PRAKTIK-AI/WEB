@@ -5,7 +5,7 @@ window.PS = window.PS || {};
 
 PS.sky = (function () {
   let scene, camera, sunLight, hemiLight, skyDome, sunMesh, moonMesh, starField, cloudDome;
-  let rainMix = 0, cloudCover = 0.3, cloudWind = 0.012, cloudTime = 0, moonKLast = null;
+  let openMix = null, rainMix = 0, cloudCover = 0.3, cloudWind = 0.012, cloudTime = 0, moonKLast = null;
 
   /* ---------- Sky: colours blend continuously with the sun's height; drifting clouds; glowing sun; moon with phases ---------- */
   const SKY_VERT = `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -122,6 +122,10 @@ PS.sky = (function () {
     cu.glowCol.value.copy(k.glowCol); cu.glow.value = su.glow.value;
     scene.fog.color.copy(k.fog);
     sunLight.color.copy(k.light); sunLight.intensity = k.sunI * (1 - rainMix * 0.64); hemiLight.intensity = k.hemi * (1 - rainMix * 0.34);
+    // In the open, by day, the sky light is turned down a little (it washed the grass out); under the canopy and at night it stays.
+    const open = PS.terrain.isJungle(camera.position.x, camera.position.z) ? 0 : 1;
+    openMix = openMix === null ? open : openMix + (open - openMix) * Math.min(1, dt * 1.5);
+    hemiLight.intensity *= 1.14 - openMix * (0.14 + 0.22 * Math.max(0, Math.min(1, (sunElev - 0.1) / 0.28)));
     starField.material.opacity = k.stars * (1 - rainMix * 0.9) * (1 - cloudCover * 0.5);
 
     // Sun: a glowing disc, redder and larger-looking near the horizon, dimmed behind storm clouds
@@ -163,9 +167,9 @@ PS.sky = (function () {
     }));
     cloudDome.renderOrder = -7; scene.add(cloudDome);
 
-    sunMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTexture(), transparent: true, depthWrite: false, fog: false }));
+    sunMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTexture(), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     sunMesh.scale.set(150, 150, 1); sunMesh.renderOrder = -8; scene.add(sunMesh);
-    moonMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(document.createElement('canvas')), transparent: true, depthWrite: false, fog: false }));
+    moonMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(document.createElement('canvas')), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
     moonMesh.scale.set(110, 110, 1); moonMesh.renderOrder = -8; scene.add(moonMesh);
 
     const starGeo = new THREE.BufferGeometry(), starPos = [];
@@ -174,7 +178,7 @@ PS.sky = (function () {
       starPos.push(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) + 40, r * Math.sin(ph) * Math.sin(th));
     }
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-    starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 6, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 6, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false }));
     starField.renderOrder = -9; scene.add(starField);
   }
   /** Keep the sky, clouds and stars centred on the player. */
