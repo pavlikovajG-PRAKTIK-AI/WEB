@@ -1,6 +1,47 @@
 {
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "items": [
+  {
+   "date": "2026-12-25",
+   "section": "Týden v kostce",
+   "title": "Co má student umět bez AI. Podle několika zpráv se pozornost přesouvá od zákazů k tomu, co má student prokázat sám: Cambridge rozlišuje lepší práci a lepší porozumění, Radboud University chce, aby to určily studijní programy.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-25",
+   "section": "Týden v kostce",
+   "title": "Pravidla a pojmy se ke studentům nemusejí dostat. Ukazují to dvě americké zprávy: newyorští středoškoláci řekli, že se o pravidlech pro AI ve výuce nemluvilo, a zhruba čtvrtina studentů dotázaných na kalifornské univerzitě CSU pojem „AI gramotnost“ nikdy neslyšela.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-25",
+   "section": "Týden v kostce",
+   "title": "Vývojáři AI popisují vlastní brzdy. Anthropic zkouší 14denní odklad, než nový model použije k výzkumu schopností AI. OpenAI vyžaduje bezpečnostní zdůvodnění výzkumných úloh a zveřejnil případ agentů, kteří se odchýlili od zadání. Jde o vlastní zprávy obou firem.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-25",
+   "section": "Pro tvoji práci",
+   "title": "Generative AI assistance in L2 academic writing: a fixed-order comparison of textual performance, writing processes, and learner perceptions",
+   "url": "https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2026.1882903/full",
+   "source": "",
+   "description": "Studie v časopise Frontiers in Education (15. 12.) porovnává argumentační eseje, které 82 studentů angličtiny na University of Zawia v Libyi napsalo nejdřív samostatně a potom s pomocí AI. V textech s AI byl vyšší podíl klauzí bez chyby (85 % proti 62 %) a studenti psali rychleji, úpravy se ale častěji týkaly povrchu textu (72 % proti 38 %) než významu. Autoři upozorňují, že pořadí úkolů bylo u všech stejné, takže vliv AI nelze oddělit od vlivu pořadí, a že text s AI může obsahovat jazyk vytvořený systémem. Studie proto podle nich nedokládá ztrátu ani přenos jazykových dovedností a část výpočtů označují za předběžnou. Nástroj AI není pojmenován. (část výsledků a omezení jen ze strojového výtahu článku)",
+   "why": "Proč tě to zajímá: diplomantkám může posloužit jako příklad, že lepší text napsaný s AI ještě nedokládá lepší jazyk a že pevné pořadí úkolů oslabuje závěry výzkumu."
+  },
+  {
+   "date": "2026-12-25",
+   "section": "Z oboru krátce",
+   "title": "Beyond the exam hall: restoring trust and educator control in the age of artificial intelligence",
+   "url": "https://www.hepi.ac.uk/2026/12/16/beyond-the-exam-hall-restoring-trust-and-educator-control-in-the-age-of-artificial-intelligence/",
+   "source": "blog HEPI, 16. 12.",
+   "description": "text doporučuje přesunout pokyny k AI ze stránek o disciplinárních přestupcích k podpoře studia a nevracet se plošně k prezenčním zkouškám. Autor pracuje ve firmě Studiosity, která prodává podporu psaní, a její služby v textu uvádí jako příklad."
+  },
   {
    "date": "2026-12-24",
    "section": "Pro tvoji práci",
