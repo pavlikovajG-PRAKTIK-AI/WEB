@@ -1,6 +1,56 @@
 {
- "updated": "2026-12-25",
+ "updated": "2026-12-26",
  "items": [
+  {
+   "date": "2026-12-26",
+   "section": "Pro tvoji práci",
+   "title": "Reduction in cognitive load mediates effect of help from GenAI Chatbot: evidence from a randomized trial",
+   "url": "https://doi.org/10.1007/s40692-026-00415-z",
+   "source": "",
+   "description": "Studie v Journal of Computers in Education (12. 12.) sledovala 92 vysokoškolských studentů, kteří se učí anglicky a v asynchronním kurzu statistiky četli odborné texty. Byli rozděleni do skupiny s generativní AI, aktivní kontrolní skupiny a skupiny s běžnou výukou. Po osmi týdnech měla skupina s AI v závěrečném testu porozumění čtenému lepší výsledky než obě kontrolní skupiny a používání AI podle autorů nebránilo osvojování slovní zásoby. Studenti postupně přecházeli od žádostí o shrnutí celého textu k cílené pomoci, například k definicím a příkladům. (jen z abstraktu, plný text se nepodařilo načíst)",
+   "why": "Proč tě to zajímá: diplomantkám, které píší o AI a čtení v angličtině, nabízí citovatelnou randomizovanou studii přímo se studenty angličtiny."
+  },
+  {
+   "date": "2026-12-26",
+   "section": "Pro tvoji práci",
+   "title": "Do AI Learning Modes Improve Learning Outcomes? An Empirical Study in AI Education",
+   "url": "https://arxiv.org/abs/2612.22620",
+   "source": "",
+   "description": "Preprint na arXivu (14. 12., podle autorů přijatý na konferenci EAAI/AAAI-27) zkoušel studijní režim Guided Learning v Gemini ve dvou skupinách magisterských studentů business analytiky na veřejné univerzitě v USA. S tímto režimem měli studenti lepší výsledek v pracovním listu než skupina vedená vyučujícím (65,4 proti 52,1), ale horší v testu, který následoval hned potom a psal se bez pomoci (67,4 proti 80,5). Horší v testu byli i ve srovnání s běžným režimem Gemini. Studenti si stěžovali na rozvláčnost, na chybějící vysvětlení základních pojmů a na obtížné ověřování obrázků a výpočtů. Skupiny nebyly sestaveny náhodně a autoři mluví o průzkumném srovnání, ne o prokázaném účinku režimu. (omezení a závěr jen ze strojového výtahu)",
+   "why": "Proč tě to zajímá: ukazuje studentkám a studentům učitelství, proč úspěch v úkolu s AI nestačí jako doklad učení a proč se vyplatí hned potom zařadit krátký test bez ní."
+  },
+  {
+   "date": "2026-12-26",
+   "section": "Z oboru krátce",
+   "title": "EmbedMy Lesson",
+   "url": "https://embed-my.org/",
+   "source": "web nástroje, upozornil OLWeekly 25. 12.",
+   "description": "bezplatný nástroj s otevřeným kódem, který v ChatGPT, Claudu a dalších chatech vytvoří podle popisu kvíz, interaktivní video nebo jinou aktivitu H5P. Výsledek se stáhne jako soubor .h5p a vloží do Moodlu; web uvádí potřebné verze 4.5.11, 5.0.7, 5.1.4 nebo novější. Účet nevyžaduje a podle webu soubory uživatelů neukládá. (nevyzkoušeno, jen podle popisu na webu)"
+  },
+  {
+   "date": "2026-12-26",
+   "section": "Z oboru krátce",
+   "title": "Machines I Built in My Sleep",
+   "url": "https://www.oneusefulthing.org/p/machines-i-built-in-my-sleep",
+   "source": "Ethan Mollick, 21. 12.",
+   "description": "ukázky rozsáhlých projektů, které AI vytvořila převážně bez dohledu, například film nebo hra; cenu dvou z nich autor odhaduje zhruba na 1 900 a 4 000 dolarů. Pro svůj kurz podnikání si nechal postavit web, kde AI se studenty každý týden mluví o projektu a dává zpětnou vazbu ke konceptům, aniž by je psala za ně. Zatím s ním neučil."
+  },
+  {
+   "date": "2026-12-26",
+   "section": "Z oboru krátce",
+   "title": "Why educational transformation is hard, and how to make it easier",
+   "url": "https://jondron.ca/why-educational-transformation-is-hard-and-how-to-make-it-easier-slides-from-my-keynote-at-eset-2026-hakodate-japan/",
+   "source": "Jon Dron, 24. 12.",
+   "description": "text k přednášce z konference ESET 2026 v Japonsku. Dron navrhuje pro AI hlavně podpůrné role, například procvičování mechanických dovedností a shrnování diskusí; předávání hodnot a způsobů bytí má podle něj zůstat lidem."
+  },
+  {
+   "date": "2026-12-26",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Do AI Learning Modes Improve Learning Outcomes?",
+   "url": "https://arxiv.org/abs/2612.22620",
+   "source": "arXiv, volně dostupné",
+   "description": "vedle čísel obsahuje i postřehy studentů, proč jim studijní režim nevyhovoval."
+  },
   {
    "date": "2026-12-25",
    "section": "Týden v kostce",
