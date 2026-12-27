@@ -37,8 +37,8 @@ PS.state = (function () {
       autoPauseDanger: true,
       showAdvisor: true,
       lastSavedEpoch: Date.now(),
-      player: { x: 4 * WORLD_SCALE, z: 37 * WORLD_SCALE, yaw: 0, pitch: -0.05 },
-      worldScale: WORLD_SCALE, torchUntil: 0,
+      player: { x: 4 * WORLD_SCALE, z: 37 * WORLD_SCALE, yaw: 0, pitch: -0.05, ashore: true },   // ashore: not placed yet, see syncFromState
+      worldScale: WORLD_SCALE, worldSeed: newSeed(), islandPlan: 2, torchUntil: 0,
       controls: { freeMouse: true, sensitivity: 1.0, smoothness: 0.72, invertY: false, deadzone: 0.28 },
       equippedIdx: 0,
       vitals: {
@@ -70,6 +70,17 @@ PS.state = (function () {
       built: []
     };
   }
+
+  /** The number a new island grows from; ?seed=123 in the address asks for a certain one. */
+  function newSeed() {
+    let n = 0; try { n = parseInt(new URLSearchParams(location.search).get('seed'), 10); } catch (e) { /* no URL API */ }
+    return n > 0 ? n % 2147483645 : 1 + Math.floor(Math.random() * 999999);   // short enough to pass on to a classmate
+  }
+  /** The island was built but nobody has played it yet: the next new game may keep it. */
+  let unusedSeed = 0;
+  function keepSeed(n) { unusedSeed = n; }
+  /** want: the island number the player asked for, if any. */
+  function takeSeed(want) { const n = want > 0 ? want % 2147483645 : unusedSeed; unusedSeed = 0; if (n && current) current.worldSeed = n; }
 
   function get() { return current; }
   function set(s) { current = s; return current; }
@@ -346,6 +357,17 @@ PS.state = (function () {
     return { weight, maxWeight, ratio, speedMult, staminaMult, status };
   }
 
+  /** Fish hooks wear out by catches: rattan thorns soon grow blunt and break, the settlers' iron hooks last much longer. */
+  const HOOK_CATCHES = { thorn: 10, iron: 60 };
+  function hooksName() { return current.gear.ironHooks ? 'Iron Fish Hooks & Line' : 'Thorn Hooks & Line'; }
+  function giveHooks(iron) { current.gear.hooks = true; current.gear.ironHooks = !!iron; current.gear.hooksLeft = HOOK_CATCHES[iron ? 'iron' : 'thorn']; }
+  /** One catch with the hooks. Returns the catches left; at 0 the hooks are gone. */
+  function wearHooks() {
+    const left = current.gear.hooksLeft = Math.max(0, current.gear.hooksLeft - 1);
+    if (!left) { current.gear.hooks = false; current.gear.ironHooks = false; current.equippedIdx = 0; }
+    return left;
+  }
+
   function getAvailableTools() {
     const list = [
       { id: 'hands', name: 'Bare Hands', short: 'Hands', icon: '✋', sub: '' },
@@ -357,6 +379,7 @@ PS.state = (function () {
     if (current.gear.canteen) list.push({ id: 'canteen', name: 'Bamboo Canteen', short: 'Canteen', icon: '🏺', sub: 'Water' });
     if (current.gear.machete) list.push({ id: 'machete', name: current.gear.steelMachete ? 'Steel Machete' : 'Obsidian Chopper', short: current.gear.steelMachete ? 'Machete' : 'Chopper', icon: '🪓', sub: 'Chop' });
     if (current.gear.chiliSpray > 0) list.push({ id: 'chiliSpray', name: 'Chili Pest Spray', short: 'Spray', icon: '🌶️', sub: `${current.gear.chiliSpray}x` });
+    if (current.gear.hooks) list.push({ id: 'hooks', name: hooksName(), short: 'Hooks', icon: '🎣', sub: `${current.gear.hooksLeft} catches left`, badge: current.gear.hooksLeft });   // last, so the other keys keep their numbers
     return list;
   }
 
@@ -472,9 +495,12 @@ PS.state = (function () {
     const base = createInitial(raw.difficulty || 'hard');
     const m = Object.assign(base, raw);
     m.version = 5;
+    m.worldSeed = raw.worldSeed > 0 ? raw.worldSeed : 8423;   // games from before the numbers keep their island
+    m.islandPlan = raw.islandPlan || 1;   // 1: the number only shuffled the plants on the first island; 2: it also shapes the island
     m.vitals = Object.assign(base.vitals, raw.vitals);
     m.ailments = Object.assign(base.ailments, raw.ailments || {});
     m.gear = Object.assign(base.gear, raw.gear || {});
+    if (m.gear.hooks && !(m.gear.hooksLeft > 0)) { m.gear.ironHooks = !!m.gear.adze; m.gear.hooksLeft = HOOK_CATCHES[m.gear.adze ? 'iron' : 'thorn']; }   // older saves: wear starts now; the adze comes only from the crate, with the iron hooks
     m.controls = Object.assign(base.controls, raw.controls || {});
     m.fire = Object.assign(base.fire, raw.fire || {});
     m.tortoise = Object.assign(base.tortoise, raw.tortoise || {});
@@ -699,9 +725,10 @@ PS.state = (function () {
     NEAR_RANGE, getNearestBuiltDist, isNearStorage, isNearLitFire, getContainerList,
     isPileContainer, getPileById, getPileDistance, findNearestPile, cleanupPiles, dropItem, getSlotsWeight,
     getCarryWeight, getEncumbrance,
-    getAvailableTools, getEquippedTool, selectToolIndex, cycleTool, getHeldSeed, setHeldSeed, getTorchMinutes, lightTorch, dropTorch, WORLD_SCALE,
+    getAvailableTools, HOOK_CATCHES, hooksName, giveHooks, wearHooks, getEquippedTool, selectToolIndex, cycleTool, getHeldSeed, setHeldSeed, getTorchMinutes, lightTorch, dropTorch, WORLD_SCALE,
     getCurrentTotalDays, isNodeDepleted, getNodeDaysLeft, depleteNode, pruneRegrownNodes,
     isFireSheltered, isUnderRoof, itemName, hasElevatedStorage, computeEcologyPressure,
+    keepSeed, takeSeed, getSavedSeed: () => { try { const g = JSON.parse(readLS(slotKey(activeSlot))); return `${g.worldSeed || 8423}/${g.islandPlan || 1}`; } catch (e) { return ''; } },
     validateAndMigrate, saveGame, loadGame, exportSaveFile, importSaveFile,
     SLOT_COUNT, getActiveSlot, getSaveName, archiveCurrent, listArchives, restoreArchive, getSlotInfo, switchSlot, backupBeforeSleep, restoreSleepBackup,
     getJournal, journalSee, journalAdd,

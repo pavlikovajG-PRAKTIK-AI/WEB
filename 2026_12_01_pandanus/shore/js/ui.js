@@ -68,7 +68,7 @@ PS.ui = (function () {
     else if (id === 'guideModal') { if (tab && tab !== V.guideTab) { V.guideTab = tab; bodyToTop('guideBody'); } renderGuideModal(); }
     else if (id === 'sleepModal') renderSleepModal();
     else if (id === 'settingsModal') renderSettingsModal();
-    else if (id === 'mapModal') drawIslandMap();
+    else if (id === 'mapModal') PS.map.open();
     else if (id === 'adviceModal') renderAdvice();
     const el = document.getElementById(id);
     if (el) {
@@ -110,7 +110,7 @@ PS.ui = (function () {
   function confirmNewGame() {
     const name = PS.state.archiveCurrent();
     if (!name) { snd('deny'); showToast('⚠️ The current game could not be saved (browser storage is full or off). Use 💾 Save to disk in the Save panel first.'); return; }
-    V.archivedAs = name; closeModal('confirmNewModal'); openModal('newGameModal');
+    V.archivedAs = name; document.getElementById('islandNumber').value = ''; closeModal('confirmNewModal'); openModal('newGameModal');
   }
 
   function selectDiff(d) {
@@ -119,7 +119,8 @@ PS.ui = (function () {
   }
 
   function startNewGame() {
-    PS.state.set(PS.state.createInitial(selectedDiff));
+    const want = parseInt((document.getElementById('islandNumber') || {}).value, 10);
+    PS.state.set(PS.state.createInitial(selectedDiff)); PS.state.takeSeed(want); PS.main.after({ kind: 'shipwreck', text: V.archivedAs ? `Previous game saved as ${V.archivedAs}.` : '' });
     PS.state.saveGame(); closeAllModals(); PS.world.syncFromState(); updateHUD(); snd('discover');
     showShipwreck();
     if (V.archivedAs) { showToast(`Previous game saved as ${V.archivedAs}.`); V.archivedAs = null; }
@@ -299,15 +300,30 @@ PS.ui = (function () {
   }
   /* ---------- Right-click: what you can do with the object (or, on empty ground, the main menus) ---------- */
   let menuTarget = null, menuActs = [];
+  /** What you can do with the target, and with felled trees lying beside it: whatever is in the way, they can always be worked. */
   function actionList(t) {
+    const A = targetActions(t), d = t && t.userData, s = PS.state.get(), hr = s.minuteOfDay / 60, dark = hr >= 18.5 || hr < 5;
+    // Moths circle the lit fire at night: offered on the fire itself, on whatever stands or lies by it, and on the ground.
+    const atFire = !!d && d.kind === 'structure' && d.type === 'campfire';
+    if (!d || d.kind === 'structure' || d.kind === 'pile') {
+      if (dark && PS.state.isNearLitFire()) A.splice(atFire ? 0 : A.length, 0, { label: '🦋 Catch moths at the firelight (10 min)', key: '', fn: () => PS.input.catchMoths() });
+      else if (atFire) A.push({ label: '🦋 Catch moths at the firelight', key: '', note: dark ? 'light the fire first' : 'only at night, from 18:30', off: true, fn: () => PS.input.catchMoths() });
+    }
+    PS.world.getFelledInReach().filter(f => !d || f.target.userData !== d).slice(0, 2).forEach(f => {
+      const q = f.target.userData, nm = q.kind === 'plant' ? PS.state.getDisplayName(q.id) : q.name;
+      A.unshift({ label: `🪵 Turn to the felled tree beside you: ${esc(nm)}`, fn: () => openActionMenu(f.target, menuAt.x, menuAt.y) });
+    });
+    return A;
+  }
+  let menuAt = { x: 0, y: 0 };
+  function targetActions(t) {
     const W = PS.world, I = PS.input, s = PS.state.get(), tool = PS.state.getEquippedTool(), d = t && t.userData, A = [];
     const add = (label, key, fn, note, off) => A.push({ label, key, fn, note, off });   // off: not possible right now (listed lower, greyed; clicking still says why)
     const blade = ['knife', 'machete'].includes(tool.id);
     const study = (lbl) => add(lbl || '🔍 Study: magnifier, taste, touch', 'I', () => inspectTargetInSight());
     if (!d) {
-      { const p = s.player, atStream = PS.world.getBiomeAt(p.x, p.z) === 'stream' && (PS.world.isInStreamWater(p.x, p.z) || PS.world.streamHasWater(p.z)), atSea = PS.world.getTerrainHeight(p.x, p.z) < PS.world.getTideInfo().level - 0.05 && !PS.world.isInStreamChannel(p.x, p.z);
+      { const p = s.player, atStream = PS.world.getBiomeAt(p.x, p.z) === 'stream' && (PS.world.isInStreamWater(p.x, p.z) || PS.world.streamHasWater(p.x, p.z)), atSea = PS.world.getTerrainHeight(p.x, p.z) < PS.world.getTideInfo().level - 0.05 && !PS.world.isInStreamChannel(p.x, p.z);
         if (atStream || atSea) add(atSea ? '🌊 Fill your containers with sea water (for salt)' : '💧 Fill your containers with stream water', '', () => I.fillContainers()); }
-      { const hr = s.minuteOfDay / 60; if ((hr >= 18.5 || hr < 5) && s.fire.lit && PS.state.isNearLitFire()) add('🦋 Catch moths at the firelight (10 min)', '', () => I.catchMoths()); }
       if (s.ailments.sting > 0) add('♨️ Soak the stung foot in hot water (40 min)', '', () => I.soakFoot(), s.fire.lit ? '' : 'needs a lit fire nearby and water');
       if (I.canCutJungleLeaves(null)) { const jt = I.jungleTreeOffer();
         if (jt === 'wood') add('🪵 Break Dry Wood off the low dead branches', 'T', () => I.cutJungleLeaves(null));
@@ -338,8 +354,9 @@ PS.ui = (function () {
         const tr = d.id === 'tortoise' ? s.tortoise.trust : (s.pets.trust[d.nodeId] || 0);
         add('🍌 Offer food (tame it)', '', () => I.offerFood(t), `trust ${tr}%`);
       }
+      if (pet && PET_NAMES[d.id]) add(petOf(d.nodeId).name ? '🏷️ Change its name' : '🏷️ Give it a name', '', () => askPetName(d.nodeId));
       if (pet) A.push({ label: '💚 Your companion: it lives at the camp', info: true });
-      if (d.id === 'amethyst_spider' && !pet) A.push({ label: '⚠️ LMB swats it (it will never come back the same)', info: true });
+      if (d.id === 'amethyst_spider' && !pet) A.push({ label: PS.state.countItem('moths', 'pack') ? '🦋 With moths in the Backpack, LMB offers it one' : '⚠️ LMB swats it (it will never come back the same)', info: true });
       if (d.id === 'cone_snail') A.push({ label: '☠️ Venomous: look, never touch', info: true });
       if (d.id === 'flying_fox') A.push({ label: '🦇 Protected fruit bat: pollinator and seed carrier', info: true });
       if (!f.petOnly && !pet) add(d.id === 'fish' ? '🐟 Catch' : d.id === 'crab' ? '🦀 Catch' : '🗡️ Hunt (it will never trust you)', d.id === 'rodent' ? '' : 'LMB', () => I.interact(t, d.id === 'rodent' ? 'hunt' : undefined), tool.name);
@@ -349,7 +366,11 @@ PS.ui = (function () {
       add(cut ? '🔪 Cut (knife or machete)' : '✋ Collect', 'LMB', () => I.interact(t), cut && !blade ? 'take a blade in hand' : '', cut && !blade);
       if (d.id === 'resin') add('💧 Gather hardened resin drops (no harm)', 'K', () => I.actionK());
       if (I.canCutJungleLeaves(d)) add('🌿 Cut big leaves for thatch', 'T', () => I.cutJungleLeaves(d), blade ? '' : 'knife or machete in hand', !blade);
-      if (PS.DATA.FELL_INFO[d.id]) add('🪓 Fell', 'L', () => I.actionL(), s.gear.axe ? '' : 'needs the axe', !s.gear.axe);
+      if (PS.DATA.FELL_INFO[d.id]) {
+        const fs = W.getFelledState(d.nodeId);
+        if (!fs) add('🪓 Fell', 'L', () => I.actionL(), s.gear.axe ? '' : 'needs the axe', !s.gear.axe);
+        else add('🪓 Process the felled plant', 'L', () => I.actionL(), fs === 'stump' ? 'only a stump left' : blade ? '' : 'knife or machete in hand', fs === 'stump' || !blade);
+      }
       if (I.trunkLogs(d)) add(`🪵 Chop the trunk: ${I.WET_PER_LOG}× Wet Wood (uses up 1 log)`, 'T', () => I.chopTrunk(d), s.gear.axe ? `${I.CHOP_MINS} min` : 'needs the axe', !s.gear.axe);
       if (PS.DATA.JUNGLE_PLANTS[d.id]) study('🔍 Uses of this plant');
     } else if (d.kind === 'structure') add('🏠 Open its panel', 'LMB', () => openStructurePanel(d.builtIdx));
@@ -360,9 +381,9 @@ PS.ui = (function () {
     return A.map((a, i) => [a, i]).sort((x, y) => grp(x[0]) - grp(y[0]) || x[1] - y[1]).map(x => x[0]);
   }
   function openActionMenu(t, x, y) {
-    closeActionMenu(); menuTarget = t || null; menuActs = actionList(menuTarget);
+    closeActionMenu(); menuAt = { x, y }; menuTarget = t || null; menuActs = actionList(menuTarget);
     const d = menuTarget && menuTarget.userData;
-    const title = !d ? 'Here' : d.kind === 'plant' ? PS.state.getDisplayName(d.id) : d.kind === 'fauna' ? PS.DATA.FAUNA[d.id].name : d.kind === 'pile' ? 'Ground Pile' : d.kind === 'structure' ? 'Structure' : (d.name || 'Object');
+    const title = !d ? 'Here' : d.kind === 'plant' ? PS.state.getDisplayName(d.id) : d.kind === 'fauna' ? petTitle(d.nodeId, PS.DATA.FAUNA[d.id].name) : d.kind === 'pile' ? 'Ground Pile' : d.kind === 'structure' ? 'Structure' : (d.name || 'Object');
     const el = document.createElement('div'); el.id = 'actionMenu'; el.className = 'hud-interactive';
     el.innerHTML = `<div class="am-title">${esc(title)}</div>` + menuActs.map((a, i) => a.info ? `<div class="am-info">${a.label}</div>` :
       `<button class="am-item${a.off ? ' am-off' : ''}" onclick="PS.ui.runMenuAction(${i})"><span>${a.label}${a.note ? ` <em>${esc(a.note)}</em>` : ''}</span>${a.key ? `<kbd>${a.key}</kbd>` : ''}</button>`).join('');
@@ -413,7 +434,7 @@ PS.ui = (function () {
     t.innerHTML = `<div class="lt-h">${L.h}</div><div class="lt-w">${L.w.map(([w, d]) => `<b>${esc(w)}</b>: ${esc(d)}`).join('<br>')}</div>`;
     t.classList.add('show');
     if (!lensTip.noted || lensTip.noted !== lensState.id + lensState.part) { lensTip.noted = lensState.id + lensState.part; PS.notebook.addFromLens(lensState.id, lensState.part); }
-    if (ev) { const x = Math.min(window.innerWidth - 300, ev.clientX + 16), y = Math.min(window.innerHeight - t.offsetHeight - 8, ev.clientY + 16); t.style.left = x + 'px'; t.style.top = Math.max(8, y) + 'px'; }
+    if (ev) { const x = Math.min(window.innerWidth - t.offsetWidth - 8, ev.clientX + 16), y = Math.min(window.innerHeight - t.offsetHeight - 8, ev.clientY + 16); t.style.left = x + 'px'; t.style.top = Math.max(8, y) + 'px'; }
   }
   function senseTest(kind) {
     const id = lensState.id, S = PS.guide.SENSES[id], s = PS.state.get(); if (!S || !s) return;
@@ -466,10 +487,45 @@ PS.ui = (function () {
     if (document.getElementById('invModal').classList.contains('open')) renderInvModal();
   }
 
-  function saveTortoiseName() {
-    const s = PS.state.get(); s.tortoise.name = (document.getElementById('petNameInput').value || '').trim() || 'Shelly';
-    closeModal('petModal'); PS.state.saveGame(); updateHUD(); snd('discover'); showToast(`🐢 ${s.tortoise.name} is relocating to your homestead camp.`);
+  /* ---------- Text size of the dialogs, kept in this browser ---------- */
+  const TEXT_SIZES = [1, 1.15, 1.3, 1.5];
+  let textIdx = (() => { try { return Math.max(0, TEXT_SIZES.indexOf(parseFloat(localStorage.getItem('ps_text')))); } catch (e) { return 0; } })();
+  const applyText = () => document.documentElement.style.setProperty('--dz', TEXT_SIZES[textIdx]);
+  applyText();
+  /** One step larger or smaller, or set = the wanted step. */
+  function textSize(step, set) {
+    textIdx = Math.max(0, Math.min(TEXT_SIZES.length - 1, set !== undefined ? set : textIdx + step));
+    try { localStorage.setItem('ps_text', TEXT_SIZES[textIdx]); } catch (e) { /* storage off */ }
+    applyText(); snd('click');
+    if (document.getElementById('settingsModal').classList.contains('open')) renderSettingsModal();
   }
+  const getTextSize = () => ({ idx: textIdx, sizes: TEXT_SIZES });
+  /* ---------- Names for tame animals: the tortoise, rats and geckos ---------- */
+  const PET_NAMES = {
+    rodent: { icon: '🐀', word: 'rat', ideas: ['Pip', 'Biscuit', 'Nutmeg'], text: 'The rat trusts you. It moves to your camp and each morning brings you something it sniffed out. Choose a name:' },
+    gecko: { icon: '🦎', word: 'gecko', ideas: ['Fleck', 'Kiwi', 'Ziggy', 'Dot', 'Jade'], text: 'The gecko trusts you. It lives on your shelter and hunts mosquitoes and crop insects around the camp. Choose a name:' }
+  };
+  let namingPet = null;
+  const petOf = nodeId => PS.state.get().pets.tamed.find(p => p.nodeId === nodeId);
+  /** Ask for a name: nodeId of a tame rat or gecko, or nothing for the tortoise. */
+  function askPetName(nodeId) {
+    const s = PS.state.get(), pet = nodeId ? petOf(nodeId) : null, K = pet && PET_NAMES[pet.species]; if (nodeId && !K) return;
+    namingPet = pet;
+    const used = s.pets.tamed.map(p => p.name);
+    document.getElementById('petNameTitle').textContent = !K ? '🐢 Befriended Island Tortoise!' : pet.name ? `${K.icon} Rename your ${K.word}` : `${K.icon} A tame ${K.word}!`;
+    document.getElementById('petNameText').textContent = !K ? 'Your gentle tortoise companion now trusts you completely and will relocate to roam peacefully near your homestead camp, lifting your morale each day. Choose a name:' : pet.name ? 'Choose a new name:' : K.text;
+    document.getElementById('petNameInput').value = !K ? s.tortoise.name || 'Shelly' : pet.name || K.ideas.find(n => !used.includes(n)) || '';
+    openModal('petModal');
+    setTimeout(() => { const i = document.getElementById('petNameInput'); i.focus(); i.select(); }, 50);
+  }
+  function savePetName() {
+    const s = PS.state.get(), n = (document.getElementById('petNameInput').value || '').replace(/[<>&"]/g, '').trim(), pet = namingPet && petOf(namingPet.nodeId);
+    if (pet) { if (n) pet.name = n; else delete pet.name; } else s.tortoise.name = n || 'Shelly';
+    closeModal('petModal'); PS.state.saveGame(); updateHUD(); snd('discover');
+    showToast(!pet ? `🐢 ${s.tortoise.name} is relocating to your homestead camp.` : pet.name ? `${PET_NAMES[pet.species].icon} Your ${PET_NAMES[pet.species].word} is called ${pet.name}.` : `${PET_NAMES[pet.species].icon} Your ${PET_NAMES[pet.species].word} stays without a name.`);
+  }
+  /** "🐀 Pip, your tame rat", or fallback when it has no name. */
+  const petTitle = (nodeId, fallback) => { const p = petOf(nodeId), K = p && PET_NAMES[p.species]; return K && p.name ? `${K.icon} ${p.name}, your tame ${K.word}` : fallback; };
 
 
   function renderSleepModal() {
@@ -516,13 +572,13 @@ PS.ui = (function () {
     if (camp) marks.push({ deg: ((Math.atan2(camp.x - s.player.x, -(camp.z - s.player.z)) * 180 / Math.PI) % 360 + 360) % 360, lbl: '🔥Camp', cls: 'poi-camp' });
     const np = PS.state.findNearestPile(60);
     if (np) marks.push({ deg: ((Math.atan2(np.x - s.player.x, -(np.z - s.player.z)) * 180 / Math.PI) % 360 + 360) % 360, lbl: `${PS.icons.html('pile', 14)}${Math.round(PS.state.getPileDistance(np))}m`, cls: 'poi-pile' });
-    const WS = PS.world.WS, sz = Math.max(-20 * WS, Math.min(30 * WS, s.player.z));
+    const WS = PS.world.WS, sp = PS.world.streamPoint(Math.max(-20 * WS, Math.min(30 * WS, PS.world.streamAt(s.player.x, s.player.z).v)));
     const cp = PS.story.cratePos();
     if (cp && s.pets && s.pets.tamed.some(p => p.species === 'rodent') && Math.hypot(cp.x - s.player.x, cp.z - s.player.z) < 90) {   // your tame rat smells the old crate
       marks.push({ deg: ((Math.atan2(cp.x - s.player.x, -(cp.z - s.player.z)) * 180 / Math.PI) % 360 + 360) % 360, lbl: '🐀❓', cls: 'poi-fibre' });
       if (!updateCompass.ratHint) { updateCompass.ratHint = true; setMiniLog('🐀 Your rat lifts its nose, squeaks and runs off a few steps: it smells something old and wooden nearby (🐀❓ on the compass).'); }
     }
-    if (!PS.world.isOnIsland2(s.player.x, s.player.z)) marks.push({ deg: ((Math.atan2(PS.world.getStreamCenterX(sz) - s.player.x, -(sz - s.player.z)) * 180 / Math.PI) % 360 + 360) % 360, lbl: (s.streamLevel || 0) >= 0.75 ? '🌊Flood' : PS.sim.isStreamMuddy() ? '🟤Muddy' : (s.streamLevel || 0) <= -0.6 ? '💧Low' : '💧Stream', cls: 'poi-stream' });
+    if (!PS.world.isOnIsland2(s.player.x, s.player.z)) marks.push({ deg: ((Math.atan2(sp.x - s.player.x, -(sp.z - s.player.z)) * 180 / Math.PI) % 360 + 360) % 360, lbl: (s.streamLevel || 0) >= 0.75 ? '🌊Flood' : PS.sim.isStreamMuddy() ? '🟤Muddy' : (s.streamLevel || 0) <= -0.6 ? '💧Low' : '💧Stream', cls: 'poi-stream' });
     if (PS.state.countItem('cordage', 'all') < 2 && !s.built.some(b => b.type === 'shelter')) {   // until the first rope is made: point to the nearest fibre plant
       const nf = PS.world.getNearestFibre(s.player.x, s.player.z, 220);
       if (nf) marks.push({ deg: ((Math.atan2(nf.x - s.player.x, -(nf.z - s.player.z)) * 180 / Math.PI) % 360 + 360) % 360, lbl: `🧵${Math.round(nf.dist)}m`, cls: 'poi-fibre' });
@@ -568,20 +624,25 @@ PS.ui = (function () {
       name = f.id === 'tortoise' && s.tortoise.befriended ? `🐢 ${s.tortoise.name} (Homestead Pet)` : f.name;
       meta = `${dist.toFixed(1)}m • ${f.danger ? '☠️ Venomous: do not touch' : f.id === 'flying_fox' ? 'Protected wildlife' : f.petOnly ? 'Friendly Wildlife' : 'Island Fauna'}`;
       const pet = (s.pets.tamed.some(x => x.nodeId === d.nodeId)) || (f.id === 'tortoise' && s.tortoise.befriended);
-      if (pet) { action = f.id === 'amethyst_spider' ? '🕷️ LMB: ask it to show the way' : '💚 Your companion'; name = (f.id === 'rodent' ? '🐀 Tame Rat' : f.id === 'gecko' ? '🦎 Tame Gecko' : f.id === 'amethyst_spider' ? '🕷️ Your Amethyst Spider' : name); }
+      if (pet) { action = f.id === 'amethyst_spider' ? '🕷️ LMB: ask it to show the way' : '💚 Your companion'; name = (f.id === 'rodent' ? petTitle(d.nodeId, '🐀 Tame Rat') : f.id === 'gecko' ? petTitle(d.nodeId, '🦎 Tame Gecko') : f.id === 'amethyst_spider' ? '🕷️ Your Amethyst Spider' : name); }
       else if (f.id === 'tortoise') action = `RMB → Offer food (bananas best) • trust ${s.tortoise.trust}%`;
       else if (f.id === 'gecko') action = `RMB → Offer ripe sweet fruit to tame it • trust ${s.pets.trust[d.nodeId] || 0}%`;
       else if (f.id === 'rodent') action = `Click → Offer food to tame it, or hunt it • trust ${s.pets.trust[d.nodeId] || 0}%`;
-      else if (f.id === 'amethyst_spider') action = s.pets.tamed.some(x => x.nodeId === d.nodeId) ? '🕷️ LMB: ask it to show the way' : `RMB → Offer moths to tame it • trust ${s.pets.trust[d.nodeId] || 0}% • LMB swats!`;
+      else if (f.id === 'amethyst_spider') action = s.pets.tamed.some(x => x.nodeId === d.nodeId) ? '🕷️ LMB: ask it to show the way' : `RMB → Offer moths to tame it • trust ${s.pets.trust[d.nodeId] || 0}% • ${PS.state.countItem('moths', 'pack') ? 'LMB: offer a moth' : 'LMB swats!'}`;
       else if (f.danger) action = '⚠️ Look, never touch: [I] notes';
       else if (f.id === 'flying_fox') action = '🦇 Protected fruit bat: [I] notes';
+      else if (f.id === 'fish') {
+        const hi = PS.state.getAvailableTools().findIndex(t => t.id === 'hooks');
+        action = tool.id === 'hooks' ? `LMB: Catch with Hooks (35m, 2 fish) • ${s.gear.hooksLeft} catches left`
+          : `LMB: Catch with ${tool.short} (${tool.id === 'spear' ? (s.gear.flintSpear ? 20 : 30) : 45}m, 1 fish)${hi >= 0 ? ` • Hooks (key ${hi + 1}): 2 fish` : ''}`;
+      }
       else action = `LMB: Catch with ${tool.short} (${tool.id === 'spear' ? '15–30m, 1 animal' : '20–45m'})`;
       hint = 'RMB: all options • [I] Ecological Notes';
     } else if (d.kind === 'resource') {
       const fast = tool.id === 'machete' && !['stones', 'basalt', 'flint', 'obsidian', 'clay'].includes(d.id);
       name = d.name; icKey = d.id; meta = `${dist.toFixed(1)}m • ${PS.DATA.JUNGLE_PLANTS[d.id] ? `${PS.DATA.JUNGLE_PLANTS[d.id].scientific}${PS.DATA.JUNGLE_PLANTS[d.id].cz ? ', ' + PS.DATA.JUNGLE_PLANTS[d.id].cz : ''} • [I] Uses` : 'Crafting Material'}`;
       action = ['resin', 'rattan', 'chonta', 'spiny_root'].includes(d.id) ? (['knife', 'machete'].includes(tool.id) ? `LMB: Cut with the ${tool.short} (${tool.id === 'machete' ? 20 : 30}m)` : 'Equip the knife or machete to cut it')
-        : d.id === 'log' ? 'LMB: Haul 1× Driftwood Log (25m, heavy)' : `LMB: Collect ${d.id === 'flint' || d.id === 'obsidian' ? 1 : fast ? 3 : 2}× (${fast ? 15 : 20}m${fast ? ' • Machete' : ''})`; hint = 'RMB: options • Wheel / 1–8: switch tool';
+        : d.id === 'log' ? 'LMB: Haul 1× Driftwood Log (25m, heavy)' : `LMB: Collect ${d.id === 'flint' || d.id === 'obsidian' ? 1 : fast ? 3 : 2}× (${fast ? 15 : 20}m${fast ? ' • Machete' : ''})`; hint = 'RMB: options • Wheel / 1–9: switch tool';
       if (d.id === 'resin') hint = `K: gather hardened resin drops by hand, without wounding the tree (10m)${PS.state.isNodeDepleted(d.nodeId + '_tears') ? ' • none left now' : ''} • ` + hint;
       const fl = fellLine(d, s);
       if (fl) { if (fl.action) action = fl.action; if (fl.hint) hint += fl.hint; }
@@ -640,6 +701,20 @@ PS.ui = (function () {
     } else if (t.id === 'spear') {
       ctx.fillStyle = '#8cb559'; ctx.fillRect(-5, -104, 10, 140);
       ctx.fillStyle = '#e0d3b8'; ctx.beginPath(); ctx.moveTo(-7, -100); ctx.lineTo(7, -100); ctx.lineTo(0, -128); ctx.closePath(); ctx.fill();
+    } else if (t.id === 'hooks') {   // hand line wound on a piece of bamboo, two hooks swinging from it
+      const iron = s.gear.ironHooks, hookCol = iron ? '#5f5049' : '#4a3626', sw = Math.sin(animTime * 1.7) * 4;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const g = ctx.createLinearGradient(-9, 0, 9, 0); g.addColorStop(0, '#6f8f42'); g.addColorStop(0.4, '#b4cf7c'); g.addColorStop(1, '#64823a');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-8, 36); ctx.quadraticCurveTo(-10, -20, -8, -74); ctx.quadraticCurveTo(0, -80, 8, -74); ctx.quadraticCurveTo(10, -20, 8, 36); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#59742f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9, -60); ctx.quadraticCurveTo(0, -56, 9, -60); ctx.stroke();
+      ctx.fillStyle = '#b08d58'; ctx.beginPath(); ctx.ellipse(0, -29, 15, 21, 0, 0, Math.PI * 2); ctx.fill();   // the coil
+      for (let i = 0; i < 10; i++) { const y = -46 + i * 3.8, w = 15 * Math.sqrt(Math.max(0, 1 - Math.pow((y + 29) / 21, 2))); ctx.strokeStyle = i % 2 ? '#8a6a3c' : '#d9bd88'; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(-w, y - 1.5); ctx.quadraticCurveTo(0, y + 4, w, y); ctx.stroke(); }
+      [[-34 + sw, -30, 1], [-22 + sw * 0.7, -62, 0.85]].forEach(([x, y, k]) => {
+        ctx.strokeStyle = '#d9bd88'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-5, -70); ctx.bezierCurveTo(-20, -96, x, y - 30, x, y); ctx.stroke();
+        ctx.strokeStyle = hookCol; ctx.lineWidth = 3.6 * k; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 13 * k); ctx.bezierCurveTo(x, y + 28 * k, x - 16 * k, y + 28 * k, x - 15 * k, y + 13 * k); ctx.stroke();
+        ctx.fillStyle = hookCol; ctx.beginPath(); ctx.moveTo(x - 17 * k, y + 14 * k); ctx.quadraticCurveTo(x - 16 * k, y + 8 * k, x - 12 * k, y + 3 * k); ctx.quadraticCurveTo(x - 12.5 * k, y + 9 * k, x - 13 * k, y + 14 * k); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#c9a66b'; ctx.lineWidth = 5 * k; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 5 * k); ctx.stroke();   // lashing
+      });
     } else if (t.id === 'machete') {
       ctx.fillStyle = '#7c5c3b'; ctx.fillRect(-7, -90, 14, 128);
       ctx.fillStyle = '#8e9694'; ctx.beginPath(); ctx.moveTo(-24, -80); ctx.lineTo(11, -90); ctx.lineTo(11, -58); ctx.lineTo(-24, -64); ctx.closePath(); ctx.fill();
@@ -743,7 +818,7 @@ PS.ui = (function () {
       <div class="tool-slot selected seed-slot" onclick="PS.ui.putAwaySeed()" title="${heldTitle}">
         <span class="t-key">Q</span><span class="t-ic">${held === 'torch' ? '<span style="font-size:20px;line-height:1">🔥</span>' : PS.icons.forItem(held, 20)}</span>${held === 'torch' ? `<span class="t-sub">${Math.ceil(torchMin - 0.05)}m</span>` : ''}</div>` : '') + tools.map((t, idx) => `
       <div class="tool-slot ${!held && t.id === eq.id ? 'selected' : ''}" onclick="PS.state.selectToolIndex(${idx});PS.audio.play('equip');PS.ui.updateHUD();" title="${t.name}${t.sub ? ' • ' + t.sub : ''} (Key ${idx + 1})">
-        <span class="t-key">${idx + 1}</span><span class="t-ic">${PS.icons.html('tool_' + t.id, 20)}</span>
+        <span class="t-key">${idx + 1}</span><span class="t-ic">${PS.icons.html('tool_' + t.id, 20)}</span>${t.badge ? `<span class="t-left">${t.badge}</span>` : ''}
       </div>`).join('');
     layoutBottomStack();
     const ht = document.querySelector('.hud-top'), qp = document.getElementById('questPanel'), as = document.getElementById('advisorStrip');
@@ -757,25 +832,28 @@ PS.ui = (function () {
   // Parts of the interface in their own files: ui-inventory.js, ui-homestead.js, ui-panels.js
   const K = { V, byPossibility, closeAllModals, closeModal, costChips, esc, haveShare, ic, openModal, setMiniLog, showToast, snd, updateHUD };
   Object.assign(K, PS.uiParts.inventory(K)); Object.assign(K, PS.uiParts.homestead(K)); Object.assign(K, PS.uiParts.panels(K));
-  const { initTooltip, dragStart, dragOver, dragLeave, dropOn, renderInvModal, handleConsume, handleAloe, handleTransfer, handleDrop, takeAllFromPile, openPile, takeAllFromPileId, handleRecipe, renderHomesteadModal, siteAction, beginGhostBuild, openStructurePanel, fellLine, structAction, holdSeed, putAwaySeed, lightBranchAtVent, sowHeldSeed, startDrying, lieDownAt, renderGuideModal, drawIslandMap, renderSettingsModal, uploadCustomAsset, resetSelectedAsset, getAdvisorTip, renderAdvice, updateQuests, toggleQuests } = K;
+  const { initTooltip, dragStart, dragOver, dragLeave, dropOn, renderInvModal, handleConsume, handleAloe, handleTransfer, handleDrop, takeAllFromPile, openPile, takeAllFromPileId, handleRecipe, renderHomesteadModal, siteAction, beginGhostBuild, openStructurePanel, fellLine, structAction, holdSeed, putAwaySeed, lightBranchAtVent, sowHeldSeed, startDrying, lieDownAt, renderGuideModal, renderSettingsModal, uploadCustomAsset, resetSelectedAsset, getAdvisorTip, renderAdvice, updateQuests, toggleQuests } = K;
 
   return {
     showToast, setMiniLog, openModal, closeModal, closeAllModals, selectDiff, startNewGame, showIntro, requestNewGame, confirmNewGame, takeAllFromPileId, lieDownAt,
-    showCollapse, showDeath, siteAction, setSpeed, jumpTimeHours, advanceOneDayStep, inspectTargetInSight, advanceBotanyStudy, keyPick, keyGuess, lensPart, lensTip, senseTest, openActionMenu, closeActionMenu, runMenuAction, saveTortoiseName,
+    showCollapse, showDeath, siteAction, setSpeed, jumpTimeHours, advanceOneDayStep, inspectTargetInSight, advanceBotanyStudy, keyPick, keyGuess, lensPart, lensTip, senseTest, openActionMenu, closeActionMenu, runMenuAction, textSize, getTextSize, askPetName, savePetName, petTitle,
+    structName: K.structName, showShipwreck,
     setInvTab: t => { V.invTab = t; snd('tab'); renderInvModal(); bodyToTop('invBody'); }, setHomeTab: t => { V.homeTab = t; snd('tab'); renderHomesteadModal(); bodyToTop('homesteadBody'); },
     setGuideTab: t => { V.guideTab = t; snd('tab'); renderGuideModal(); bodyToTop('guideBody'); },
     toggleHudPart, toggleHints, whereAmI: () => K.whereAmI(), holdSeed, putAwaySeed, sowHeldSeed, lightBranchAtVent,
     onGameLoaded: msg => {
-      V.activePileId = null; lastWeather = null; PS.world.syncFromState(); if (PS.input.syncCameraTargets) PS.input.syncCameraTargets(); closeAllModals(); updateHUD(); snd('discover'); showToast(msg);
+      V.activePileId = null; lastWeather = null; PS.main.after({ kind: 'loaded', text: msg }); PS.world.syncFromState(); if (PS.input.syncCameraTargets) PS.input.syncCameraTargets(); closeAllModals(); updateHUD(); snd('discover'); showToast(msg);
     },
     loadFromDisk: () => document.getElementById('importJsonInput').click(),
     switchSlot: n => {
       const r = PS.state.switchSlot(n); if (!r.ok) return;
+      PS.main.after(r.fresh ? { kind: 'new' } : { kind: 'loaded', text: `Loaded slot ${n}: Day ${PS.state.get().day}` });
       V.activePileId = null; lastWeather = null; PS.world.syncFromState(); PS.input.syncCameraTargets(); closeAllModals(); updateHUD(); snd('discover');
       if (r.fresh) openModal('newGameModal'); else showToast(`Loaded slot ${n}: Day ${PS.state.get().day}`);
     },
     loadArchive: name => {
       if (!PS.state.restoreArchive(name)) { snd('deny'); showToast('That saved game could not be loaded.'); return; }
+      PS.main.after({ kind: 'loaded', text: `Loaded ${name}: Day ${PS.state.get().day}. The game you left was saved too.` });
       V.activePileId = null; lastWeather = null; PS.world.syncFromState(); PS.input.syncCameraTargets(); closeAllModals(); updateHUD(); snd('discover');
       showToast(`Loaded ${name}: Day ${PS.state.get().day}. The game you left was saved too.`);
     },

@@ -1,5 +1,5 @@
 /* ============================================================================
-   js/ui-panels.js — Journal, field guide, island map, settings and custom pictures, F1 advisor, day-one goals
+   js/ui-panels.js — Journal, field guide, settings and custom pictures, F1 advisor, day-one goals
    (part of the interface; ui.js creates it and passes the shared helpers in K)
    ============================================================================ */
 window.PS = window.PS || {};
@@ -63,82 +63,9 @@ PS.uiParts.panels = function (K) {
     PS.photos.hydrate(document.getElementById('guideBody'));
   }
 
-  function drawIslandMap() {
-    const s = PS.state.get(), c = document.getElementById('mapCanvas'), ctx = c.getContext('2d'), w = c.width, h = c.height;
-    const both = !!(s.level2 && s.level2.map && PS.story.unlocked('island')) || PS.world.isOnIsland2(s.player.x, s.player.z);   // the settlers' map shows both islands
-    const img = ctx.createImageData(w, h), scale = both ? 800 : 140 * PS.world.WS, mcx = both ? 168 : 0, mcz = both ? -145 : 0;
-    for (let py = 0; py < h; py++) {
-      for (let px = 0; px < w; px++) {
-        const wx = mcx + ((px / w) - 0.5) * scale, wz = mcz + ((py / h) - 0.5) * scale;
-        const th = PS.world.getTerrainHeight(wx, wz), b = PS.world.getBiomeAt(wx, wz);
-        let r = 16, g = 86, bl = 114;
-        if (th < -0.5) { r = 13; g = 66; bl = 94; } else if (th < 0.32) { r = 34; g = 136; bl = 164; }
-        else if (th > 22) { r = 78; g = 70; bl = 66; } else if (b === 'ridge') { r = 98; g = 102; bl = 96; } else if (b === 'beach') { r = 228; g = 208; bl = 156; }
-        else if (b === 'stream') { r = 70; g = 130; bl = 78; } else if (b === 'clearing') { r = 108; g = 164; bl = 74; }
-        else { r = 50; g = 102; bl = 52; }
-        const idx = (py * w + px) * 4;
-        img.data[idx] = r; img.data[idx + 1] = g; img.data[idx + 2] = bl; img.data[idx + 3] = 255;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-    // The map fills in as you explore: unexplored ground stays blank parchment (the settlers' map shows everything).
-    const seenAll = !!(s.level2 && s.level2.map && PS.story.unlocked('island')), ex = new Float32Array(w * h);
-    const fog = document.createElement('canvas'); fog.width = w; fog.height = h;
-    const fctx = fog.getContext('2d'), fimg = fctx.createImageData(w, h);
-    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
-      const wx = mcx + ((px / w) - 0.5) * scale, wz = mcz + ((py / h) - 0.5) * scale, i = py * w + px;
-      const e = seenAll ? 1 : Math.min(1, PS.world.exploredAt(wx, wz) * 1.6); ex[i] = e;
-      const n = ((px * 7 + py * 13) % 11) - 5;   // faint paper grain
-      fimg.data[i * 4] = 236 + n; fimg.data[i * 4 + 1] = 227 + n; fimg.data[i * 4 + 2] = 204 + n; fimg.data[i * 4 + 3] = Math.round((1 - e) * 255);
-    }
-    fctx.putImageData(fimg, 0, 0);
-    const seen = (wx, wz) => { const [mx, my] = toMap(wx, wz), qx = Math.round(mx), qy = Math.round(my); return qx >= 0 && qy >= 0 && qx < w && qy < h && ex[qy * w + qx] > 0.5; };
-    const toMap = (wx, wz) => [(((wx - mcx) / scale) + 0.5) * w, (((wz - mcz) / scale) + 0.5) * h];
-    ctx.strokeStyle = '#58c8f0'; ctx.lineCap = 'round';
-    for (let z = PS.world.STREAM_Z0; z < PS.world.STREAM_ZEND; z += 6) {   // line width follows the real channel width
-      if (PS.world.getTerrainHeight(PS.world.getStreamCenterX(z + 6), z + 6) < PS.world.getSeaLevel()) break;
-      const [ax, ay] = toMap(PS.world.getStreamCenterX(z), z), [bx, by] = toMap(PS.world.getStreamCenterX(z + 6), z + 6);
-      ctx.lineWidth = Math.max(3, PS.world.getStreamHalfWidth(z) * 2 * w / scale); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-    }
-    PS.world.getFords().forEach(f => { const [mx, my] = toMap(f.x, f.z); ctx.fillStyle = '#7a6a52'; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.arc(mx + k * 4, my, 2.2, 0, 7); ctx.fill(); } ctx.fillStyle = '#2a2118'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('ford', mx + 8, my + 3); });
-    ctx.lineWidth = 3; ctx.beginPath();
-    PS.world.getBrookPath().forEach((p, i) => { const [mx, my] = toMap(p.x, p.z); if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my); });
-    ctx.stroke();
-    ctx.fillStyle = '#58c8f0'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
-    PS.world.getBrookFalls().forEach(f => { const [mx, my] = toMap(f.x, f.z); ctx.beginPath(); ctx.arc(mx, my, f.pool ? 6 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
-
-    ctx.drawImage(fog, 0, 0);
-    PS.world.getWorldPlantDots().forEach(dot => {
-      if (!seen(dot.x, dot.z)) return;
-      const [mx, my] = toMap(dot.x, dot.z), st = PS.state.getBotanyStage(dot.id);
-      ctx.fillStyle = st === 2 ? '#7cf294' : (st === 1 ? '#ebba62' : 'rgba(255,255,255,0.52)');
-      ctx.beginPath(); ctx.arc(mx, my, 2.4, 0, Math.PI * 2); ctx.fill();
-    });
-    (s.piles || []).forEach(p => {
-      const [mx, my] = toMap(p.x, p.z);
-      ctx.fillStyle = '#c9a66b'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(mx - 6, my + 4); ctx.lineTo(mx, my - 5); ctx.lineTo(mx + 6, my + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-    });
-    s.built.forEach(b => {
-      const [mx, my] = toMap(b.x, b.z);
-      ctx.fillStyle = '#ffae42'; ctx.fillRect(mx - 4, my - 4, 8, 8); ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.strokeRect(mx - 4, my - 4, 8, 8);
-    });
-    ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.textAlign = 'center';
-    PS.world.VENTS.forEach(v => { if (!seen(v.x, v.z)) return; const [mx, my] = toMap(v.x, v.z); ctx.fillStyle = '#ff7a2a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
-    const WS = PS.world.WS;
-    [['Sunny Ridge', -25 * WS, -25 * WS], ['Tropical Forest', -2 * WS, -15 * WS], ['Homestead Clearing', 20 * WS, 6 * WS], ['Freshwater Stream', -14 * WS, 18 * WS], ['Sandy Beach', 15 * WS, 43 * WS], ['Coral Reef', 46 * WS, 34 * WS], ['Dormant Volcano', PS.world.VOLC.x, PS.world.VOLC.z + 30], ['Obsidian', PS.world.VOLC.x + 62, PS.world.VOLC.z - 4]].concat(both ? [['Spice Garden Island', PS.world.I2.x, PS.world.I2.z + 60]] : []).forEach(([t, wx, wz]) => {
-      if (!seen(wx, wz)) return; const [mx, my] = toMap(wx, wz); ctx.fillText(t, mx, my);
-    });
-    const [px, py] = toMap(s.player.x, s.player.z);
-    ctx.save(); ctx.translate(px, py); ctx.rotate(-s.player.yaw);
-    ctx.fillStyle = '#ffeb70'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 8); ctx.lineTo(0, 4); ctx.lineTo(-7, 8); ctx.closePath();
-    ctx.fill(); ctx.stroke(); ctx.restore();
-  }
-
   /** On request when you are lost: where you are, and which way and how far to camp, fresh water and the sea, said relative to where you look. */
   function whereAmI() {
-    const s = PS.state.get(), W = PS.world, p = s.player, WS = W.WS;
+    const s = PS.state.get(), W = PS.world, p = s.player, P = W.places();
     const f = [-Math.sin(p.yaw), -Math.cos(p.yaw)], r = [Math.cos(p.yaw), -Math.sin(p.yaw)];
     const compass = (dx, dz) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360) / 45) % 8];
     const way = (x, z) => {
@@ -147,14 +74,14 @@ PS.uiParts.panels = function (K) {
       return `${Math.round(Math.hypot(dx, dz))} m ${rel} (${compass(dx, dz)})`;
     };
     const near = list => list.reduce((b, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d < b.d ? { q, d } : b; }, { q: null, d: Infinity });
-    const regions = [['Sunny Ridge', -25 * WS, -25 * WS], ['Tropical Forest', -2 * WS, -15 * WS], ['Homestead Clearing', 20 * WS, 6 * WS], ['Freshwater Stream', -14 * WS, 18 * WS], ['Sandy Beach', 15 * WS, 43 * WS], ['Coral Reef', 46 * WS, 34 * WS], ['Dormant Volcano', W.VOLC.x, W.VOLC.z]].map(([n, x, z]) => ({ n, x, z }));
+    const regions = [['Sunny Ridge', P.ridge], ['Tropical Forest', P.forest2], ['Homestead Clearing', P.clearing], ['Freshwater Stream', P.stream], ['Sandy Beach', P.beach], ['Coral Reef', P.reef], ['Dormant Volcano', W.VOLC]].map(([n, q]) => ({ n, x: q.x, z: q.z }));
     const lines = [];
     if (W.isOnIsland2(p.x, p.z)) lines.push('You are on the neighbouring island.');
     else { const rg = near(regions).q; lines.push(`You are ${near(regions).d < 30 ? 'in' : 'nearest to'} the ${rg.n}, on the ${compass(p.x, p.z)} side of the island.`); }
     const camp = near(s.built.filter(b => b.type === 'shelter' || b.type === 'campfire'));
     lines.push(camp.q ? `🏕️ Camp (${camp.q.type === 'shelter' ? ((camp.q.tier || 1) >= 2 ? 'hut' : 'lean-to') : 'campfire'}): ${way(camp.q.x, camp.q.z)}.` : '🏕️ You have no camp yet: no shelter or campfire.');
     const water = [];
-    for (let z = W.STREAM_Z0; z < W.STREAM_Z1; z += 4) { const x = W.getStreamCenterX(z); if (W.getTerrainHeight(x, z) > W.getSeaLevel()) water.push({ x, z }); }
+    for (let v = W.STREAM_Z0; v < W.STREAM_Z1; v += 4) { const { x, z } = W.streamPoint(v); if (W.getTerrainHeight(x, z) > W.getSeaLevel()) water.push({ x, z }); }
     W.getBrookPath().forEach(q => water.push(q));
     const wn = near(water); if (wn.q) lines.push(`💧 Fresh water (the stream or the brook): ${way(wn.q.x, wn.q.z)}.`);
     let sea = null;
@@ -183,6 +110,10 @@ PS.uiParts.panels = function (K) {
           <label style="font-size:0.77rem;display:flex;flex-direction:column;gap:4px;"><span>Smoothness: <strong id="lblSmooth">${Math.round(cfg.smoothness * 100)}%</strong></span><input type="range" min="0.1" max="0.95" step="0.05" value="${cfg.smoothness}" oninput="PS.state.get().controls.smoothness=parseFloat(this.value);document.getElementById('lblSmooth').textContent=Math.round(parseFloat(this.value)*100)+'%';PS.state.saveGame();"></label>
           <label style="font-size:0.77rem;display:flex;flex-direction:column;gap:4px;"><span>Center Deadzone: <strong id="lblDz">${Math.round((cfg.deadzone || 0.28) * 100)}%</strong></span><input type="range" min="0.10" max="0.60" step="0.02" value="${cfg.deadzone || 0.28}" oninput="PS.state.get().controls.deadzone=parseFloat(this.value);document.getElementById('lblDz').textContent=Math.round(parseFloat(this.value)*100)+'%';PS.state.saveGame();"></label>
         </div></div>
+      ${(() => { const Z = PS.ui.getTextSize();
+        return `<div class="card" style="margin-bottom:10px;"><div class="card-title">🔎 Text size in dialogs</div>
+        <div class="row" style="margin:4px 0 6px;">${Z.sizes.map((v, i) => `<button class="btn btn-sm ${i === Z.idx ? 'btn-active' : ''}" onclick="PS.ui.textSize(0, ${i})">${Math.round(v * 100)} %</button>`).join('')}</div>
+        <div class="card-desc">For the Backpack, Storage, Homestead, notes, the right-click menu and other dialogs. The display on the screen and the map keep their size. The buttons A− and A+ at the top of the dialogs do the same.</div></div>`; })()}
       ${(() => { const G = PS.world.getGraphics(), cur = G.auto ? 'auto' : G.level, b = (v, l) => `<button class="btn btn-sm ${cur === v ? 'btn-active' : ''}" onclick="PS.world.setGraphics('${v}');PS.ui.openModal('settingsModal')">${l}</button>`;
         return `<div class="card" style="margin-bottom:10px;"><div class="card-title"><span>🖥️ Graphics quality</span><span class="tag">now: ${G.label} • ${G.fps} fps</span></div>
         <div class="row" style="margin:4px 0 6px;">${b('auto', 'Auto')}${b('low', 'Low')}${b('medium', 'Medium')}${b('high', 'High')}</div>
@@ -278,7 +209,7 @@ PS.uiParts.panels = function (K) {
   const QUESTS = [
     { id: 'study', icon: 'guava', title: 'Study an unknown plant', hint: 'Aim at a plant and press [I].', check: s => Object.keys(PS.DATA.PLANTS).some(id => PS.state.getBotanyStage(id) >= 1 && !PS.DATA.PLANTS[id].startKnown) },
     { id: 'water', icon: 'raw_water', title: 'Find fresh water', hint: 'Walk to the stream (💧 on the compass).', check: s => PS.world.isInStreamChannel(s.player.x, s.player.z) || PS.state.countItem('raw_water', 'all') > 0 },
-    { id: 'gather', icon: 'firewood', title: 'Collect driftwood and black basalt', hint: 'Driftwood and black basalt lie on the beach (grey granite is for tools). Chalcedony (translucent quartz) for striking fire: on the ridge and in the stream gravel. Obsidian (black glass) for sharp blades: on the east flank of the volcano.', check: s => PS.state.countItem('firewood', 'all') > 0 && PS.state.countItem('basalt', 'all') > 0 },
+    { id: 'gather', icon: 'firewood', title: 'Collect driftwood and black basalt', hint: 'Driftwood and black basalt lie on the beach (grey granite is for tools). Chalcedony (translucent quartz) for striking fire: on the ridge and in the stream gravel. Obsidian (black glass) for sharp blades: on one flank of the volcano.', check: s => PS.state.countItem('firewood', 'all') > 0 && PS.state.countItem('basalt', 'all') > 0 },
     { id: 'cordage', icon: 'cordage', title: 'Twist plant cordage', hint: 'Follow 🧵 on the compass to Sea Hibiscus (beach shrub, heart-shaped leaves, yellow flowers), harvest it (E), then Craft (C) → Plant Cordage. Or: Coir Cordage from 2 coconuts.', check: s => PS.state.countItem('cordage', 'all') > 0 || s.built.some(b => b.type === 'shelter') },
     { id: 'campfire', icon: 'struct_campfire', title: 'Build a campfire', hint: 'Homestead (H) → Build.', check: s => s.built.some(b => b.type === 'campfire') },
     { id: 'fire', icon: 'tool_lighter', title: 'Light the fire', hint: 'Equip the lighter and Left-Click the campfire.', check: s => s.fire.lit },
@@ -324,5 +255,5 @@ PS.uiParts.panels = function (K) {
   function toggleQuests() { const s = PS.state.get(); s.quests.collapsed = !s.quests.collapsed; snd('click'); PS.state.saveGame(); updateQuests(); }
 
 
-  return { renderJournal, renderGuideModal, drawIslandMap, whereAmI, renderSettingsModal, uploadCustomAsset, resetSelectedAsset, getAdvisorTip, adviceOptions, renderAdvice, QUESTS, foodKcal, QUESTS2, updateQuests, toggleQuests };
+  return { renderJournal, renderGuideModal, whereAmI, renderSettingsModal, uploadCustomAsset, resetSelectedAsset, getAdvisorTip, adviceOptions, renderAdvice, QUESTS, foodKcal, QUESTS2, updateQuests, toggleQuests };
 };

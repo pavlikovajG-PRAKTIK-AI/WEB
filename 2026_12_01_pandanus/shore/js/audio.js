@@ -120,7 +120,7 @@ PS.audio = (function () {
     // Mosquito swarm: dusk/night or near the stream, scaled by the ecology pressure (fire, borders, geckos lower it).
     const hr0 = s.minuteOfDay / 60, dusk = hr0 >= 17.5 || hr0 < 6.5;
     const eco = PS.state.computeEcologyPressure ? PS.state.computeEcologyPressure() : { mosquitoes: 0 };
-    const nearStream = PS.world.isInStreamChannel && Math.abs(s.player.x - PS.world.getStreamCenterX(s.player.z)) < 9 && s.player.z > -32 && s.player.z < 46;
+    const at = PS.world.streamAt(s.player.x, s.player.z), nearStream = Math.abs(at.lat) < 9 && at.v > PS.world.STREAM_Z0 && at.v < PS.world.STREAM_Z1;
     const mozLevel = Math.max(0, (eco.mosquitoes - 30) / 70) * (dusk ? 1 : (nearStream ? 0.45 : 0)) * (s.weather === 'Breezy' ? 0.5 : 1);
     mozGain.gain.setTargetAtTime(0.022 * mozLevel * (0.6 + 0.4 * Math.sin(animTime * 0.9)), t, 0.5);
 

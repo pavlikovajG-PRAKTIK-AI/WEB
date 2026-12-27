@@ -1,5 +1,5 @@
 /* ============================================================================
-   js/input.js — WASDZ/Arrows, 1-8 Hotkeys, Deadzone Mouse Look & Deliberate LMB
+   js/input.js — WASDZ/Arrows, 1-9 Hotkeys, Deadzone Mouse Look & Deliberate LMB
    ============================================================================ */
 window.PS = window.PS || {};
 
@@ -250,13 +250,14 @@ PS.input = (function () {
     const s = PS.state.get(), phys = PS.sim.getPhysiologyMods();
     if (!s.gear.axe) { PS.audio.play('deny'); PS.ui.setMiniLog('🪓 Chopping up a trunk needs the Basalt Axe.'); return; }
     if (!phys.canDoHeavyWork) { PS.ui.setMiniLog(`⚠️ ${phys.heavyWorkReason}`); PS.audio.play('warn'); return; }
-    if (packFull('wet_wood')) return;
+    const green = PS.DATA.FELL_INFO[d.id].greenFuel, wood = green ? 'firewood' : 'wet_wood';   // she-oak burns even when green
+    if (packFull(wood)) return;
     handSwing = 1.0; PS.sim.advanceMinutes(CHOP_MINS, { exertion: 0.5 });
     if (!s.trunkCut) s.trunkCut = {}; s.trunkCut[d.nodeId] = (s.trunkCut[d.nodeId] || 0) + 1;
-    PS.state.addItem('wet_wood', WET_PER_LOG, 0, 'pack');
+    PS.state.addItem(wood, WET_PER_LOG, 0, 'pack');
     const left = trunkLogs(d);
     PS.world.refreshNodeStates(); PS.audio.play('chop');
-    PS.ui.setMiniLog(`🪓 Chopped a length of the trunk into ${WET_PER_LOG}× Wet Wood (${CHOP_MINS}m). Green wood is full of sap: let it dry out of the rain before you burn it. ${left ? `The trunk still holds ${left} log${left > 1 ? 's' : ''}.` : 'The trunk is used up: it gives no more logs.'}`, 'wet_wood');
+    PS.ui.setMiniLog(`🪓 Chopped a length of the trunk into ${WET_PER_LOG}× ${green ? 'firewood' : 'Wet Wood'} (${CHOP_MINS}m). ${green ? 'This wood catches fire even when green: you can burn it at once.' : 'Green wood is full of sap: let it dry out of the rain before you burn it.'} ${left ? `The trunk still holds ${left} log${left > 1 ? 's' : ''}.` : 'The trunk is used up: it gives no more logs.'}`, wood);
     PS.state.saveGame(); PS.ui.updateHUD();
   }
 
@@ -299,13 +300,13 @@ PS.input = (function () {
     const part = (tool.id === 'knife' && left.leaves) ? 'leaves' : (tool.id === 'machete' && left.branches) ? 'branches' : null;
     if (!part) {
       PS.audio.play('deny');
-      PS.ui.setMiniLog(`🪵 Felled ${nm}: ${[left.leaves && 'take the knife to strip the leaves', left.branches && 'take the machete to cut the branches'].filter(Boolean).join(', ')} (mouse wheel / 1–8 to switch tool).`);
+      PS.ui.setMiniLog(`🪵 Felled ${nm}: ${[left.leaves && 'take the knife to strip the leaves', left.branches && 'take the machete to cut the branches'].filter(Boolean).join(', ')} (mouse wheel / 1–9 to switch tool).`);
       return;
     }
     handSwing = 1.0;
     const mins = part === 'leaves' ? fi.leafMins : fi.branchMins;
     PS.sim.advanceMinutes(mins, { exertion: part === 'leaves' ? 0.22 : 0.5 });
-    const got = [part === 'leaves' ? fi.leaves : ['wet_wood', fi.fw]];   // fresh branches are full of sap
+    const got = [part === 'leaves' ? fi.leaves : [fi.greenFuel ? 'firewood' : 'wet_wood', fi.fw]];   // fresh branches are full of sap; she-oak burns even when green
     const done = part === 'leaves' ? !left.branches : !left.leaves;
     const logs = trunkLogs(d);   // what the axe has not chopped into Wet Wood
     if (done) { if (logs) got.push(['log', logs]); fi.extra.forEach(x => got.push(x)); }
@@ -382,9 +383,9 @@ PS.input = (function () {
     rodent: { foods: ['peanuts', 'coconut', 'banana', 'rice', 'cooked_rice', 'sweet_potato', 'breadfruit'], gain: 25, max: 3, mins: 10, word: 'rat', icon: '🐀',
       how: 'Rats take nuts, coconut, banana, rice or sweet potato from your hand, at dusk and at night.' },
     amethyst_spider: { foods: ['moths'], gain: 34, max: 4, mins: 10, word: 'spider', icon: '🕷️',
-      how: 'The spider takes moths: catch them at your fire at night (right-click near the lit fire), then hold one out to its web.' },
-    gecko: { foods: ['papaya', 'banana', 'mango', 'guava', 'passionfruit', 'sugarcane'], gain: 50, max: 5, mins: 15, word: 'gecko', icon: '🦎',
-      how: 'Day geckos (Phelsuma) lick the pulp of ripe sweet fruit and nectar: hold out papaya, banana, mango, guava, passion fruit or sugarcane.' }
+      how: 'The spider takes moths: catch them at your fire at night (right-click the lit fire), then hold one out to its web.' },
+    gecko: { foods: ['moths', 'papaya', 'banana', 'mango', 'guava', 'passionfruit', 'sugarcane'], gain: 50, max: 5, mins: 15, word: 'gecko', icon: '🦎',
+      how: 'Day geckos (Phelsuma) lick the pulp of ripe sweet fruit and nectar: hold out papaya, banana, mango, guava, passion fruit or sugarcane. They also take moths caught at the firelight.' }
   };
   function feedTortoise() {
     const s = PS.state.get(), treat = ['banana', 'papaya', 'sweet_potato', 'sisal', 'mango'].find(t => PS.state.countItem(t, 'pack') > 0);
@@ -395,7 +396,7 @@ PS.input = (function () {
     PS.audio.faunaSound('tortoise'); PS.audio.play('discover');
     if (s.tortoise.trust >= 100 && !s.tortoise.befriended) {
       s.tortoise.befriended = true; s.tortoise.atCamp = true; PS.state.journalAdd('fauna', 'tortoise', 'caught');
-      document.getElementById('petNameInput').value = s.tortoise.name || 'Shelly'; PS.ui.openModal('petModal');
+      PS.ui.askPetName();
     }
     PS.ui.setMiniLog(`Fed ${PS.state.itemName(treat)} to the tortoise. Trust: ${s.tortoise.trust}%.`, treat);
     PS.state.saveGame(); PS.ui.updateHUD();
@@ -408,7 +409,7 @@ PS.input = (function () {
     const T = TAME[d.id];
     if (!T) { PS.audio.play('deny'); PS.ui.setMiniLog(d.id === 'fish' ? '🐟 Fish cannot be tamed.' : '🦀 Crabs cannot be tamed: they only want your food store.'); return; }
     const P = s.pets, now = PS.state.getCurrentTotalDays();
-    if (P.tamed.some(p => p.nodeId === d.nodeId)) { PS.ui.setMiniLog(`${T.icon} Your ${T.word} already lives at your camp.`); return; }
+    if (P.tamed.some(p => p.nodeId === d.nodeId)) { PS.ui.setMiniLog(`${PS.ui.petTitle(d.nodeId, `${T.icon} Your ${T.word}`)}: it already lives at your camp.`); return; }
     if (P.hostile[d.nodeId] && P.hostile[d.nodeId] > now) { PS.audio.play('deny'); PS.ui.setMiniLog(`${T.icon} It remembers that you went for it and keeps away (another ${Math.ceil((P.hostile[d.nodeId] - now) * 24)} h). Never attack an animal you want to tame.`); return; }
     if (P.tamed.filter(p => p.species === d.id).length >= T.max) { PS.ui.setMiniLog(`${T.icon} You already keep ${T.max} ${T.word}s: enough for one camp.`); return; }
     const food = T.foods.find(f => PS.state.countItem(f, 'pack') > 0);
@@ -423,6 +424,7 @@ PS.input = (function () {
       PS.ui.setMiniLog(d.id === 'amethyst_spider' ? '🕷️ The spider trusts you. It stays in its web under your roof and catches the mosquitoes at night. Ask it (click it) and it shows you the way to something useful.' : d.id === 'rodent' ? '🐀 The rat is tame. It moves to your camp and each morning brings you something it sniffed out: fallen fruit or nuts (identify before eating!).' : '🦎 The gecko is tame. It lives on your shelter and hunts mosquitoes and crop insects around the camp.');
     } else { PS.audio.play('study'); PS.ui.setMiniLog(`${T.icon} It took ${PS.state.itemName(food)} from your hand. Trust ${tr}%. Come back with more and never attack it.`, food); }
     PS.world.refreshNodeStates(); PS.state.saveGame(); PS.ui.updateHUD();
+    if (tr >= 100) PS.ui.askPetName(d.nodeId);
   }
   /** Tab: take the next item from the Backpack into the hand (plants you can sow, a dry branch); after the last one, the hand is empty. */
   function cycleHeld() {
@@ -519,7 +521,7 @@ PS.input = (function () {
         PS.ui.setSpeed(SP[Math.max(0, Math.min(SP.length - 1, i + (up ? 1 : -1)))]);
         PS.ui.showToast(st.speed ? `Time: ${st.speed}×` : 'Clock paused');
       }
-      else if (k >= '1' && k <= '8') {
+      else if (k >= '1' && k <= '9') {
         const picked = PS.state.selectToolIndex(parseInt(k, 10) - 1);
         if (picked) { PS.audio.play('equip'); PS.ui.showToast(`Held: ${picked.icon} ${picked.name}`); PS.ui.updateHUD(); }
       }
@@ -554,12 +556,18 @@ PS.input = (function () {
     window.addEventListener('pointerup', endLook);
     window.addEventListener('pointercancel', endLook);
 
+    /** What a click means: the target at the crosshair, or what lies under a free mouse pointer when the crosshair is on nothing.
+        A gecko or spider right under the pointer comes first: the crosshair behind it is nearly always on the shelter. */
+    const clickedTarget = e => {
+      const t = PS.world.getCurrentTarget().target; if (isPointerLocked) return t;
+      const rect = vp.getBoundingClientRect(), hit = PS.world.raycastFromNDC(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      return hit && ['gecko', 'amethyst_spider'].includes(hit.userData.id) ? hit : t || hit;
+    };
     vp.addEventListener('contextmenu', e => {
       e.preventDefault();
       if (document.querySelector('.modal-backdrop.open')) return;
       if (PS.world.isGhostActive()) { PS.world.cancelGhostBuild(); PS.ui.showToast('Cancelled structure placement.'); return; }
-      let t = PS.world.getCurrentTarget().target;
-      if (!isPointerLocked && !t) { const rect = vp.getBoundingClientRect(); t = PS.world.raycastFromNDC(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1) || t; }
+      const t = clickedTarget(e);
       const lockedNow = !!document.pointerLockElement; if (lockedNow) document.exitPointerLock();
       clearHeldKeys();
       PS.ui.openActionMenu(t, lockedNow ? window.innerWidth / 2 : e.clientX, lockedNow ? window.innerHeight / 2 : e.clientY);
@@ -591,12 +599,7 @@ PS.input = (function () {
         if (!isPointerLocked && !PS.state.get().controls.freeMouse) {
           isDragging = true; lastDragX = e.clientX; lastDragY = e.clientY;
         }
-        let targetObj = PS.world.getCurrentTarget().target;
-        if (!isPointerLocked && !targetObj) {
-          const rect = vp.getBoundingClientRect();
-          targetObj = PS.world.raycastFromNDC(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-        }
-        interactWithTarget(targetObj, 'click');
+        interactWithTarget(clickedTarget(e), 'click');
       }
     });
 
@@ -704,7 +707,7 @@ PS.input = (function () {
         PS.ui.setMiniLog(`🟤 The stream is brown with flood mud${(s.streamLevel || 0) >= 0.75 ? '' : ` (clears in ~${Math.max(1, Math.round((s.muddyUntil - PS.state.getCurrentTotalDays()) * 24))}h)`}: not fit to drink or to fill a canteen. Drink rainwater from a collector, stored water or a coconut.`);
         return;
       }
-      if (b === 'stream' && !PS.world.isInStreamWater(s.player.x, s.player.z) && !PS.world.streamHasWater(s.player.z) && !PS.world.isOnIsland2(s.player.x, s.player.z) && PS.world.getTerrainHeight(s.player.x, s.player.z) < 20) {
+      if (b === 'stream' && !PS.world.isInStreamWater(s.player.x, s.player.z) && !PS.world.streamHasWater(s.player.x, s.player.z) && !PS.world.isOnIsland2(s.player.x, s.player.z) && PS.world.getTerrainHeight(s.player.x, s.player.z) < 20) {
         PS.audio.play('deny'); PS.ui.setMiniLog('🏜️ The dry season: here the stream has sunk into the sand. Walk upstream to the deep pools below the forest, or draw water from a well.'); return;
       }
       if (b === 'stream') {
@@ -801,6 +804,7 @@ PS.input = (function () {
       if (f.id === 'amethyst_spider') {   // LMB is a swat: warn first, the second click within 8 s kills it
         const tame = s.pets.tamed.some(p => p.nodeId === d.nodeId);
         if (tame) { askSpider(); return; }
+        if (PS.state.countItem('moths', 'pack') > 0) { offerFood(targetObj); return; }   // you came with moths: hold one out, never swat
         if (swatWarn.nodeId !== d.nodeId || Date.now() > swatWarn.until) {
           swatWarn = { nodeId: d.nodeId, until: Date.now() + 8000 }; PS.audio.play('warn');
           PS.ui.setMiniLog('🕷️ Swat it? It is harmless to you and eats mosquitoes. Right-click → Offer food to win it over. Click again within 8 s to swat it anyway.', 'fauna_amethyst_spider'); return;
@@ -820,7 +824,7 @@ PS.input = (function () {
         return;
       }
       if (f.id === 'gecko') {
-        PS.audio.play('deny'); PS.ui.setMiniLog(s.pets.tamed.some(p => p.nodeId === d.nodeId) ? '🦎 Your gecko. It keeps the mosquitoes down.' : '🦎 Geckos are friends, never food. To tame one: right-click → Offer food (ripe sweet fruit).');
+        PS.audio.play('deny'); PS.ui.setMiniLog(s.pets.tamed.some(p => p.nodeId === d.nodeId) ? `${PS.ui.petTitle(d.nodeId, '🦎 Your gecko')}. It keeps the mosquitoes down. Right-click to name it.` : '🦎 Geckos are friends, never food. To tame one: right-click → Offer food (ripe sweet fruit).');
         return;
       }
       if (f.id === 'tortoise') {
@@ -829,17 +833,22 @@ PS.input = (function () {
       }
       const fs = s.gear.flintSpear && tool.id === 'spear' ? 1 : 0;   // the obsidian point goes in more easily: 10 minutes less, still one animal per thrust
       if (f.id === 'fish') {
-        const hooks = tool.id !== 'spear' && s.gear.hooks;
+        const hooks = tool.id === 'hooks';
         const mins = tool.id === 'spear' ? 30 - fs * 10 : (hooks ? 35 : 45), qty = tool.id === 'spear' ? 1 : (hooks ? 2 : 1);   // one thrust of the spear takes one fish
         PS.sim.advanceMinutes(mins, { exertion: 0.34 }); PS.state.addItem('raw_fish', qty, 0, 'pack');
         PS.state.depleteNode(d.nodeId, f.respawnDays); PS.world.refreshNodeStates(); PS.audio.play('splash'); PS.audio.faunaSound('fish'); PS.state.journalAdd('fauna', 'fish', 'caught', qty);
         PS.ui.setMiniLog(`Caught ${qty}× Raw Reef Fish with ${tool.name} (${mins}m). Grill or cure with Calamansi.`, 'raw_fish');
+        if (hooks) {
+          const iron = s.gear.ironHooks, left = PS.state.wearHooks();
+          if (!left) PS.ui.showToast(iron ? '🎣 The last iron hook has rusted through and snapped. Make new hooks from rattan thorns (Craft: 3 thorns, 2 cord).' : '🎣 The last thorn has snapped: the hooks are worn out. Make a new set (Craft: 3 thorns, 2 cord).', 'tool_hooks');
+          else if (left === 2) PS.ui.showToast(`🎣 Your ${iron ? 'iron hooks are nearly rusted through' : 'thorn hooks are getting blunt'}: 2 catches left.`, 'tool_hooks');
+        }
       } else if (f.id === 'crab') {
         PS.sim.advanceMinutes(tool.id === 'spear' ? 20 - fs * 5 : 20, { exertion: 0.24 }); PS.state.addItem('raw_crab', 1, 0, 'pack');
         PS.state.depleteNode(d.nodeId, f.respawnDays); PS.world.refreshNodeStates(); PS.audio.faunaSound('crab'); PS.audio.play('collect'); PS.state.journalAdd('fauna', 'crab', 'caught');
         PS.ui.setMiniLog('Gathered Edible Island Crab (20m). Roast over fire for safe protein & electrolytes.', 'raw_crab');
       } else if (f.id === 'rodent') {
-        if (s.pets.tamed.some(p => p.nodeId === d.nodeId)) { PS.audio.play('deny'); PS.ui.setMiniLog('🐀 This is your tame rat. Right-click for options.'); return; }
+        if (s.pets.tamed.some(p => p.nodeId === d.nodeId)) { PS.audio.play('deny'); PS.ui.setMiniLog(`${PS.ui.petTitle(d.nodeId, '🐀 This is your tame rat')}. Right-click to name it.`); return; }
         if (src !== 'hunt') {   // a click on a wild rat opens its menu (offer food to tame it, or hunt it): no rat is killed by a stray click
           PS.ui.openActionMenu(targetObj, window.innerWidth / 2, window.innerHeight / 2); return;
         }

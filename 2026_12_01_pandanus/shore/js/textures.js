@@ -406,6 +406,22 @@ PS.tex = (function () {
       }
       const tx = new THREE.CanvasTexture(c); tx.needsUpdate = true; cache[key] = tx; return tx;
     }
+    if (plantDef.id === 'casuarina') {   // sprays of thin jointed twigs that hang like horse hair
+      ctx.lineCap = 'round';
+      for (let t = 0; t < 170; t++) {
+        const x = 128 + (Math.random() + Math.random() - 1) * 108, y = 14 + Math.random() * 90 + Math.abs(x - 128) * 0.35, L = 60 + Math.random() * 80, sway = (x - 128) * 0.22 + (Math.random() - 0.5) * 22;
+        ctx.strokeStyle = shadeHex(base, 0.62 + (1 - y / 256) * 0.5 + Math.random() * 0.35); ctx.lineWidth = 1.7 + Math.random() * 1.2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sway * 0.7, y + L * 0.35, x + sway, Math.min(250, y + L)); ctx.stroke();
+      }
+      const tx = new THREE.CanvasTexture(c); tx.needsUpdate = true; cache[key] = tx; return tx;
+    }
+    if (plantDef.id === 'fish_poison') {   // big blunt leaves in rosettes at the twig ends
+      for (let k = 0; k < 5; k++) {
+        const cx = [128, 74, 184, 90, 170][k], cy = [118, 88, 92, 172, 170][k];
+        for (let i = 0; i < 13; i++) { const a = i * 2.4 + k, L = 58 + Math.random() * 16; ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.scale(-1, 1); ctx.translate(-L, 0); drawLeaf(ctx, 0, 0, L, L * 0.44, 0, shadeHex(base, 0.7 + (1 - cy / 256) * 0.35 + Math.random() * 0.35), true); ctx.restore(); }
+      }
+      const tx = new THREE.CanvasTexture(c); tx.needsUpdate = true; cache[key] = tx; return tx;
+    }
     for (let i = 0; i < 260; i++) {
       const r = Math.sqrt(Math.random()) * 104, a = Math.random() * Math.PI * 2;
       const lx = 128 + Math.cos(a) * r, ly = 128 + Math.sin(a) * r * 0.9;

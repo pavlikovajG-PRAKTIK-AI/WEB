@@ -312,6 +312,27 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       fruit: () => { const fl = (x, c) => circ(x, 66, 30, c) + [0, 1, 2, 3, 4].map(i => line(x, 66, x + Math.cos(i * 1.257) * 29, 66 + Math.sin(i * 1.257) * 29, '#00000033', 1)).join('') + circ(x, 66, 10, '#7a1f2a') + line(x, 66, x, 52, '#f6e8a0', 2.5);
         return fl(34, '#f2d02e') + fl(100, '#e898a0') + line(62, 112, 74, 112, OL, 1.4) + path('M72 108 L80 112 L72 116Z', OL) + ell(166, 82, 29, 21, '#6a7a3a') + [0, 1, 2, 3, 4].map(i => line(166, 82, 166 + Math.cos(i * 1.257) * 27, 82 + Math.sin(i * 1.257) * 19, '#4a5a2a', 1)).join('') + path('M146 64 l8 -14 l12 10 l10 -12 l8 14', '#8a9a4a', OL, 1) + line(166, 52, 166, 30, '#6a5a3a', 3); }
     },
+    casuarina: {
+      leaf: () => { let s = ''; const twig = (x, w, n) => { let t = ''; for (let k = 0; k < n; k++) { const y = 4 + k * 34; t += `<rect x="${x - w / 2}" y="${y}" width="${w}" height="34" rx="3" fill="#86a06a" stroke="${OL}"/>`; for (let i = 0; i < 4; i++) t += line(x - w / 2 + w * (i + 0.7) / 4.6, y + 9, x - w / 2 + w * (i + 0.7) / 4.6, y + 32, '#5f7a48', 1); for (let i = 0; i < 5; i++) { const tx = x - w / 2 + w * i / 5; t += path(`M${P(tx)} ${y + 1} l${P(w / 10)} 9 l${P(w / 10)} -9Z`, '#e8e0c0', OL, 0.8); } } return t; };   // the ring of tooth leaves at every joint, much enlarged
+        for (let i = 0; i < 9; i++) s += path(`M${14 + i * 9} 2 Q${10 + i * 9} 70 ${4 + i * 11} 136`, 'none', i % 2 ? '#74905f' : '#86a06a', 2.6);
+        return s + twig(150, 44, 4); },
+      bark: () => trunk('#6e6256') + fissures(rnd(411), '#3e352c', 12, 58, 142, 0.7) + dotsOn(rnd(412), 14, '#948674', 2.4),
+      fruit: () => { let s = line(66, 4, 66, 26, '#5f7a48', 4) + ell(66, 76, 36, 52, '#7a5a3a'); for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) { const y = 40 + j * 14.5, w = Math.sqrt(1 - ((y - 76) / 52) ** 2) * 34, x = 66 + ((i + (j % 2 ? 0.5 : 0)) / 3.5 - 0.5) * w * 1.7; s += path(`M${P(x - 6)} ${P(y)} Q${P(x)} ${P(y - 7)} ${P(x + 6)} ${P(y)} Q${P(x)} ${P(y + 7)} ${P(x - 6)} ${P(y)}Z`, '#3e2c1c', '#b08a5a', 1.2); }
+        return s + [[136, 50, -20], [164, 92, 25]].map(([x, y, a]) => `<g transform="rotate(${a} ${x} ${y})">` + ell(x, y - 14, 9, 22, '#e8d8b0') + line(x, y - 32, x, y, '#b89a6a', 1) + ell(x, y + 10, 6, 9, '#8a6a42') + '</g>').join(''); }   // the winged nutlets that fall out of the open valves
+    },
+    fish_poison: {
+      leaf: () => leaf({ x: 100, y: 140, L: 136, W: 88, a: -90, prof: 'obovate', fill: '#2f7a3a', vein: '#e0b8b0', veins: 9 }) + gloss(78, 44, 24, 8, -70),
+      bark: () => trunk('#5e4c3c') + fissures(rnd(421), '#34281e', 7, 58, 142, 0.6) + [[70, 24], [112, 40], [84, 74], [122, 92], [74, 116]].map(([x, y]) => path(`M${x} ${y} q9 -5 18 1 q3 9 -4 14 q-10 2 -15 -4Z`, '#7a6450', '#34281e', 1)).join(''),
+      fruit: () => { const box = (x, c) => path(`M${x - 36} 44 Q${x} 26 ${x + 36} 44 Q${x + 42} 62 ${x + 14} 116 Q${x} 128 ${x - 14} 116 Q${x - 42} 62 ${x - 36} 44Z`, c); let s = line(50, 36, 50, 6, '#6a7a3a', 4) + box(50, '#8a9a48') + line(50, 36, 50, 118, '#5f6e30', 1.6) + path('M42 118 Q50 138 58 118', '#6a7a3a') + gloss(32, 62, 6, 15, 10);
+        return s + box(148, '#8a6a42') + path('M120 52 Q148 40 176 52 Q178 64 158 104 Q148 112 138 104 Q118 64 120 52Z', '#d8c098', OL, 1) + ell(148, 72, 15, 22, '#f2e8d0') + gloss(142, 62, 4, 8); }   // whole, and cut open: corky husk with one seed
+    },
+    purslane: {
+      leaf: () => line(20, 128, 180, 24, '#a8524a', 11) + [[58, 103], [104, 73], [150, 44]].map(([x, y]) => [-140, -88, 20, 62].map((a, k) => leaf({ x, y, L: 40 + (k % 2) * 6, W: 24, a, prof: 'obovate', fill: k % 2 ? '#6aa04a' : '#7fb258', veins: 0 })).join('') + circ(x, y, 6, '#8a3e3a')).join('') + gloss(120, 60, 18, 2, -33),
+      bark: () => `<rect x="76" y="-2" width="48" height="144" fill="#b05a4e" stroke="${OL}" stroke-width="1.2"/><rect x="84" y="-2" width="9" height="144" fill="#fff" opacity=".28"/>` + [36, 100].map(y => ell(100, y, 28, 8, '#8a3e3a') + ell(68, y - 8, 14, 8, '#7fb258', -20) + ell(132, y - 8, 14, 8, '#6aa04a', 20)).join('') + drop(100, 58),
+      fruit: () => { let s = ''; for (let k = 0; k < 5; k++) { const a = (k * 72 - 90) * Math.PI / 180, x = 56 + Math.cos(a) * 24, y = 66 + Math.sin(a) * 24; s += heart({ x, y, s: 19, a: k * 72 + 0, fill: '#f2d02e', veins: false }); } s += circ(56, 66, 9, '#e8a820') + dotsOn(rnd(431), 9, '#8a5a10', 1, 50, 62, 60, 72, 1);
+        s += path('M118 92 Q118 128 142 130 Q166 128 166 92Z', '#a8b868') + ell(142, 92, 24, 8, '#d8d8a0') + dotsOn(rnd(432), 16, '#1e1a18', 2.2, 126, 158, 88, 97, 1.2);   // the open capsule full of black seeds
+        return s + path('M122 52 Q124 24 146 18 Q166 26 168 50 Q144 62 122 52Z', '#96a858') + line(145, 58, 145, 78, OL, 0.9, 'stroke-dasharray="3 3"'); }   // its lid, lifted off
+    },
     mangrove: {
       leaf: () => line(100, 140, 100, 112, '#6b7a3a', 3) + leaf({ x: 100, y: 112, L: 92, W: 44, a: -90, prof: 'ovate', fill: '#2f6a34', vein: '#bcd8a0', veins: 7 }) + line(100, 20, 100, 12, '#2a3a20', 1.6) + gloss(88, 60, 16, 5, -80) + [[70, 80], [128, 74], [96, 44]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#3a2a1a" stroke="none"/>`).join(''),
       bark: () => { let s = `<rect x="84" y="-2" width="32" height="58" fill="#8a8478" stroke="${OL}"/>`;
@@ -538,6 +559,21 @@ PS.BIOMES['indian-ocean'].guide = (function () {
       bark: H('Peel a strip: the <b>inner bark</b> comes away in long, strong pale <b>fibres</b>, good for rope.', ['inner bark', 'the soft layer under the bark'], ['fibre', 'a long thin thread'], ['strip', 'a long narrow piece']),
       fruit: H('Yellow cup flowers with a dark red eye turn pink by evening; the fruit is a hard, flattened, <b>leathery</b> ball that stays on the tree.', ['leathery', 'tough like leather'], ['flattened', 'pressed flat'], ['to persist', 'to stay for a long time'])
     },
+    casuarina: {
+      leaf: H('What look like needles are thin green <b>twigs</b> with <b>joints</b>. At each joint sits a ring of seven or eight tiny <b>teeth</b>: the real leaves.', ['twig', 'a small thin branch'], ['joint', 'a place where two parts meet'], ['tooth', 'here: a small pointed leaf']),
+      bark: H('<b>Greyish</b> bark, smooth on young trees; on old ones it turns darker, <b>rough</b> and <b>scaly</b>.', ['scaly', 'covered in small flat pieces'], ['rough', 'not smooth'], ['greyish', 'rather grey']),
+      fruit: H('A small woody "<b>cone</b>" with rows of open <b>valves</b>. Out of each one falls a light <b>winged</b> seed for the wind to carry.', ['cone', 'the hard dry fruit of a pine, or something like it'], ['valve', 'here: a part that opens to let the seed out'], ['winged', 'with a thin flat part that catches the wind'])
+    },
+    fish_poison: {
+      leaf: H('A very large <b>glossy</b> leaf, widest near the tip, with a smooth <b>edge</b> and hardly any <b>stalk</b>. Young leaves have pink veins.', ['glossy', 'shiny'], ['edge', 'the outer line of a leaf'], ['stalk', 'the thin part that joins a leaf to a branch']),
+      bark: H('Dark brown bark, slightly rough, coming off in small <b>flakes</b>. A cut does not <b>bleed</b> any sap.', ['flake', 'a small thin piece'], ['to bleed', 'here: to lose liquid'], ['sap', 'the liquid inside a plant']),
+      fruit: H('A four-sided fruit like a box or <b>lantern</b>. The thick <b>corky</b> <b>husk</b> keeps it afloat for months or years at sea. The seed is poisonous.', ['lantern', 'a lamp in a case'], ['corky', 'light and spongy like cork'], ['husk', 'the dry outer cover of a fruit'])
+    },
+    purslane: {
+      leaf: H('Small, <b>fleshy</b>, spoon-shaped leaves <b>clustered</b> at the joints of the stem. They hold water and feel cool.', ['fleshy', 'thick and soft'], ['clustered', 'close together in a group'], ['joint', 'the place where leaves grow from a stem']),
+      bark: H('A smooth, round, <b>juicy</b> stem, reddish and lying flat (<b>prostrate</b>). The juice is clear like water. White <b>milk</b> would mean a poisonous spurge.', ['juicy', 'full of liquid'], ['prostrate', 'lying flat on the ground'], ['milk', 'here: white sap']),
+      fruit: H('A small yellow flower with five <b>notched</b> petals. The seed <b>capsule</b> opens like a pot with a <b>lid</b> and spills many tiny dark seeds.', ['notched', 'with a small cut in the edge'], ['capsule', 'a dry fruit that opens when ripe'], ['lid', 'the cover of a pot'])
+    },
     mangrove: {
       leaf: H('A thick, <b>leathery</b> elliptic leaf with a tiny dark <b>spike</b> at the tip. Lick it: it tastes <b>salty</b>, because the tree lives in sea water.', ['leathery', 'tough like leather'], ['spike', 'a short sharp point'], ['salty', 'tasting of salt']),
       bark: H('Grey roots <b>arch</b> out from the trunk and plunge into the mud: <b>stilt roots</b>. They breathe through small pores (<b>lenticels</b>) above the water.', ['to arch', 'to curve like a bow'], ['stilt root', 'a root that holds the plant up above the ground'], ['lenticel', 'a breathing pore in bark']),
@@ -591,7 +627,10 @@ PS.BIOMES['indian-ocean'].guide = (function () {
     gloriosa: T('Starchy and slightly bitter, like a raw potato. Nothing alarming…', '', 'Smooth leaves; the tendrils cling to your fingers.', ''),
     abrus: T('The seed is rock-hard and glossy and tastes of nothing. The leaflets are faintly sweet.', '', 'Thin, smooth stems.', ''),
     mangrove: T('The leaf is salty and the propagule bitter and astringent: it dries your mouth (tannin). Not food.', '', 'Leathery, smooth leaves; the stilt roots are slippery with mud and barnacles.', ''),
-    thespesia: T('Leaves mild and a little slimy. Harmless.', '', 'Glossy, smooth leaves; the bark peels in long, tough fibre strips. Rope material.', 'fibre')
+    thespesia: T('Leaves mild and a little slimy. Harmless.', '', 'Glossy, smooth leaves; the bark peels in long, tough fibre strips. Rope material.', 'fibre'),
+    casuarina: T('Dry and woody, with nothing to eat in it. Not food.', '', 'Pull a "needle" and it comes apart at the joints, like a tiny drinking straw. The cone is hard and rough.', ''),
+    fish_poison: T('Spit it out at once: the fruit and seed hold toxic saponins, the same substances that stun fish.', 'toxic', 'Smooth, leathery leaves; the fruit is surprisingly light, like cork.', ''),
+    purslane: T('Crisp and juicy, a little sour and salty. Safe, and good in a salad.', '', 'Smooth, cool, juicy stems; the sap is clear and leaves no stain.', '')
   };
 
   /** Plants whose fibre you can twist into cordage, and the part that gives it. */

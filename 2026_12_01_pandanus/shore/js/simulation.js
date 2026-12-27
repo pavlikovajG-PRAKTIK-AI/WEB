@@ -123,10 +123,12 @@ PS.sim = (function () {
     return (s.streamLevel || 0) >= 0.75 || (!!s.muddyUntil && PS.state.getCurrentTotalDays() < s.muddyUntil);
   }
 
-  /** Two seasons: the wet north-west monsoon (the year starts with it) and the dry south-east trade-wind season. */
+  /** Two seasons: the wet north-west monsoon and the dry south-east trade-wind season. Which one a game begins with follows from its island number;
+      games from before the islands had their own shape began with the wet one. */
+  function startsDry(s) { return !!s && s.islandPlan === 2 && (s.worldSeed * 16807 % 2147483647) % 2 === 1; }
   function getSeason(day) {
-    const s = PS.state.get(), d = day || (s ? s.day : 1), len = s && s.difficulty === 'extreme' ? 60 : 20, k = Math.floor((d - 1) / len);
-    return { wet: k % 2 === 0, len, dayIn: (d - 1) % len + 1, name: k % 2 === 0 ? 'Wet season' : 'Dry season', icon: k % 2 === 0 ? '🌧️' : '☀️' };
+    const s = PS.state.get(), d = day || (s ? s.day : 1), len = s && s.difficulty === 'extreme' ? 60 : 20, wet = (Math.floor((d - 1) / len) + (startsDry(s) ? 1 : 0)) % 2 === 0;
+    return { wet, len, dayIn: (d - 1) % len + 1, name: wet ? 'Wet season' : 'Dry season', icon: wet ? '🌧️' : '☀️' };
   }
   /** The weather of a day. 'Afternoon Showers': a sunny morning, a downpour after midday, a fresh evening. */
   function rollWeather(diff) {
@@ -219,9 +221,9 @@ PS.sim = (function () {
         if (s.tortoise.befriended) s.vitals.morale = Math.min(100, s.vitals.morale + 7);
         const rats = s.pets ? s.pets.tamed.filter(p => p.species === 'rodent') : [], camp = s.built.find(b => b.type === 'shelter' || b.type === 'campfire');
         if (rats.length && camp) {   // tame rats forage at night: each brings one fallen fruit or nut to the camp
-          const finds = ['tropical_almond', 'coconut', 'guava', 'banana', 'papaya', 'mango', 'breadfruit', 'calamansi'], got = [];
-          rats.forEach(() => { if (Math.random() < 0.7) { const id = finds[Math.floor(Math.random() * finds.length)]; PS.state.addToPileAt(camp.x + 1.4, camp.z + 1.4, id, 1); got.push(PS.state.itemName(id)); } });
-          if (got.length && PS.ui) PS.ui.setMiniLog(`🐀 Your rat${rats.length > 1 ? 's' : ''} brought ${got.join(', ')} to the pile by the camp. Identify it before you eat it.`);
+          const finds = ['tropical_almond', 'coconut', 'guava', 'banana', 'papaya', 'mango', 'breadfruit', 'calamansi'], got = [], who = [];
+          rats.forEach(r => { if (Math.random() < 0.7) { const id = finds[Math.floor(Math.random() * finds.length)]; PS.state.addToPileAt(camp.x + 1.4, camp.z + 1.4, id, 1); got.push(PS.state.itemName(id)); if (r.name) who.push(r.name); } });
+          if (got.length && PS.ui) PS.ui.setMiniLog(`🐀 ${who.length === got.length ? who.join(' and ') : `Your rat${rats.length > 1 ? 's' : ''}`} brought ${got.join(', ')} to the pile by the camp. Identify it before you eat it.`);
           s.vitals.morale = Math.min(100, s.vitals.morale + 2 * rats.length);
         }
         if (eco.geckos > 0) s.vitals.morale = Math.min(100, s.vitals.morale + 2);
@@ -664,6 +666,7 @@ PS.sim = (function () {
       if (PS.ui) setTimeout(() => PS.ui.showToast('🩸 A glass flake slipped and cut your finger. Wash it with boiled water.'), 400);
     }
     if (recipe.tool) s.gear[recipe.tool] = true;
+    if (recipe.tool === 'hooks') { PS.state.giveHooks(false); s.equippedIdx = PS.state.getAvailableTools().findIndex(t => t.id === 'hooks'); }   // straight into the hand
     if (recipe.tool === 'sandals') s.gear.sandalsUntil = PS.state.getCurrentTotalDays() + 28;   // put on at once; worn through in 28 days
     if (recipe.addSpray) s.gear.chiliSpray = (s.gear.chiliSpray || 0) + recipe.addSpray;
     if (recipe.out) {
@@ -679,7 +682,7 @@ PS.sim = (function () {
 
     advanceMinutes(recipe.mins || 20, { exertion: 0.20 });
     PS.state.saveGame();
-    return { ok: true, msg: `✅ Prepared ${recipe.name} (${recipe.mins || 20} min)${masteredMsg}` };
+    return { ok: true, msg: `✅ Prepared ${recipe.name} (${recipe.mins || 20} min)${masteredMsg}${recipe.tool === 'hooks' ? `. They are in your hand (key ${s.equippedIdx + 1}): good for ${s.gear.hooksLeft} catches.` : ''}` };
   }
 
   function lightCampfire(bIdx, method) {
@@ -719,8 +722,8 @@ PS.sim = (function () {
   }
 
   function isGardenNearStream(b) {
-    if (!PS.world || typeof PS.world.getStreamCenterX !== 'function') return false;
-    return b.z > PS.world.STREAM_Z0 - 3 && b.z < PS.world.STREAM_Z1 + 3 && Math.abs(b.x - PS.world.getStreamCenterX(b.z)) <= PS.world.getStreamHalfWidth(b.z) + 12;
+    if (!PS.world || typeof PS.world.streamAt !== 'function') return false;
+    const q = PS.world.streamAt(b.x, b.z); return q.v > PS.world.STREAM_Z0 - 3 && q.v < PS.world.STREAM_Z1 + 3 && Math.abs(q.lat) <= PS.world.getStreamHalfWidth(q.v) + 12;
   }
 
   function waterGardenBed(bIdx) {

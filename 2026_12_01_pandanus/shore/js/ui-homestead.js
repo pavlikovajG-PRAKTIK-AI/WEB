@@ -191,7 +191,7 @@ PS.uiParts.homestead = function (K) {
     else if (b.type === 'campfire') {
       const diff = PS.state.getDiffConfig(), sheltered = PS.state.isFireSheltered();
       html = `<div class="card" style="margin-bottom:10px;"><div class="card-title"><span>Fire Status (${sheltered ? '⛱️ Sheltered from Rain' : '☁️ Exposed to Rain'})</span><span class="tag ${s.fire.lit ? 'tag-good' : 'tag-gold'}">${s.fire.lit ? `🔥 Burning (${s.fire.hoursLeft.toFixed(1)}h)` : (s.fire.embersHours > 0 ? `🟠 Banked Embers (${s.fire.embersHours.toFixed(1)}h)` : 'Cold')}</span></div>
-      <div class="card-desc">Smoke lowers mosquitoes (-28%). ${b.tier >= 2 ? 'Stone Fire Pit banks hot embers for 18h.' : 'Upgrade with 4 Black Basalt (beaches, lava field north of the volcano) to bank embers.'}</div>
+      <div class="card-desc">Smoke lowers mosquitoes (-28%). ${b.tier >= 2 ? 'Stone Fire Pit banks hot embers for 18h.' : 'Upgrade with 4 Black Basalt (beaches, lava field on the seaward side of the volcano) to bank embers.'}</div>
       <div class="row" style="margin-top:7px;">
         ${s.fire.lit ? `<button class="btn btn-gold" onclick="PS.ui.structAction('stoke',${bIdx})">🪵 Add Driftwood (+5h)</button>` : `
           ${s.fire.embersHours > 0 ? `<button class="btn btn-active" onclick="PS.ui.structAction('lightEmbers',${bIdx})">🟠 Relight Embers (0% Fuel)</button>` : ''}
@@ -310,7 +310,7 @@ PS.uiParts.homestead = function (K) {
     if (!fs) return { hint: s.gear.axe ? ` • L: Fell with the axe (${fi.fell}m)` : ' • L: fell (needs Basalt Axe)' };
     if (fs === 'stump') { const sp = PS.world.getStumpSprout(d.nodeId, d.id); return { action: !sp ? 'Dead stump • it will not sprout again' : sp.leafy ? `Stump with leafy shoots • E: cut ${PS.state.getDisplayName(fi.sproutLeaf)} (10m)` : `Stump • leafy shoots in ~${sp.days.toFixed(1)}d (no fruit ever again)` }; }
     const leaves = fs === 'down' || fs === 'nobranches', branches = fi.fw > 0 && (fs === 'down' || fs === 'noleaves');
-    return { action: `🪵 Felled • L ${[leaves && `+ knife: strip leaves (${fi.leafMins}m)`, branches && `+ machete: cut branches (${fi.branchMins}m)`, PS.input.trunkLogs(d) > 0 && `T: chop the trunk into Wet Wood (${PS.input.CHOP_MINS}m, axe)`].filter(Boolean).join(' • ')}` };
+    return { action: `🪵 Felled • L ${[leaves && `+ knife: strip leaves (${fi.leafMins}m)`, branches && `+ machete: cut branches (${fi.branchMins}m)`, PS.input.trunkLogs(d) > 0 && `T: chop the trunk into ${fi.greenFuel ? 'firewood' : 'Wet Wood'} (${PS.input.CHOP_MINS}m, axe)`].filter(Boolean).join(' • ')}` };
   }
 
   /** Plant matter in the pack that can go on the compost heap (palm leaves, green leaves, any plant item). */
@@ -546,5 +546,5 @@ PS.uiParts.homestead = function (K) {
     closeModal('structModal'); openModal('sleepModal');
   }
 
-  return { renderHomesteadModal, nearPiles, available, siteStage, siteCost, sitePanel, siteAction, hutStageList, beginGhostBuild, structName, openStructurePanel, fellLine, compostScraps, structAction, holdSeed, putAwaySeed, lightBranchAtVent, sowHeldSeed, startDrying, lieDownAt };
+  return { structName, renderHomesteadModal, nearPiles, available, siteStage, siteCost, sitePanel, siteAction, hutStageList, beginGhostBuild, structName, openStructurePanel, fellLine, compostScraps, structAction, holdSeed, putAwaySeed, lightBranchAtVent, sowHeldSeed, startDrying, lieDownAt };
 };

@@ -549,6 +549,40 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
       growGuide: 'Beach tree from cuttings; fine-grained wood for carving.',
       desc: 'The harmless look-alike of Sea Hibiscus. Both give rope fibre: learn to tell them apart.'
     },
+    /* ---------- The far shore behind the volcano ---------- */
+    casuarina: {
+      id: 'casuarina', name: 'Beach She-Oak', scientific: 'Casuarina equisetifolia', unknownName: 'Pine-Like Tree of the Far Shore',
+      cat: 'Native', startKnown: false, biome: 'beach', preferredBiomes: ['beach'], habitat: 'backshore',
+      lifecycle: 'perennial', tree3D: true, weight: 0.1, color: '#74905f', accent: '#7a5a3a', fruitColor: '#7a5a3a', shape: 'treefruit',
+      kcal: 0, water: 0, carbs: 0, protein: 0, fat: 0, vitC: 0, elec: 0, spoilDays: 999, edibleRaw: false, mat: true, waterNeed: 'Low',
+      clue: 'Tall, airy, grey-green tree that looks like a pine; drooping "needles" with tiny joints; small woody "cones" no longer than a thumb joint.',
+      stage1Notes: 'It is no pine. Each "needle" is a green twig: look closely and you see rings of seven or eight tiny teeth. Those teeth are the leaves.',
+      prepRule: 'Not food. The wood is hard and heavy, and among the hottest-burning firewoods in the world: it catches fire even when green.',
+      growGuide: 'Grows from seed. It needs full sun and stands salt and poor soil.',
+      desc: 'A pioneer of bare shores. It thrives on poor sand because microbes in its roots (Frankia) take nitrogen from the air. The name equisetifolia means "with leaves like a horsetail".'
+    },
+    fish_poison: {
+      id: 'fish_poison', name: 'Fish Poison Tree', scientific: 'Barringtonia asiatica', unknownName: 'Box-Fruit Shore Tree',
+      cat: 'Poisonous', startKnown: false, biome: 'beach', preferredBiomes: ['beach'], habitat: 'backshore',
+      lifecycle: 'perennial', tree3D: true, weight: 0.4, color: '#2f7038', accent: '#f4b8cc', fruitColor: '#8a9a48', shape: 'treefruit',
+      kcal: 0, water: 0, carbs: 0, protein: 0, fat: 0, vitC: 0, elec: 0, spoilDays: 60, edibleRaw: true, poison: 'severe', waterNeed: 'Low',
+      clue: 'Shore tree with very large, glossy, stalkless leaves; big white pompon flowers with pink-tipped threads, open at night; fruits shaped like a square box or lantern.',
+      stage1Notes: 'The fruit is as big as a fist, with a broad square base that narrows to the top. Its corky husk is light and floats. There is usually one large seed inside.',
+      prepRule: 'POISONOUS. The fruit and seed contain saponins. People have long used the seeds and bark to stun fish, which gave the tree its name. Never eat any part of it.',
+      growGuide: 'Grows from the seed in its floating fruit. Not worth planting near food.',
+      desc: 'A tree that travels by sea. Its spongy fruits drift for months or years and take root on distant shores. Each flower opens around sunset and lasts a single night.'
+    },
+    purslane: {
+      id: 'purslane', name: 'Purslane', scientific: 'Portulaca oleracea', unknownName: 'Red-Stemmed Juicy Mat',
+      cat: 'Core', startKnown: false, biome: 'beach', preferredBiomes: ['beach'], habitat: 'backshore',
+      lifecycle: 'annual', tree3D: false, weight: 0.15, color: '#6aa04a', accent: '#f2d02e', fruitColor: '#6aa04a', shape: 'vine',
+      kcal: 30, water: 6, carbs: 5, protein: 3, fat: 1, vitC: 31, elec: 14, spoilDays: 3, edibleRaw: true, morale: 2, waterNeed: 'Low',
+      clue: 'Low mat of smooth, juicy, reddish stems spreading from one root; small, thick, spoon-shaped leaves clustered at the joints; small yellow flowers.',
+      stage1Notes: 'Snap a stem: the juice is clear and watery. Spurges that look similar bleed white milk, and those are poisonous.',
+      prepRule: 'Edible raw or cooked: leaves, stems and flowers. It is high in oxalates, like spinach, so do not live on it alone.',
+      growGuide: 'Sow the fine seeds or lay cut stems on the soil: they root at the joints. Cut the shoots and they grow again.',
+      desc: 'A wild salad with a slightly sour, salty taste. It has little energy but a useful amount of vitamin C. In drought it changes the way it takes in carbon dioxide (from C4 to CAM) to save water.'
+    },
     mangrove: {
       id: 'mangrove', name: 'Red Mangrove', scientific: 'Rhizophora mucronata', unknownName: 'Stilt-Root Tree of the Tidal Mud',
       cat: 'Native', startKnown: false, biome: 'mangrove', preferredBiomes: ['mangrove'], habitat: 'mangrove',
@@ -563,7 +597,7 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
   };
 
   // Trees, shrubs, bamboo and the climbing cactus go into a dug Planting Pit; roots, herbs, vines and grasses into a tilled Garden Bed
-  const PIT_PLANTS = ['pandanus', 'tropical_almond', 'noni', 'takamaka', 'cerbera', 'jatropha', 'thespesia', 'coconut', 'banana', 'papaya', 'breadfruit', 'moringa', 'avocado', 'guava', 'calamansi', 'mango', 'jackfruit', 'starfruit', 'soursop', 'rambutan', 'dragonfruit', 'bamboo', 'sisal', 'fan_palm'];
+  const PIT_PLANTS = ['casuarina', 'fish_poison', 'pandanus', 'tropical_almond', 'noni', 'takamaka', 'cerbera', 'jatropha', 'thespesia', 'coconut', 'banana', 'papaya', 'breadfruit', 'moringa', 'avocado', 'guava', 'calamansi', 'mango', 'jackfruit', 'starfruit', 'soursop', 'rambutan', 'dragonfruit', 'bamboo', 'sisal', 'fan_palm'];
 
   // Czech name (cs.wikipedia), native range (en.wikipedia), how it is propagated, and its traits for the identification key.
   // key: form / leaf / fruit / sap: every value that fits this species.
@@ -612,7 +646,10 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     gloriosa: { cz: 'gloriosa nádherná (plaménka)', origin: 'Native to tropical and southern Africa and Asia.', propagate: 'Plant a piece of tuber.', key: K('climber', 'tendriltip', 'underground', 'plain') },
     abrus: { cz: 'soteřník modlitební', origin: 'Native to India and tropical Asia; widespread in the tropics.', propagate: 'Sow seeds.', key: K('climber', 'pinnate', 'pod', 'plain') },
     mangrove: { cz: 'kořenovník', origin: 'Native to the coasts of East Africa, Madagascar, the Indian Ocean islands, southern Asia and northern Australia.', propagate: 'Push a fallen propagule (the long seedling) into tidal mud.', key: K('tree', 'simple', 'pod', 'plain') },
-    thespesia: { cz: 'tespézie topolovitá', origin: 'Coasts of the Indian and Pacific Oceans.', propagate: 'Plant cuttings.', key: K('tree', 'heart', 'ball', 'plain') }
+    thespesia: { cz: 'tespézie topolovitá', origin: 'Coasts of the Indian and Pacific Oceans.', propagate: 'Plant cuttings.', key: K('tree', 'heart', 'ball', 'plain') },
+    casuarina: { cz: 'přesličník přesličkolistý', origin: 'Native to the coasts of southern and Southeast Asia, Australia and the western Pacific; introduced to many other tropical shores.', propagate: 'Sow the small winged seeds from the woody cones.', key: K('tree', 'none', 'cone', 'plain') },
+    fish_poison: { cz: 'baringtonie', origin: 'Native to coasts from Tanzania and Madagascar to tropical Asia, northern Australia and the western Pacific.', propagate: 'Plant the floating fruit with its seed.', key: K('tree', ['simple', 'huge'], 'box', 'plain') },
+    purslane: { cz: 'šrucha zelná', origin: 'Probably from North Africa, the Middle East and the Indian subcontinent; people have carried it to most of the world.', propagate: 'Sow seeds or root cut stems.', key: K(['herb', 'succulent'], 'spoon', ['flower', 'none'], 'plain') }
   };
 
   /* Real times in days: from planting the usual propagule to the first harvest (grow) and between two pickings once it bears (regrow).
@@ -625,8 +662,11 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     starfruit: [1100, 30], soursop: [1100, 30], dragonfruit: [365, 30], rambutan: [1800, 60], lemongrass: [100, 45], chili: [80, 14],
     aloe: [365, 60], ginger: [270, 270], marigold: [60, 20], bamboo: [900, 30], sisal: [270, 30], sugarcane: [330, 300], fan_palm: [2500, 365],
     pandanus: [1460, 60], tropical_almond: [1095, 60], noni: [365, 20], takamaka: [2500, 120], beach_glory: [60, 20], scaevola: [365, 30],
-    cerbera: [1460, 60], jatropha: [270, 60], alocasia: [365, 180], gloriosa: [180, 365], abrus: [180, 60], thespesia: [365, 30], mangrove: [1460, 120]
+    cerbera: [1460, 60], jatropha: [270, 60], alocasia: [365, 180], gloriosa: [180, 365], abrus: [180, 60], thespesia: [365, 30], mangrove: [1460, 120],
+    casuarina: [1460, 180], fish_poison: [1825, 120], purslane: [50, 20]
   };
+  /* Species for which no reliable time to the first crop was found: the numbers above only drive the game, and the card says so. */
+  const TIME_UNSURE = { casuarina: 'We found no reliable figure for the real tree', fish_poison: 'We found no reliable figure for the real tree', purslane: 'In reality the first crop comes 6 to 8 weeks after sowing, and we found no reliable figure for the time between cuts' };
 
   /* Plant families (scientific and Czech). Relatives often look alike: the family explains the look-alikes. */
   const FAMILY = {
@@ -637,7 +677,8 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     calamansi: 'Rutaceae', mango: 'Anacardiaceae', passionfruit: 'Passifloraceae', starfruit: 'Oxalidaceae', soursop: 'Annonaceae',
     dragonfruit: 'Cactaceae', rambutan: 'Sapindaceae', chili: 'Solanaceae', aloe: 'Asphodelaceae', ginger: 'Zingiberaceae', marigold: 'Asteraceae',
     sisal: 'Malvaceae', thespesia: 'Malvaceae', pandanus: 'Pandanaceae', tropical_almond: 'Combretaceae', noni: 'Rubiaceae', takamaka: 'Calophyllaceae',
-    scaevola: 'Goodeniaceae', cerbera: 'Apocynaceae', gloriosa: 'Colchicaceae', mangrove: 'Rhizophoraceae'
+    scaevola: 'Goodeniaceae', cerbera: 'Apocynaceae', gloriosa: 'Colchicaceae', mangrove: 'Rhizophoraceae',
+    casuarina: 'Casuarinaceae', fish_poison: 'Lecythidaceae', purslane: 'Portulacaceae'
   };
   const FAMILY_INFO = {
     Arecaceae: ['palms', 'arekovité (palmy)'], Musaceae: ['banana family', 'banánovníkovité'], Bromeliaceae: ['bromeliads', 'broméliovité'], Caricaceae: ['papaya family', 'papájovité'],
@@ -647,7 +688,8 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     Oxalidaceae: ['wood sorrels', 'šťavelovité'], Annonaceae: ['custard apples', 'láhevníkovité'], Cactaceae: ['cacti', 'kaktusovité'], Sapindaceae: ['soapberry family', 'mýdelníkovité'],
     Solanaceae: ['nightshades', 'lilkovité'], Asphodelaceae: ['asphodel family', 'asfodelovité'], Zingiberaceae: ['ginger family', 'zázvorovité'], Asteraceae: ['daisy family', 'hvězdnicovité'],
     Malvaceae: ['mallow family', 'slézovité'], Pandanaceae: ['screw pines', 'pandánovité'], Combretaceae: ['combretum family', 'uzlencovité'], Rubiaceae: ['coffee family', 'mořenovité'],
-    Calophyllaceae: ['calophyllum family', 'krásnolistovité'], Rhizophoraceae: ['mangrove family', 'kořenovníkovité'], Goodeniaceae: ['goodenia family', 'goodeniovité'], Apocynaceae: ['dogbane family', 'toješťovité'], Colchicaceae: ['autumn crocus family', 'ocúnovité']
+    Calophyllaceae: ['calophyllum family', 'krásnolistovité'], Rhizophoraceae: ['mangrove family', 'kořenovníkovité'], Goodeniaceae: ['goodenia family', 'goodeniovité'], Apocynaceae: ['dogbane family', 'toješťovité'], Colchicaceae: ['autumn crocus family', 'ocúnovité'],
+    Casuarinaceae: ['she-oak family', 'přesličníkovité'], Lecythidaceae: ['Brazil nut family', 'hrnečníkovité'], Portulacaceae: ['purslane family', 'šruchovité']
   };
   /** Why relatives look alike, and why some look-alikes are not related at all. */
   /** What you actually eat of each plant, for the message after eating ("You ate one coconut."). Plants not listed: "one <name>". */
@@ -656,10 +698,10 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     winged_bean: 'a handful of winged beans', peanuts: 'a handful of peanuts', moringa: 'a handful of moringa leaves', passionfruit: 'one passion fruit',
     jackfruit: 'a portion of jackfruit', starfruit: 'one starfruit', dragonfruit: 'one dragon fruit', chili: 'one chili pepper',
     lemongrass: 'a stalk of lemongrass', aloe: 'a piece of aloe leaf', ginger: 'a piece of ginger root', bamboo: 'one bamboo shoot',
-    sugarcane: 'a piece of sugarcane', pandanus: 'a few pandanus keys', tropical_almond: 'a handful of tropical almonds', noni: 'one noni fruit'
+    sugarcane: 'a piece of sugarcane', pandanus: 'a few pandanus keys', tropical_almond: 'a handful of tropical almonds', noni: 'one noni fruit', purslane: 'a handful of purslane', fish_poison: 'a piece of the box fruit'
   };
   /** What a recipe uses of a plant, when that is not the plant itself ("Coconut", not "Coconut Palm"). */
-  const COST_AS = { coconut: 'Coconut', pandanus: 'Pandanus Keys & Leaves', moringa: 'Moringa Leaves & Pods', bamboo: 'Bamboo Cane', sisal: 'Sea Hibiscus Bark', thespesia: 'Portia Bark', tropical_almond: 'Tropical Almond Nut', mangrove: 'Mangrove Propagule', gloriosa: 'Flame Lily Tuber', abrus: 'Rosary Pea Seeds', jatropha: 'Physic Nut Seeds' };
+  const COST_AS = { coconut: 'Coconut', pandanus: 'Pandanus Keys & Leaves', moringa: 'Moringa Leaves & Pods', bamboo: 'Bamboo Cane', sisal: 'Sea Hibiscus Bark', thespesia: 'Portia Bark', tropical_almond: 'Tropical Almond Nut', mangrove: 'Mangrove Propagule', gloriosa: 'Flame Lily Tuber', abrus: 'Rosary Pea Seeds', jatropha: 'Physic Nut Seeds', casuarina: 'She-Oak Cones', fish_poison: 'Box Fruit' };
   const FAMILY_NOTES = {
     Araceae: 'Taro and Giant Taro are both aroids: arrow-shaped leaves on long stalks, and both store calcium oxalate needles as a defence. Only taro is made safe by long cooking; the leaf stalk joins the blade inside it (peltate) in taro, at the notch in Giant Taro.',
     Euphorbiaceae: 'Cassava and Physic Nut are both spurges: hand-shaped leaves, latex in the stems and strong chemical defences. Cassava\'s cyanide can be removed by peeling, soaking and cooking; nothing makes Physic Nut seeds safe.',
@@ -686,15 +728,16 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     bamboo: 'jointed', sugarcane: 'solidcane', rice: 'jointed', winged_bean: 'vine', passionfruit: 'vine', sweet_potato: 'vine',
     chili: 'herb', marigold: 'herb', peanuts: 'herb', dragonfruit: 'fleshy', pineapple: 'rosette', aloe: 'rosette',
     pandanus: 'stilt', tropical_almond: 'tiered', noni: 'smooth', takamaka: 'rough', beach_glory: 'vine', scaevola: 'herb',
-    cerbera: 'smooth', jatropha: 'smooth', alocasia: 'scarred', gloriosa: 'vine', abrus: 'vine', thespesia: 'fibre', mangrove: 'stilt'
+    cerbera: 'smooth', jatropha: 'smooth', alocasia: 'scarred', gloriosa: 'vine', abrus: 'vine', thespesia: 'fibre', mangrove: 'stilt',
+    casuarina: 'rough', fish_poison: 'rough', purslane: 'juicy'
   };
 
   // Identification key: the traits a player reads off the plant (sap & smell come from the field notes)
   const KEY_TRAITS = [
     { id: 'form', label: 'Growth form', opts: { palm: 'Palm: one unbranched trunk, crown of fronds', tree: 'Tree: woody trunk, branched crown', shrub: 'Shrub: several woody stems, low', giantherb: 'Giant soft-stemmed plant', herb: 'Low herb', cane: 'Grass, reed or cane', climber: 'Climbing or trailing vine', succulent: 'Succulent or cactus' } },
     { id: 'leaf', label: 'Leaves', opts: { pinnate: 'Feathery, many leaflets', fan: 'Round fan, pleated', notched: 'Two-lobed tip, like a goat\'s hoof', spoon: 'Fleshy spoon shape, in tufts at the tips', tendriltip: 'Narrow, the tip curls into a tendril', trifoliate: 'Three leaflets', lobed: 'Lobed like a hand', huge: 'Huge and undivided', simple: 'Ordinary simple leaf', heart: 'Heart-shaped', narrow: 'Long and narrow', sword: 'Stiff swords in a rosette', none: 'No leaves: green stems' } },
-    { id: 'stem', label: 'Bark or stem (magnifier: Bark)', opts: { ringed: 'Ringed trunk, no branches', sheath: 'Soft stem of rolled leaf sheaths', scarred: 'Soft stem with big leaf scars or knobs', smooth: 'Smooth grey bark', rough: 'Rough, fissured or corky bark', peeling: 'Bark peeling in thin flakes', fibre: 'Bark tears off in long fibrous strips', thorny: 'Green twigs with thorns', jointed: 'Hollow jointed cane with nodes', solidcane: 'Solid, juicy jointed cane (not hollow)', vine: 'Thin twining or trailing stem', herb: 'Thin green herb stem', fleshy: 'Fleshy green stem with spines', rosette: 'No stem: leaves straight from the ground', stilt: 'Stands on stilt (prop) roots', tiered: 'Branches in flat tiers, like a pagoda' } },
-    { id: 'fruit', label: 'Fruit or crop', opts: { nut: 'Large hard nut', ball: 'Hard round ball, one big seed', bunch: 'Long fruits in hanging bunches', scaly: 'Scaly or knobbly', spiny: 'Soft spines or hairs', smooth: 'Smooth and fleshy', ribbed: 'Sharp ribs, star-shaped slice', trunk: 'Huge knobbly fruits growing straight from the trunk', pod: 'Pods', grain: 'Grain heads', underground: 'Crop underground (tuber, root, rhizome)', flower: 'Showy flowers only', none: 'Nothing to see' } },
+    { id: 'stem', label: 'Bark or stem (magnifier: Bark)', opts: { ringed: 'Ringed trunk, no branches', sheath: 'Soft stem of rolled leaf sheaths', scarred: 'Soft stem with big leaf scars or knobs', smooth: 'Smooth grey bark', rough: 'Rough, fissured or corky bark', peeling: 'Bark peeling in thin flakes', fibre: 'Bark tears off in long fibrous strips', thorny: 'Green twigs with thorns', jointed: 'Hollow jointed cane with nodes', solidcane: 'Solid, juicy jointed cane (not hollow)', vine: 'Thin twining or trailing stem', herb: 'Thin green herb stem', fleshy: 'Fleshy green stem with spines', juicy: 'Smooth, juicy reddish stem lying on the ground', rosette: 'No stem: leaves straight from the ground', stilt: 'Stands on stilt (prop) roots', tiered: 'Branches in flat tiers, like a pagoda' } },
+    { id: 'fruit', label: 'Fruit or crop', opts: { nut: 'Large hard nut', ball: 'Hard round ball, one big seed', bunch: 'Long fruits in hanging bunches', scaly: 'Scaly or knobbly', spiny: 'Soft spines or hairs', smooth: 'Smooth and fleshy', ribbed: 'Sharp ribs, star-shaped slice', trunk: 'Huge knobbly fruits growing straight from the trunk', pod: 'Pods', grain: 'Grain heads', cone: 'Small woody cone', box: 'Big four-sided fruit, like a box', underground: 'Crop underground (tuber, root, rhizome)', flower: 'Showy flowers only', none: 'Nothing to see' } },
     { id: 'flower', label: 'Flowers (if any are open now, optional)', optional: true, opts: { white: 'White or cream', yellow: 'Yellow or orange', redpink: 'Red, pink or purple-red', purpleblue: 'Violet or blue', green: 'Small, greenish, easy to miss', none: 'Rarely or never flowers' } },
     { id: 'sap', label: 'Sap & smell (from your field notes, optional)', optional: true, opts: { milky: 'Milky or sticky sap', resin: 'Resinous sap', scent: 'Strong smell or bite', itch: 'Sap itches or burns', sweet: 'Sweet juice', plain: 'Nothing special' } }
   ];
@@ -723,7 +766,8 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     moringa: TREE(1, 2, 7), guava: TREE(1, 2, 7), starfruit: TREE(1, 2, 20), soursop: TREE(1, 2, 20), rambutan: TREE(1, 2, 20),
     cassava: SHRUB(1, 2, 7), chili: SHRUB(1, 1, 12), calamansi: SHRUB(2, 2, 15), sisal: SHRUB(2, 2, 10),
     pandanus: Object.assign(TREE(1, 2, 0), { sproutNote: 'A felled screw pine does not sprout again.' }), tropical_almond: TREE(2, 3, 20), takamaka: Object.assign(TREE(3, 3, 25), { sproutNote: 'Takamaka timber is the canoe wood: a felled tree takes decades to replace.' }),
-    mangrove: Object.assign(TREE(1, 2, 0), { sproutNote: 'A felled red mangrove does not sprout again, and the shore it held starts to wash away.' }), cerbera: TREE(1, 2, 14), thespesia: TREE(2, 2, 10), noni: SHRUB(1, 2, 10), jatropha: SHRUB(1, 1, 7)
+    mangrove: Object.assign(TREE(1, 2, 0), { sproutNote: 'A felled red mangrove does not sprout again, and the shore it held starts to wash away.' }), cerbera: TREE(1, 2, 14), thespesia: TREE(2, 2, 10), noni: SHRUB(1, 2, 10), jatropha: SHRUB(1, 1, 7),
+    casuarina: Object.assign(TREE(2, 1, 0), { greenFuel: true, sproutNote: 'She-oak hardly sprouts from a stump: an old felled tree is gone.' }), fish_poison: Object.assign(TREE(2, 3, 0), { sproutNote: 'The stump of this old tree stays bare.' })
   };
 
   const FAUNA = {
@@ -731,7 +775,7 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
       id: 'fish', name: 'Small Reef Fish', biome: 'reef', color: '#4cc9e6', accent: '#ffe066',
       diurnal: 'any', fleeDist: 4.0, fleeSpeed: 2.2, respawnDays: 2,
       ecologyRole: 'Clean coastal protein & omega fats',
-      desc: 'Agile tropical reef and stream fish rich in clean protein. Catch cleanly with a Bamboo Spear or set a passive Woven Fish Trap directly in shallow water.'
+      desc: 'Agile tropical reef and stream fish rich in clean protein. Catch cleanly with a Bamboo Spear or set a passive Woven Fish Trap directly in shallow water. Some feed in the surf, where the waves stir up the sand: wade in along any beach and look for them.'
     },
     crab: {
       id: 'crab', name: 'Edible Island Crab', biome: 'beach', color: '#dc593b', accent: '#f4a85c',
@@ -831,7 +875,10 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     gloriosa: F('redpink', '#e83a2a', 'wet', 'flame-red petals edged yellow, wavy and bent backwards', 'butterflies', 0),
     abrus: F('redpink', '#d890c8', 'all', 'small pink-purple pea flowers in clusters', 'bees', 2),
     mangrove: F('white', '#f2ecc8', 'all', 'small creamy four-petalled flowers with hairy petals, in pairs on short stalks', 'wind and small insects', 8),
-    thespesia: F('yellow', '#f0d23a', 'all', 'yellow cup flowers with a dark red eye that turn pink by evening', 'bees', 2)
+    thespesia: F('yellow', '#f0d23a', 'all', 'yellow cup flowers with a dark red eye that turn pink by evening', 'bees', 2),
+    casuarina: F('green', '#a86a4a', 'all', 'tiny flowers: the male ones in thin catkins, the female ones in small round heads on the same tree', 'wind', 5),
+    fish_poison: F('white', '#f8dce4', 'all', 'white pompons as wide as a hand, with a mass of long threads tipped with pink; they open around sunset and last one night', 'moths and bats', 4),
+    purslane: F('yellow', '#f2d02e', 'all', 'small yellow flowers with five notched petals, open for a few hours in bright sun', 'insects and self', 0)
   };
 
   /* Materials that can stand in for another in every cost (recipes, building sites, hut stages, boats):
@@ -840,6 +887,9 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
 
   /* Where leaves for thatching come from besides the palms: in the rainforest the understorey palms and
      the big-leaved herbs give a few leaves at a time (key T or the right-click menu). */
+  /* What grows on the far shore behind the volcano: [species, how many, lowest and highest ground in metres above the sea]. */
+  const BACK_SHORE = [['casuarina', 12, 0.9, 3.6], ['fish_poison', 6, 1.0, 3.2], ['purslane', 12, 0.7, 3.4], ['coconut', 5, 0.7, 2.2], ['pandanus', 4, 0.7, 2.6], ['scaevola', 6, 0.6, 1.8],
+    ['beach_glory', 5, 0.55, 1.4], ['tropical_almond', 3, 1.2, 3.6], ['noni', 3, 1.2, 3.8]];
   const THATCH = {
     item: 'palm_fronds', jungleYield: [2, 3], mins: 12, note: 'Cut a few big leaves from the understorey palms and wild bananas of the rainforest. Good thatch for a roof.',
     label: 'Thatch',
@@ -862,7 +912,8 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     mango: ['spread', 4.4, 3.6, 6], breadfruit: ['spread', 4.8, 3.6, 6], rambutan: ['spread', 3.8, 3.0, 5], takamaka: ['spread', 4.4, 3.8, 6],
     cerbera: ['spread', 3.4, 2.6, 5], thespesia: ['spread', 3.8, 3.0, 5], avocado: ['dome', 5.0, 2.4, 5], jackfruit: ['dome', 5.2, 2.6, 6],
     soursop: ['dome', 3.6, 2.0, 4], starfruit: ['dome', 3.0, 2.2, 5], guava: ['dome', 2.8, 2.2, 5], calamansi: ['dome', 2.4, 1.6, 4],
-    moringa: ['airy', 4.4, 2.4, 6], mangrove: ['dome', 4.6, 2.2, 6], tropical_almond: ['tiered', 5.4, 3.8, 9], noni: ['dome', 2.6, 1.6, 4]
+    moringa: ['airy', 4.4, 2.4, 6], mangrove: ['dome', 4.6, 2.2, 6], tropical_almond: ['tiered', 5.4, 3.8, 9], noni: ['dome', 2.6, 1.6, 4],
+    casuarina: ['airy', 7.6, 2.5, 9], fish_poison: ['spread', 4.6, 3.4, 6]
   };
 
   /* Photo of the identified species (Wikimedia Commons search, loaded in the player's browser): the fruit of food plants,
@@ -871,12 +922,12 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
     rice: 'Oryza sativa grains panicle', sweet_potato: 'Ipomoea batatas tubers', taro: 'Colocasia esculenta corms', cassava: 'Manihot esculenta roots',
     ginger: 'Zingiber officinale rhizome', peanuts: 'Arachis hypogaea pods', sugarcane: 'Saccharum officinarum stalks', lemongrass: 'Cymbopogon citratus leaves',
     bamboo: 'Bambusa vulgaris culms', aloe: 'Aloe vera leaves', moringa: 'Moringa oleifera pods', winged_bean: 'Psophocarpus tetragonolobus pods',
-    chili: 'Capsicum frutescens fruits', marigold: 'Tagetes erecta flower', sisal: 'Hibiscus tiliaceus leaves', pandanus: 'Pandanus tectorius fruit', mangrove: 'Rhizophora mucronata propagules'
+    chili: 'Capsicum frutescens fruits', marigold: 'Tagetes erecta flower', sisal: 'Hibiscus tiliaceus leaves', pandanus: 'Pandanus tectorius fruit', mangrove: 'Rhizophora mucronata propagules', casuarina: 'Casuarina equisetifolia cones', fish_poison: 'Barringtonia asiatica fruit', purslane: 'Portulaca oleracea plant'
   };
 
   return {
     id: 'indian-ocean', name: 'Indian Ocean island', nameCz: 'Ostrov v Indickém oceánu',
     PLANTS, PIT_PLANTS, PLANT_INFO, REAL_TIME, FAMILY, FAMILY_INFO, FAMILY_NOTES, MIMICS, MIMIC_NOTE, FRUIT_SEASON, ISLAND2,
-    STEM, KEY_TRAITS, JUNGLE_PLANTS, FELL_INFO, FAUNA, FLOWERS, SUBSTITUTES, THATCH, CROWN, PHOTO, EAT_AS, COST_AS
+    STEM, KEY_TRAITS, JUNGLE_PLANTS, FELL_INFO, FAUNA, FLOWERS, SUBSTITUTES, THATCH, BACK_SHORE, TIME_UNSURE, CROWN, PHOTO, EAT_AS, COST_AS
   };
 })());

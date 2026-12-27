@@ -207,7 +207,7 @@ PS.world = (function () {
   let ghostPos = { x: 0, y: 0, z: 0 };
 
   // Split into modules (loaded before this file): terrain, models, structures3d, sky
-  const { WS, STREAM_Z0, STREAM_Z1, VOLC, VENTS, BROOK, sstep, brookMeander, brookCenter, brookWidth, brookDepth, brookG, brookBn, brookBed, brookPoolCenter, brookLocal, brookCarve, isInBrookPool, isInBrook, brookSurfaceY, STREAM_ZEND, FORDS, SP, streamT, fordAt, streamProfile, streamSurface, streamCarve, streamDepthAt, isNearSea, streamHasWater, getFords, TIDE_PERIOD, SPRING_PERIOD, TIDE_T0, HIGH_WATER, tideCache, tideAt, gameMinutes, getTideInfo, getSeaLevel, nHash, vnoise, fbm, I2, island2Height, RUIN, crateSpots, isOnIsland2, isInSpring, isInGarden2, landingPoint, coastRadiusAt, getStreamCenterX, volcanoConeHeight, getVolcanoHeight, lavaFactor, isLavaField, OBSIDIAN, isObsidianFlow, isJungle, isOnVolcano, getTerrainHeight, getSmoothHeight, getNaturalHeight, getLayoutHeight, getTerrainSlope, getBiomeAt, isInStreamChannel } = PS.terrain;
+  const { WS, STREAM_Z0, STREAM_Z1, VOLC, VENTS, BROOK, sstep, brookMeander, brookCenter, brookWidth, brookDepth, brookG, brookBn, brookBed, brookPoolCenter, brookLocal, brookCarve, isInBrookPool, isInBrook, brookSurfaceY, STREAM_ZEND, FORDS, SP, streamT, fordAt, streamProfile, streamSurface, streamCarve, streamDepthAt, isNearSea, streamHasWater, getFords, TIDE_PERIOD, SPRING_PERIOD, TIDE_T0, HIGH_WATER, tideCache, tideAt, gameMinutes, getTideInfo, getSeaLevel, nHash, vnoise, fbm, I2, island2Height, RUIN, crateSpots, isOnIsland2, isInSpring, isInGarden2, landingPoint, coastRadiusAt, getStreamCenterU, streamPoint, streamAt, streamMouth, volcPoint, toWorld, PLAN, volcanoConeHeight, getVolcanoHeight, lavaFactor, isLavaField, OBSIDIAN, isObsidianFlow, isJungle, isOnVolcano, getTerrainHeight, getSmoothHeight, getNaturalHeight, getLayoutHeight, getTerrainSlope, getBiomeAt, isInStreamChannel } = PS.terrain;
   const { rockGeoCache, rockGeo, rockMesh, blobGeoCache, blobGeo, mergeGeos, bake, grassFarGeo, crownGeos, leafShadow, frondGeo, fernGeoCache, fernGeo, grassTuftGeo, windUniform, addWind, fruitMatCache, fMat, stalkMat, hangStalk, makeFruit, herbMatCache, herbMat, createHerb3D, createFauna3D, createHybridTree3D } = PS.models;
   const { HUT_SITE_OFFSET, pileGeo, pileMats, fireFlames, getPileGeo, getPileMat, pileTokenKind, createStructureMeshGroup } = PS.structures3d;
   // Fish live only where there is visible water: the shallow reef or inside the stream's water surface.
@@ -224,7 +224,8 @@ PS.world = (function () {
   }
   /** Piles close enough to the stream or the brook to be swept away in a flood. */
   function isNearStream(x, z, margin) {
-    return (z > STREAM_Z0 - 2 && z < STREAM_ZEND && Math.abs(x - getStreamCenterX(z)) < getStreamHalfWidth(z) + margin) || isInBrook(x, z, margin);
+    const q = streamAt(x, z);
+    return (q.v > STREAM_Z0 - 2 && q.v < STREAM_ZEND && Math.abs(q.lat) < getStreamHalfWidth(q.v) + margin) || isInBrook(x, z, margin);
   }
   /** A storm throws one standing tree (preferably within 70 m of the player); its windfall fruit goes to a pile beside it. */
   function uprootRandomTree() {
@@ -296,7 +297,9 @@ PS.world = (function () {
       for (let r = 0; r < 4; r++) {   // boulders on both sides of the lip
         const sd = r < 2 ? -1 : 1, rk = rockMesh(rockM, 0.7 + (r % 2) * 0.4, r + k * 3);
         const off = brookWidth(w) * 0.9 + 0.5 + (r % 2) * 0.9, along = -0.6 - (r % 2) * 1.2;
-        rk.position.set(c.x + B.nx * sd * off + B.ux * along, getTerrainHeight(c.x + B.nx * sd * off + B.ux * along, c.z + B.nz * sd * off + B.uz * along) + 0.2, c.z + B.nz * sd * off + B.uz * along);
+        const rx = c.x + B.nx * sd * off + B.ux * along, rz = c.z + B.nz * sd * off + B.uz * along; let ry = 999;
+        for (let i = 0; i < 9; i++) ry = Math.min(ry, getTerrainHeight(rx + (i % 3 - 1) * 1.3, rz + (Math.floor(i / 3) - 1) * 1.3));   // on the cliff it rests at the lowest ground under it, not in the air
+        rk.position.set(rx, ry + 0.3, rz);
         rk.castShadow = true; scene.add(rk);
       }
     });
@@ -349,10 +352,10 @@ PS.world = (function () {
     climCache = { x, z, t: now, v }; return v;
   }
 
-  function getStreamHalfWidth(z) { return streamProfile(z).hw; }
+  function getStreamHalfWidth(v) { return streamProfile(v).hw; }
   function isInMainStreamWater(x, z) {
-    if (z < STREAM_Z0 || z > STREAM_ZEND) return false;
-    const P = streamProfile(z); return Math.abs(x - getStreamCenterX(z)) < P.hw * 0.92 && P.S > getSeaLevel() - 0.05;
+    const q = streamAt(x, z); if (q.v < STREAM_Z0 || q.v > STREAM_ZEND) return false;
+    const P = streamProfile(q.v); return Math.abs(q.lat) < P.hw * 0.92 && P.S > getSeaLevel() - 0.05;
   }
   function isInStreamWater(x, z) { return isInMainStreamWater(x, z) || isInBrook(x, z) || isInSpring(x, z); }
   /** How deep the water is where you stand (sea, stream, brook or its pool), in metres; 0 on dry ground. */
@@ -373,7 +376,7 @@ PS.world = (function () {
   function isLandForFauna(x, z) { const h = getTerrainHeight(x, z); return h > 0.42 && h < 9.0 && !isInStreamChannel(x, z); }
   function getFishSurfaceY(x, z) {
     if (isInBrookPool(x, z, 1)) return BROOK.P;
-    if (isInMainStreamWater(x, z)) return Math.max(getSeaLevel(), streamSurface(z) + (streamMesh ? streamMesh.position.y : 0));
+    if (isInMainStreamWater(x, z)) return Math.max(getSeaLevel(), streamSurface(streamAt(x, z).v) + (streamMesh ? streamMesh.position.y : 0));
     return getSeaLevel();
   }
 
@@ -418,7 +421,7 @@ PS.world = (function () {
       grass: C(0x6fa84c), grassLight: C(0x93c05c), grassDry: C(0xb2ab62), soil: C(0x8a6a46),
       forest: C(0x4f7a3a), litter: C(0x7a6040), moss: C(0x5f8c3c), humus: C(0x3f5a2e),
       jungle: C(0x3f6230), jLitter: C(0x6a5034), jMoss: C(0x4f7a35), jDark: C(0x2f4627),
-      gravel: C(0x9a9482), mud: C(0x7a6648), bankRock: C(0x8a7c64), streamSand: C(0xd2bf8c)
+      gravel: C(0x9a9482), mud: C(0x7a6648), bankRock: C(0x8a7c64), streamSand: C(0xd2bf8c), blackSand: C(0x5a5049)
     };
     const veg = new Float32Array(pos.count);   // 1 where leaf litter shows, 0 on sand and bare rock
     for (let i = 0; i < pos.count; i++) {
@@ -446,8 +449,9 @@ PS.world = (function () {
       else if (b === 'clearing') col.copy(PAL.grass).lerp(PAL.grassLight, n2 * 0.6).lerp(PAL.grassDry, Math.max(0, n1 - 0.55) * 1.7).lerp(PAL.soil, Math.max(0, n3 - 0.72) * 2);
       else col.copy(PAL.forest).lerp(PAL.litter, sstep((n2 - 0.4) * 2) * 0.6).lerp(PAL.moss, Math.max(0, n1 - 0.5) * 1.4).lerp(PAL.humus, Math.max(0, n3 - 0.68) * 1.6);
       // the stream: sandy bars downstream, grey gravel upstream, raw earth and rock on steep banks
-      if (z > STREAM_Z0 - 4 && z < STREAM_ZEND && y >= 0.3) {
-        const P = streamProfile(z), lat = Math.abs(x - getStreamCenterX(z));
+      const sa = streamAt(x, z);
+      if (sa.v > STREAM_Z0 - 4 && sa.v < STREAM_ZEND && y >= 0.3) {
+        const P = streamProfile(sa.v), lat = Math.abs(sa.lat);
         if (lat < P.hw + P.bankW + P.fpW * 0.6) {
           const bed = P.t > 0.55 ? PAL.streamSand : PAL.gravel;
           const k = lat < P.hw + 0.4 ? 1 : 1 - sstep((lat - P.hw - 0.4) / (P.bankW + P.fpW * 0.6));
@@ -455,6 +459,7 @@ PS.world = (function () {
           wetK = k;
         }
       }
+      { const bs = y > -0.45 && y < 2.2 ? PS.terrain.backShore(x, z) : 0; if (bs) col.lerp(PAL.blackSand, bs * (0.55 + n2 * 0.4) * Math.min(1, (2.2 - y) / 0.6)); }   // lava ground to dark sand by the surf
       if (ny < 0.72 && y > 0.4) col.lerp(ny < 0.5 ? PAL.bankRock : PAL.mud, Math.min(1, (0.72 - ny) * 3) * 0.8);   // steep ground: bare earth and rock
       if (y >= 0.62 && b !== 'beach' && y < 2.1 && lavaFactor(x, z) < 0.35) col.lerp(PAL.sand, Math.max(0, Math.min(1, (2.1 - y) / 0.45)) * 0.75);
       col.multiplyScalar(0.9 + 0.2 * n3);
@@ -558,27 +563,27 @@ PS.world = (function () {
 
     PS.sky.create({ scene, camera, sunLight, hemiLight });
 
-    buildTerrain(0, 0, 560, 280);
+    buildTerrain(0, 0, 640, 320);
     buildTerrain(I2.x, I2.z, 280, 140);   // the neighbouring island
 
     const sVerts = [], sIdx = [], segs = 260;
     for (let i = 0; i <= segs; i++) {   // the water surface follows the stream's falling profile; across it the bank hides the edges
-      const z = STREAM_Z0 + (i / segs) * (STREAM_ZEND - STREAM_Z0), cx = getStreamCenterX(z), P = streamProfile(z), w = P.hw * 1.04 + 0.15;
-      sVerts.push(cx - w, P.S, z, cx + w, P.S, z);
+      const v = STREAM_Z0 + (i / segs) * (STREAM_ZEND - STREAM_Z0), P = streamProfile(v), w = (P.hw * 1.04 + 0.15) * (PLAN.mirror ? -1 : 1), p = streamPoint(v, -w), q = streamPoint(v, w);   // mirrored plan: sides swapped, so the surface still faces up
+      sVerts.push(p.x, P.S, p.z, q.x, P.S, q.z);
       if (i < segs) { const a = i * 2; sIdx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
     const sGeo = new THREE.BufferGeometry();
     sGeo.setAttribute('position', new THREE.Float32BufferAttribute(sVerts, 3));
     sGeo.setIndex(sIdx); sGeo.computeVertexNormals();
-    streamMesh = new THREE.Mesh(sGeo, PS.water.makeMaterial({ mode: 'flow', flow: new THREE.Vector2(0, 0.7), alpha: 0.72, phong: { color: 0x38b6dc } }));
+    streamMesh = new THREE.Mesh(sGeo, PS.water.makeMaterial({ mode: 'flow', flow: (d => new THREE.Vector2(d.x, d.z))(toWorld(0, 0.7)), alpha: 0.72, phong: { color: 0x38b6dc } }));
     scene.add(streamMesh);
     buildBrook();
     { // stepping stones across the fords
       const ford = new THREE.MeshLambertMaterial({ map: PS.tex.getStoneTexture('granite') });
       getFords().forEach((f, k) => {
-        const P = streamProfile(f.z);
+        const P = streamProfile(f.v);
         for (let i = -3; i <= 3; i++) {
-          const x = f.x + i * P.hw / 3.2 + Math.sin(i * 2.3 + k) * 0.3, z = f.z + Math.cos(i * 1.7 + k) * 0.6, y = getTerrainHeight(x, z);
+          const o = toWorld(i * P.hw / 3.2 + Math.sin(i * 2.3 + k) * 0.3, Math.cos(i * 1.7 + k) * 0.6), x = f.x + o.x, z = f.z + o.z, y = getTerrainHeight(x, z);
           const st = rockMesh(ford, 0.42 + (i + 3) % 3 * 0.08, i + k * 7, 1.2, 0.55, 1); st.position.set(x, Math.max(y + 0.12, P.S - 0.04), z); st.castShadow = true; scene.add(st);
         }
       });
@@ -692,7 +697,7 @@ PS.world = (function () {
   function buildJungleAndLava(rand, basaltMat) {
     const dummy = new THREE.Object3D(), sp = [];
     for (let t = 0; t < 9000 && sp.length < 520; t++) {
-      const x = VOLC.x + (rand() - 0.5) * 300, z = VOLC.z + 40 + rand() * 115;
+      const { x, z } = volcPoint((rand() - 0.5) * 300, 40 + rand() * 115);
       if (!isJungle(x, z) || sp.some(p => Math.abs(p.x - x) < 3.2 && Math.abs(p.z - z) < 3.2)) continue;
       sp.push({ x, z, y: getTerrainHeight(x, z), h: 13 + rand() * 13, s: 0.8 + rand() * 0.6 });
     }
@@ -784,7 +789,7 @@ PS.world = (function () {
 
     const lavaGeo = rockGeo(4), lp = [];
     for (let t = 0; t < 12000 && lp.length < 900; t++) {
-      const x = VOLC.x + (rand() - 0.5) * 290, z = VOLC.z - 20 - rand() * 125;
+      const { x, z } = volcPoint((rand() - 0.5) * 290, -20 - rand() * 125);
       if (isLavaField(x, z) && getTerrainHeight(x, z) > 0.4) lp.push([x, z]);
     }
     const blocks = new THREE.InstancedMesh(lavaGeo, basaltMat, lp.length);
@@ -832,7 +837,7 @@ PS.world = (function () {
     ];
     kinds.forEach(kd => {
       for (let t = 0, n = 0; t < 4000 && n < kd.n; t++) {
-        const x = VOLC.x + (rand() - 0.5) * 290, z = VOLC.z + 45 + rand() * 110;
+        const { x, z } = volcPoint((rand() - 0.5) * 290, 45 + rand() * 110);
         if (!isJungle(x, z) || staticColliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r * 2 + 1.4)) continue;
         const y = getTerrainHeight(x, z), g = new THREE.Group();
         if (kd.id === 'resin') {   // tall smooth tree; amber resin beads on slashed bark
@@ -942,8 +947,12 @@ PS.world = (function () {
     return entry;
   }
 
+  const OLD_SEED = 8423; let builtSeed = 0, builtPlan = 0;
   function populateWorldEntities() {
-    let seed = 8423;
+    // Every game has its own number (worldSeed), from which plants, stones and animals get their places. Games from before the numbers use 8423.
+    builtPlan = PS.state.get().islandPlan || 1;
+    const S0 = builtSeed = PS.state.get().worldSeed || OLD_SEED, own = k => S0 === OLD_SEED ? k : (k * 31 + S0) % 2147483645 + 1;
+    let seed = S0;
     const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
     const rockMat = new THREE.MeshLambertMaterial({ map: PS.tex.getStoneTexture('granite') });
@@ -951,7 +960,8 @@ PS.world = (function () {
     const flintMat = new THREE.MeshPhongMaterial({ color: 0xd8cce0, map: PS.tex.getStoneTexture('flint'), shininess: 90, specular: 0xffffff, transparent: true, opacity: 0.92 });   // translucent milky chalcedony
     for (let i = 0; i < 90; i++) {
       const vol = i >= 50, a = rand() * Math.PI * 2, rr = 20 + rand() * 80;
-      const x = vol ? VOLC.x + Math.cos(a) * rr : (-38 + rand() * 32) * WS, z = vol ? VOLC.z + Math.sin(a) * rr : (-38 + rand() * 32) * WS, y = getTerrainHeight(x, z);
+      const u = vol ? 0 : (PLAN.ridge.u - 13 + rand() * 32) * WS, v = vol ? 0 : (PLAN.ridge.v - 15 + rand() * 32) * WS;
+      const { x, z } = vol ? { x: VOLC.x + Math.cos(a) * rr, z: VOLC.z + Math.sin(a) * rr } : toWorld(u, v), y = getTerrainHeight(x, z);
       if (y > 4.4 && VENTS.every(v => Math.hypot(x - v.x, z - v.z) > 9)) {
         const r = 1.1 + rand() * 1.3;
         const b = rockMesh(vol ? basaltMat : rockMat, r, i, 1, 1, 0.9); b.rotation.y = rand() * 6;
@@ -965,7 +975,7 @@ PS.world = (function () {
         const { x: mx, z: mz } = streamMouth();
         let n = 0;
         for (let t = 0; t < 6000 && n < 14; t++) {
-          const x = mx + (rand() - 0.5) * 80, z = mz - 30 + rand() * 38, y = getTerrainHeight(x, z);
+          const o = toWorld((rand() - 0.5) * 80, -30 + rand() * 38), x = mx + o.x, z = mz + o.z, y = getTerrainHeight(x, z);
           if (y < -0.55 || y > 0.45 || isInStreamChannel(x, z) || staticColliders.some(c => Math.hypot(c.x - x, c.z - z) < 3.2)) continue;
           const t3 = createHybridTree3D(p, rand); t3.group.position.set(x, Math.max(y, -0.3), z); t3.group.rotation.y = rand() * 6.28;
           registerWorldEntity(t3.group, 1.35, 5.4, 2.5, { nodeId: `plant_${p.id}_${n}`, kind: 'plant', id: p.id, isTree3D: true, fruitMeshes: t3.fruitMeshes, canopyMats: t3.canopyMats, basePos: t3.group.position.clone(), phase: rand() * 6.28 });
@@ -973,6 +983,7 @@ PS.world = (function () {
         }
         return;
       }
+      if (p.habitat === 'backshore') return;   // see populateBackShore
       let placed = 0, tries = 0, targetCount = p.cat === 'Core' ? 10 : 8;
       while (placed < targetCount && tries < 1200) {
         tries++;
@@ -980,7 +991,7 @@ PS.world = (function () {
         const x = isl2 ? I2.x + (rand() - 0.5) * 2 * I2.R : (rand() - 0.5) * 106 * WS, z = isl2 ? I2.z + (rand() - 0.5) * 2 * I2.R : (rand() - 0.5) * 106 * WS;
         const b = getBiomeAt(x, z), y = getTerrainHeight(x, z);
         const okBiome = isl2 ? (b === p.biome || (p.biome === 'stream' && b === 'forest') || (tries > 300 && (b === 'clearing' || b === 'forest'))) && !isInSpring(x, z) : ((b === p.biome) || (tries > 800 && y > 0.5 && y < 8.4));
-        if (okBiome && y > 0.42 && y < 9.2 && Math.hypot(x - 4 * WS, z - 37 * WS) > 4.5 && !isLavaField(x, z) && !isInStreamChannel(x, z)) {
+        if (okBiome && y > 0.42 && y < 9.2 && Math.hypot(x - PLAN.start.x, z - PLAN.start.z) > 4.5 && !isLavaField(x, z) && !isInStreamChannel(x, z)) {
           const nodeId = `plant_${p.id}_${placed}`;
           if (p.tree3D) {
             const built3D = createHybridTree3D(p, rand);
@@ -1015,7 +1026,7 @@ PS.world = (function () {
     const woodMat = new THREE.MeshLambertMaterial({ map: PS.tex.getTrunkTexture('drift') });
     const palmFrondMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });   // dead fronds: straw and brown
     for (let i = 0; i < 120; i++) {
-      const a = rand() * Math.PI * 2, r = (34 + rand() * 19) * WS;
+      const a = rand() * Math.PI * 2, r = (34 + rand() * 19) * WS * (PLAN.seed === OLD_SEED ? 1 : coastRadiusAt(a) / (56 * WS));   // the drift line follows the bays
       const x = Math.cos(a) * r, z = Math.sin(a) * r, y = getTerrainHeight(x, z);
       if (y > 0.38 && y < 3.4) {
         const mod = i % 3;
@@ -1064,7 +1075,7 @@ PS.world = (function () {
       }
     }
     // Black basalt on the lava field: heaps of loose, hand-sized stones; the big lava blocks keep clear of them (basaltSpots)
-    let bsd = 777001; const bh = () => (bsd = bsd * 16807 % 2147483647) / 2147483647;
+    let bsd = own(777001); const bh = () => (bsd = bsd * 16807 % 2147483647) / 2147483647;
     const looseMat = new THREE.MeshLambertMaterial({ map: PS.tex.getStoneTexture('basalt'), color: 0xb0a89e });
     const basaltHeap = (x, y, z, n) => {
       const mesh = new THREE.Group();
@@ -1073,15 +1084,16 @@ PS.world = (function () {
       registerWorldEntity(mesh, 0.75, 0.7, 0, { nodeId: `res_basalt_lava_${n}`, kind: 'resource', id: 'basalt', name: 'Loose Black Basalt (lava field)', basePos: mesh.position.clone() });
     };
     for (let i = 0, n = 0; i < 400 && n < 18; i++) {
-      const a = -Math.PI / 2 + (rand() - 0.5) * 1.5, r = 40 + rand() * 90, x = VOLC.x + Math.cos(a) * r, z = VOLC.z + Math.sin(a) * r, y = getTerrainHeight(x, z);
+      const a = -Math.PI / 2 + (rand() - 0.5) * 1.5, r = 40 + rand() * 90, { x, z } = volcPoint(Math.cos(a) * r, Math.sin(a) * r), y = getTerrainHeight(x, z);
       if (!isLavaField(x, z) || y < 0.6 || y > 30) continue;
       basaltHeap(x, y, z, n); n++;
     }
     for (let i = 0, n = 18; i < 600 && n < 30; i++) {   // more heaps, from their own generator: the world's sequence stays as it was
-      const a = -Math.PI / 2 + (bh() - 0.5) * 1.6, r = 35 + bh() * 95, x = VOLC.x + Math.cos(a) * r, z = VOLC.z + Math.sin(a) * r, y = getTerrainHeight(x, z);
+      const a = -Math.PI / 2 + (bh() - 0.5) * 1.6, r = 35 + bh() * 95, { x, z } = volcPoint(Math.cos(a) * r, Math.sin(a) * r), y = getTerrainHeight(x, z);
       if (!isLavaField(x, z) || y < 0.6 || y > 30) continue;
       basaltHeap(x, y, z, n); n++;
     }
+    if (S0 === OLD_SEED) seed = 1215784103;   // the lava field is shorter now: go on where the old sequence was, so nothing moves in older games
     // Common grey granite: scattered over the lowland, the ridge and the stream banks
     for (let i = 0, n = 0; i < 900 && n < 24; i++) {
       const x = (rand() - 0.5) * 110 * WS, z = (rand() - 0.5) * 110 * WS, y = getTerrainHeight(x, z);
@@ -1092,16 +1104,16 @@ PS.world = (function () {
     }
     // Purple flint nodules: weathered out on the ridge and washed into the stream gravel
     for (let i = 0, n = 0; i < 600 && n < 18; i++) {
-      let x, z;
-      if (n < 10) { const a = rand() * Math.PI * 2, r = rand() * 18 * WS; x = -25 * WS + Math.cos(a) * r; z = -23 * WS + Math.sin(a) * r; }
-      else { z = STREAM_Z0 + 10 + rand() * (STREAM_Z1 - STREAM_Z0 - 20); x = getStreamCenterX(z) + (rand() < 0.5 ? -1 : 1) * (getStreamHalfWidth(z) + 0.6 + rand() * 1.5); }
-      const y = getTerrainHeight(x, z);
+      let q;
+      if (n < 10) { const a = rand() * Math.PI * 2, r = rand() * 18 * WS; q = toWorld(PLAN.ridge.u * WS + Math.cos(a) * r, PLAN.ridge.v * WS + Math.sin(a) * r); }
+      else { const v = STREAM_Z0 + 10 + rand() * (STREAM_Z1 - STREAM_Z0 - 20); q = streamPoint(v, (rand() < 0.5 ? -1 : 1) * (getStreamHalfWidth(v) + 0.6 + rand() * 1.5)); }
+      const { x, z } = q, y = getTerrainHeight(x, z);
       if (y < 0.4 || y > 30 || isOnVolcano(x, z)) continue;
       const mesh = rockMesh(flintMat, 0.24, n + 2, 1.3, 0.8, 1); mesh.rotation.set(0, rand() * 6, 0);
       mesh.position.set(x, y + 0.14, z); mesh.castShadow = true;
       registerWorldEntity(mesh, 0.8, 1.0, 0, { nodeId: `res_flint_${n}`, kind: 'resource', id: 'flint', name: 'Chalcedony Nodule', basePos: mesh.position.clone() }); n++;
     }
-    // Obsidian: a short flow of black volcanic glass on the east flank of the volcano
+    // Obsidian: a short flow of black volcanic glass on one flank of the volcano
     const obsMat = new THREE.MeshPhongMaterial({ color: 0x121218, shininess: 160, specular: 0xb8c8ff });
     for (let i = 0, n = 0; i < 300 && n < 12; i++) {
       const a = rand() * 6.28, r = Math.sqrt(rand()) * OBSIDIAN.r * 0.85, x = OBSIDIAN.x + Math.cos(a) * r, z = OBSIDIAN.z + Math.sin(a) * r, y = getTerrainHeight(x, z);
@@ -1110,22 +1122,23 @@ PS.world = (function () {
       registerWorldEntity(mesh, 0.8, 1.0, 0, { nodeId: `res_obsidian_${n}`, kind: 'resource', id: 'obsidian', name: 'Obsidian (volcanic glass)', basePos: mesh.position.clone() }); n++;
     }
     buildJungleAndLava(rand, basaltMat);
+    if (S0 === OLD_SEED) seed = 1572625797;
     buildOverhangs(basaltMat);
     buildJungleUtilityPlants(rand);
 
     const clayMat = new THREE.MeshLambertMaterial({ color: 0xa9643c }), clayAt = [];
     for (let i = 0; i < 34; i++) {
-      const z = STREAM_Z0 + 10 + rand() * (STREAM_Z1 - STREAM_Z0 - 20), side = rand() < 0.5 ? -1 : 1;
-      const x = getStreamCenterX(z) + side * (getStreamHalfWidth(z) + 1.2 + rand() * 2.5), y = getTerrainHeight(x, z);
+      const v = STREAM_Z0 + 10 + rand() * (STREAM_Z1 - STREAM_Z0 - 20), side = rand() < 0.5 ? -1 : 1;
+      const { x, z } = streamPoint(v, side * (getStreamHalfWidth(v) + 1.2 + rand() * 2.5)), y = getTerrainHeight(x, z);
       if (y < 0.3) continue;
       const mesh = rockMesh(clayMat, 0.5, i, 1.5, 0.5, 1.1); mesh.rotation.y = rand() * 3; mesh.position.set(x, y + 0.08, z); mesh.receiveShadow = true;
       clayAt.push(mesh.position); registerWorldEntity(mesh, 0.95, 1.0, 0, { nodeId: `res_clay_${i}`, kind: 'resource', id: 'clay', name: 'Clay Bank', basePos: mesh.position.clone() });
     }
     // Granite pebbles on the stream banks: fist-sized, rounded by the water, the stones for boiling water in a coconut shell
     const pebbleMat = new THREE.MeshLambertMaterial({ map: PS.tex.getStoneTexture('granite'), color: 0x8f8a84 });
-    let psd = 424242; const pr = () => (psd = psd * 16807 % 2147483647) / 2147483647;   // own generator: the world's sequence stays as it was
+    let psd = own(424242); const pr = () => (psd = psd * 16807 % 2147483647) / 2147483647;   // own generator: the world's sequence stays as it was
     for (let i = 0, n = 0; i < 400 && n < 16; i++) {
-      const z = STREAM_Z0 + 6 + pr() * (STREAM_Z1 - STREAM_Z0 - 12), side = pr() < 0.5 ? -1 : 1, x = getStreamCenterX(z) + side * (getStreamHalfWidth(z) + 0.5 + pr() * 0.9), y = getTerrainHeight(x, z);
+      const v = STREAM_Z0 + 6 + pr() * (STREAM_Z1 - STREAM_Z0 - 12), side = pr() < 0.5 ? -1 : 1, { x, z } = streamPoint(v, side * (getStreamHalfWidth(v) + 0.5 + pr() * 0.9)), y = getTerrainHeight(x, z);
       if (y < getSeaLevel() + 0.3 || isInStreamWater(x, z)) continue;
       if (clayAt.some(c => Math.hypot(c.x - x, c.z - z) < 2.2)) continue;
       const mesh = new THREE.Group();
@@ -1133,6 +1146,8 @@ PS.world = (function () {
       mesh.position.set(x, y + 0.07, z);
       registerWorldEntity(mesh, 0.6, 0.6, 0, { nodeId: `res_pebbles_${n}`, kind: 'resource', id: 'stones', name: 'Granite Pebbles (stream bank)', basePos: mesh.position.clone() }); n++;
     }
+
+    populateBackShore(own(31337), woodMat, basaltMat);
 
     const ventRock = new THREE.MeshLambertMaterial({ color: 0x3e3733 });
     const ventGlow = new THREE.MeshBasicMaterial({ color: 0xff7a2a });
@@ -1224,6 +1239,51 @@ PS.world = (function () {
         registerWorldEntity(a3.group, 0.95, 1.45, 0.3, { nodeId: `fauna_fish_pool_${k}`, kind: 'fauna', id: 'fish', isFauna3D: true, faunaBody: a3.body, basePos: a3.group.position.clone(), curX: x, curZ: z, phase: rand() * 6.28 });
       }
     });
+    populateSurfFish(own(5501));
+  }
+
+  /** The far shore behind the volcano: plants that grow only there, common beach plants, and what the sea throws up. Its own generator: the rest of the island stays as it was. */
+  function populateBackShore(sd, woodMat, basaltMat) {
+    const rand = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+    const spot = (lo, hi, gap) => {
+      for (let t = 0; t < 900; t++) {
+        const a = (rand() - 0.5) * 2, d = 100 + rand() * 60, { x, z } = volcPoint(Math.sin(a) * d, -Math.cos(a) * d), y = getTerrainHeight(x, z);
+        if (y < lo || y > hi || PS.terrain.backShore(x, z) < 0.35 || lavaFactor(x, z) > 0.2 || taken.some(q => Math.hypot(q[0] - x, q[1] - z) < gap)) continue;
+        taken.push([x, z]); return { x, y, z };
+      }
+      return null;
+    };
+    const taken = [], P = PS.DATA.PLANTS, list = PS.DATA.BIOME.BACK_SHORE || [];
+    list.forEach(([id, count, lo, hi]) => {
+      const p = P[id]; if (!p) return;
+      for (let n = 0; n < count; n++) {
+        const q = spot(lo, hi, p.tree3D ? 5 : 3); if (!q) break;
+        const b = p.tree3D ? createHybridTree3D(p, rand) : createHerb3D(p, rand); b.group.position.set(q.x, p.tree3D ? q.y : q.y - 0.03, q.z); b.group.rotation.y = rand() * 6.28;
+        const meta = { nodeId: `plant_${id}_back_${n}`, kind: 'plant', id, isTree3D: true, fruitMeshes: b.fruitMeshes, canopyMats: b.canopyMats || null, basePos: b.group.position.clone(), phase: rand() * 6.28 };
+        if (p.tree3D) { registerWorldEntity(b.group, 1.35, 5.4, 2.5, meta); staticColliders.push({ x: q.x, z: q.z, r: 0.42 }); }
+        else registerWorldEntity(b.group, 0.85, 1.6, 0.7, Object.assign(meta, { isHerb3D: true, herbBody: b.body }));
+      }
+    });
+    for (let n = 0; n < 14; n++) {   // the current brings driftwood round to this side; pebbles of lava lie among it
+      const q = spot(0.4, 1.5, 4); if (!q) break;
+      const kind = n % 4 === 0 ? 'log' : n % 4 === 3 ? 'basalt' : 'firewood';
+      const mesh = kind === 'basalt' ? rockMesh(basaltMat, 0.42, n + 50) : new THREE.Mesh(kind === 'log' ? PS.models.driftGeo(0.23, 0.3, 3.4) : PS.models.driftGeo(0.12, 0.17, 1.65), woodMat);
+      if (kind !== 'basalt') mesh.rotation.z = Math.PI / 2; mesh.rotation.y = rand() * 3.14; mesh.position.set(q.x, q.y + 0.22, q.z); mesh.castShadow = true;
+      registerWorldEntity(mesh, 0.95, 1.2, 0, { nodeId: `res_${kind}_back_${n}`, kind: 'resource', id: kind, name: { log: 'Driftwood Log', firewood: 'Dry Driftwood', basalt: 'Black Basalt' }[kind], basePos: mesh.position.clone() });
+    }
+  }
+  /** Small fish feeding where the waves break: along every beach, close enough to wade to. */
+  function populateSurfFish(sd) {
+    const rand = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, at = [];
+    for (let t = 0; t < 1500 && at.length < 18; t++) {
+      const a = rand() * 6.28, ca = Math.cos(a), sa = Math.sin(a); let r = 330;
+      while (r > 60 && getTerrainHeight(ca * r, sa * r) < -0.44 - rand() * 0.14) r -= 0.5;
+      const x = ca * r, z = sa * r, h = getTerrainHeight(x, z);
+      if (h > -0.15 || getTerrainHeight(ca * (r - 9), sa * (r - 9)) < 0.15 || isInStreamChannel(x, z) || at.some(q => Math.hypot(q[0] - x, q[1] - z) < 25)) continue;
+      at.push([x, z]);
+      const a3 = createFauna3D('fish'); a3.group.position.set(x, getSeaLevel() - 0.08, z);
+      registerWorldEntity(a3.group, 0.95, 1.45, 0.3, { nodeId: `fauna_fish_surf_${at.length - 1}`, kind: 'fauna', id: 'fish', isFauna3D: true, faunaBody: a3.body, basePos: a3.group.position.clone(), curX: x, curZ: z, phase: rand() * 6.28 });
+    }
   }
 
   /** 'down' (felled, leaves and branches on), 'noleaves' (leaves stripped), 'nobranches' (branches cut, leaves lie beside),
@@ -1243,6 +1303,7 @@ PS.world = (function () {
   }
   function stumpFateText(id) {
     const fi = PS.DATA.FELL_INFO[id];
+    if (!fi.sprout && fi.type !== 'palm' && fi.sproutNote) return fi.sproutNote;
     if (!fi.sprout) return 'This palm grows from a single bud at the top: felled, it dies and does not sprout again.';
     return `${fi.sproutNote ? fi.sproutNote + ' ' : ''}Leafy shoots will come up from the stump in about ${fi.sprout} days, but no new fruiting plant grows from it.`;
   }
@@ -1303,7 +1364,7 @@ PS.world = (function () {
       }
     }
     if (state === 'stump' || state === 'stump+') { g.position.set(bp.x, getTerrainHeight(bp.x, bp.z), bp.z); g.rotation.y = e.visual.rotation.y; scene.add(g); return g; }
-    const L = (palm ? 7.5 : 5.5) * (fi.type === 'shrub' ? 0.3 : sc), R = (palm ? 0.15 : 0.18) * sc, y0 = Math.max(0.08, 0.25 * sc);
+    const rooted = g.children.length, L = (palm ? 7.5 : 5.5) * (fi.type === 'shrub' ? 0.3 : sc), R = (palm ? 0.15 : 0.18) * sc, y0 = Math.max(0.08, 0.25 * sc);
     const gone = fi.logs ? Math.min(1, chopped / fi.logs) : 0, R1 = (palm ? 0.2 : 0.26) * sc, Rc = R1 + (R - R1) * gone, Lt = L * (1 - gone), x0 = 0.5 * sc + L * gone;
     if (Lt > 0.01) {
       const tr = new THREE.Mesh(new THREE.CylinderGeometry(R, Rc, Lt, 10), fellMats.bark);
@@ -1327,8 +1388,33 @@ PS.world = (function () {
       const cs = fi.type === 'shrub' ? 0.45 : 1;
       for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(blobGeo(), cm); c.scale.set(1.1 * cs, 0.35 * cs, 0.9 * cs); c.position.set(L * 0.35 + k * 0.9 * cs, 0.2 * cs, 1.6 * cs); g.add(c); }
     }
+    {   // the trunk lies along the slope: neither buried in the hill nor hanging in the air
+      const ry = e.visual.rotation.y, h = t => getTerrainHeight(bp.x + Math.cos(ry) * t, bp.z - Math.sin(ry) * t), h0 = h(0), lie = new THREE.Group();
+      let tilt = Math.atan2(h(L) - h0, L); for (let t = 0.5; t < L; t += 0.5) tilt = Math.max(tilt, Math.atan2(h(t) - h0 - 0.1, t));   // resting on the highest bump
+      lie.rotation.z = Math.max(-0.7, Math.min(0.7, tilt)); g.children.slice(rooted).forEach(c => lie.add(c)); g.add(lie);
+    }
     g.position.set(bp.x, getTerrainHeight(bp.x, bp.z), bp.z); g.rotation.y = e.visual.rotation.y;
     scene.add(g); return g;
+  }
+
+  /** The whole lying tree can be aimed at, not only the place where it stood: an invisible box along its trunk and crown. */
+  function fallenPickBox(e) {
+    const g = e.fallen; if (e.fallenState === 'stump' || !g || /^stump/.test(fallenKey(e) || '')) return null;
+    const ry = g.rotation.y, at = g.position.clone(); g.rotation.y = 0; g.position.set(0, 0, 0); g.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(g), len = b.max.x - b.min.x;
+    g.rotation.y = ry; g.position.copy(at); g.updateMatrixWorld(true);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(len, Math.max(0.9, b.max.y), Math.max(1.2, b.max.z - b.min.z)), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.set((b.min.x + b.max.x) / 2, Math.max(0.9, b.max.y) / 2, (b.min.z + b.max.z) / 2).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(at); hit.rotation.y = ry;
+    hit.userData = e.hit.userData; scene.add(hit); hit.updateMatrixWorld(true); rayTargets.push(hit); return hit;
+  }
+  /** Felled trees lying within reach of the player, nearest first (for the action menu, when something else is in the way). */
+  function getFelledInReach(max = 3.5) {
+    const p = PS.state.get().player, out = [];
+    worldEntries.forEach(e => {
+      if (!e.fallenHit) return; const G = e.fallenHit.geometry.parameters, q = e.fallenHit.worldToLocal(new THREE.Vector3(p.x, e.fallenHit.position.y, p.z));
+      const d = Math.hypot(Math.max(0, Math.abs(q.x) - G.width / 2), Math.max(0, Math.abs(q.z) - G.depth / 2)); if (d <= max) out.push({ target: e.hit, dist: d });
+    });
+    return out.sort((a, b) => a.dist - b.dist);
   }
 
   function refreshNodeStates() {
@@ -1341,7 +1427,9 @@ PS.world = (function () {
       if (PS.DATA.FELL_INFO[e.id] && (e.kind === 'plant' || e.kind === 'resource')) {
         if ((e.fallenState || null) !== fk) {
           if (e.fallen) { scene.remove(e.fallen); e.fallen = null; }
-          if (fk) e.fallen = buildFallenTree(e, fk);
+          if (e.fallenHit) { scene.remove(e.fallenHit); rayTargets.splice(rayTargets.indexOf(e.fallenHit), 1); e.fallenHit = null; }
+          if (fk) { e.fallen = buildFallenTree(e, fk); e.fallenHit = fallenPickBox(e); }
+          e.hit.userData.fallen = e.fallen;   // the crosshair is tested against what lies there, not against the tree that stood
           e.fallenState = fk; e.visual.visible = !fs;
         }
       }
@@ -1630,8 +1718,6 @@ PS.world = (function () {
   /* ---------- Fringing coral reef: corals in the shallows, cone snails on the reef flat, hidden stonefish ---------- */
   const reefCells = new Set(), reefSpots = [];
   const reefKey = (x, z) => `${Math.floor(x / 4)}_${Math.floor(z / 4)}`;
-  /** Where the stream's banks meet the sea. */
-  function streamMouth() { let z = STREAM_Z0; while (z < STREAM_ZEND && getTerrainHeight(getStreamCenterX(z) + getStreamHalfWidth(z) + 3, z) > 0.2) z += 1; return { x: getStreamCenterX(z), z }; }
   function isOnReef(x, z) { return reefCells.has(reefKey(x, z)); }
   function buildReef() {
     let seed = 9133; const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -2028,7 +2114,7 @@ PS.world = (function () {
   /** Where the ray really meets the visible shape of a target (not its invisible pick volume), or Infinity. */
   const _exact = [];
   function exactDistance(hitObj) {
-    const v = hitObj.userData.visual; if (!v || !v.visible) return Infinity;
+    const v = hitObj.userData.fallen || hitObj.userData.visual; if (!v || !v.visible) return Infinity;
     _exact.length = 0; raycaster.intersectObject(v, true, _exact);
     for (const h of _exact) {   // hidden parts (fruit not ripe, flowers out of season) do not count
       if (h.object.isLine || h.object.isPoints) continue;   // strings and specks: a ray "hits" them a metre off
@@ -2039,13 +2125,27 @@ PS.world = (function () {
     }
     return Infinity;
   }
+  /** Geckos and spiders are small and never keep still on the walls and under the roof: aiming close to one is enough,
+      unless something stands clearly in front of it. */
+  function smallAnimalNear(bestD) {
+    let got = null, off = 1;
+    if (!_p3) { _box = new THREE.Box3(); _c3 = new THREE.Vector3(); _p3 = new THREE.Vector3(); }
+    [geckoPool, spiderPool].forEach(pool => pool.forEach(e => {
+      if (!e.visual.visible || e.hit.userData.inactive || e.hit.userData.depleted) return;
+      const d = raycaster.ray.origin.distanceTo(e.visual.getWorldPosition(_c3)); if (d > raycaster.far || d > bestD + 1.3) return;
+      raycaster.ray.closestPointToPoint(_c3, _p3); const o = _p3.distanceTo(_c3) / Math.max(0.32, d * 0.065);   // about 4 degrees round the crosshair
+      if (o < off) { off = o; got = { object: e.hit, distance: d }; }
+    }));
+    return got;
+  }
   function pickHit(hits) {
     const ok = hits.filter(h => !h.object.userData.depleted && !h.object.userData.inactive);
-    if (!ok.length) return null;
+    if (!ok.length) return smallAnimalNear(Infinity);
     // Precise first: the target whose visible shape the crosshair is actually on, nearest first. Aiming higher or lower
     // picks the roof over the fire rather than the fire, a fruit above a pile rather than the pile, and so on.
     let best = null, bestD = Infinity; const seen = new Set();
     ok.forEach(h => { if (seen.has(h.object)) return; seen.add(h.object); const d = exactDistance(h.object); if (d < bestD) { bestD = d; best = h; } });
+    const small = smallAnimalNear(bestD); if (small) return small;
     if (best) return { object: best.object, distance: bestD };
     // Nothing hit exactly: the old forgiving pick, so small things near the crosshair can still be taken
     const animal = ok.find(h => h.object.userData.tight && h.object.userData.visual && h.object.userData.visual.visible);
@@ -2055,7 +2155,7 @@ PS.world = (function () {
     let near = ok[0], nearD = Infinity; seen.clear();
     ok.forEach(h => {
       if (seen.has(h.object)) return; seen.add(h.object);
-      const v = h.object.userData.visual; if (!v) { if (nearD > 1e6) { near = h; nearD = 1e6; } return; }
+      const v = h.object.userData.fallen || h.object.userData.visual; if (!v) { if (nearD > 1e6) { near = h; nearD = 1e6; } return; }
       _box.setFromObject(v); if (_box.isEmpty()) return;
       raycaster.ray.closestPointToPoint(_box.getCenter(_c3), _p3);
       const d = _box.distanceToPoint(_p3) + h.distance * 0.02;   // a hair's preference for the nearer one
@@ -2067,6 +2167,8 @@ PS.world = (function () {
 
   function syncFromState() {
     const s = PS.state.get(); if (!s || !camera) return;
+    if (builtSeed && ((s.worldSeed || OLD_SEED) !== builtSeed || (s.islandPlan || 1) !== builtPlan)) { if (PS.main.rebuildFor(s)) return; s.worldSeed = builtSeed; s.islandPlan = builtPlan; }   // another island: the page builds it anew
+    if (s.player.ashore) { delete s.player.ashore; Object.assign(s.player, PLAN.start); }   // a new game: you lie where this island's sea threw you
     lyingAt = null;   // a loaded game starts on your feet (lying down sets it again right after)
     if (PS.input && PS.input.syncCameraTargets) PS.input.syncCameraTargets();
     rebuildBuiltStructures(); rebuildPiles(); refreshNodeStates();
@@ -2111,7 +2213,7 @@ PS.world = (function () {
     setLying, getLying: () => lyingAt, exploredAt,
     getMoonPhase: () => PS.sky.getMoonPhase(),
     init, update, movePlayer, syncFromState, rebuildBuiltStructures, rebuildPiles, refreshNodeStates, applyCustomTexture,
-    getStreamCenterX, getTerrainHeight, getBiomeAt, isInStreamChannel, isInStreamWater, isFishWater, getNearbyFauna, getSurfaceAt, waterDepthAt,
+     getTerrainHeight, getBiomeAt, isInStreamChannel, isInStreamWater, isFishWater, getNearbyFauna, getSurfaceAt, waterDepthAt,
     startGhostBuild, cancelGhostBuild, rotateGhost, confirmGhostBuild,
     isGhostActive: () => !!ghostType, getCurrentTarget: () => (targetOverride ? { target: targetOverride, dist: 2 } : { target: currentTarget, dist: currentTargetDist }),
     /** Run fn as if obj were the object in the crosshair (right-click menu on an object under the free mouse cursor). */
@@ -2121,9 +2223,9 @@ PS.world = (function () {
     raycastFromNDC, getWorldPlantDots, getScene: () => scene, getCamera: () => camera, streamMouth,
     spiderGuide, getOverhangs: () => overhangs, setGraphics, getGraphics: () => ({ level: gfxLevel, auto: gfxAuto, fps: Math.round(fpsAcc.fps), label: GFX[gfxLevel].label }), isOnReef, batMorningDrop, getRoost: () => { const r = getRoost(); return r ? { id: r.id, x: r.basePos.x, z: r.basePos.z } : null; },
     nearestJungleTree: (x, z, maxR) => { let best = null; jungleGiants.forEach((p, i) => { const d = Math.hypot(p.x - x, p.z - z); if (d <= maxR && (!best || d < best.dist)) best = { i, x: p.x, z: p.z, dist: d, low: i % 3 === 0, leafy: i % 3 === 1 }; }); return best; },
-    WS, VOLC, VENTS, HUT_SITE_OFFSET, STREAM_Z0, STREAM_Z1, isOnVolcano, isLavaField, isJungle, getStreamHalfWidth,
+    WS, VOLC, VENTS, OBSIDIAN, streamPoint, streamAt, places: PS.terrain.places, mapFrame: PS.terrain.mapFrame, HUT_SITE_OFFSET, STREAM_Z0, STREAM_Z1, isOnVolcano, isLavaField, isJungle, getStreamHalfWidth,
     getSeaLevel, getTideInfo, getFords, isNearSea, streamHasWater, HIGH_WATER, I2, isOnIsland2, landingPoint, crateSpots, island2Height,
-    getEntriesOfKind: kind => worldEntries.filter(e => e.kind === kind), streamDepthAt, getNearestFibre, STREAM_ZEND,
+    getFelledInReach, getEntriesOfKind: kind => worldEntries.filter(e => e.kind === kind), streamDepthAt, getNearestFibre, STREAM_ZEND,
     checkPitSite, getFelledState, getStumpSprout, stumpFateText, stumpStatusText, sproutsDue, getMicroclimate, getBrookPath, getBrookFalls, isNearStream, uprootRandomTree,
     getFaunaPositions: id => worldEntries.filter(e => e.kind === 'fauna' && e.id === id).map(e => ({ x: e.curX, z: e.curZ })),
     getResourcePositions: id => worldEntries.filter(e => e.kind === 'resource' && e.id === id).map(e => ({ x: e.visual.position.x, z: e.visual.position.z })),

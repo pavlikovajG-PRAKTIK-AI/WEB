@@ -63,7 +63,7 @@ PS.story = (function () {
     PS.sim.advanceMinutes(20, { exertion: 0.2 });
     l.crateOpened = true; l.map = true; l.diary = true;
     PS.state.addItem('sailcloth', 1, 0, 'pack'); PS.state.addItem('cordage', 4, 0, 'pack'); PS.state.addItem('bottle', 1, 0, 'pack');
-    s.gear.adze = true; s.gear.hooks = true; s.gear.machete = true; s.gear.steelMachete = true;
+    s.gear.adze = true; PS.state.giveHooks(true); s.gear.machete = true; s.gear.steelMachete = true;
     s.vitals.morale = Math.min(100, s.vitals.morale + 15);
     PS.state.saveGame(); if (PS.world) PS.world.refreshNodeStates(); snd('discover');
     const at = PS.world.crateSpots()[l.spot].where;

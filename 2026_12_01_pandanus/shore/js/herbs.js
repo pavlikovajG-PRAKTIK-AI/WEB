@@ -257,6 +257,14 @@
           if (k % 4 === 2) { const fl = at.clone().add(out(la + 2.8, 0.05, 0.17)); stem('#8a5a5a', [at, fl], 0.004, 0.003, 4); funnel('#d860a8', '#8a2a6a', 0.06, fl); }
         }
       }
+    } else if (id === 'purslane') {   // a flat mat: juicy red stems forking from one root, thick little spoon leaves at the joints
+      for (let r = 0; r < 9; r++) {
+        const a = r * 0.698 + R(-0.15, 0.15), L = R(0.34, 0.56), pts = [V(0, 0.02, 0), out(a, L * 0.4, 0.045), out(a + R(-0.2, 0.2), L, R(0.05, 0.11))], curve = new THREE.CatmullRomCurve3(pts), ends = [[pts[2], a]];
+        stem('#a8524a', pts, 0.013, 0.007, 7);
+        [0.4, 0.62, 0.8].forEach((u, k) => { const at = curve.getPoint(u), b = a + (k % 2 ? 0.9 : -0.9), to = at.clone().add(out(b, R(0.1, 0.19), R(0.02, 0.05))); stem('#b0604e', [at, at.clone().lerp(to, 0.5).add(V(0, 0.012, 0)), to], 0.008, 0.005, 6); ends.push([to, b]);
+          [1.4, -1.4].forEach(d => leaf('spoon', '#6aa04a', 0.038, R(0.06, 0.08), -0.008, a + d, R(1.0, 1.35), at, 0.006)); });
+        ends.forEach(([at, b], i) => { for (let k = 0; k < 6; k++) leaf('spoon', k % 3 ? '#6aa04a' : '#7fb258', 0.04, R(0.06, 0.085), -0.008, b + k * 1.05, R(0.95, 1.4), at, 0.006); if ((r + i) % 3 === 0) flower('#f2d02e', '#e8a820', 0.018, at.clone().add(V(0, 0.022, 0)), 5, 0.35); });
+      }
     } else if (id === 'alocasia') {   // thick upright stem ringed with leaf scars; huge arrow leaves held up to the sky
       stem('#9a8a6a', [V(0, -0.02, 0), V(0.02, 0.45, 0.01), V(0.05, 0.92, 0.02)], 0.11, 0.075, 12);
       for (let k = 0; k < 6; k++) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.105 - k * 0.005, 0.009, 6, 16), M.fMat('#7a6a4a')); c.rotation.x = Math.PI / 2; c.position.set(0.02, 0.14 + k * 0.13, 0.01); body.add(c); }

@@ -6,6 +6,19 @@ window.PS = window.PS || {};
 PS.main = (function () {
   let animTime = 0, lastFrameMs = 0, walkBob = 0, lastStepPhase = 0, hudTickAcc = 0, saveTickAcc = 0, booted = false;
 
+  /* A game with another island number needs another world: the page saves, reloads and goes on where it was, without the intro page. */
+  let next = null;
+  const AFTER = 'ps_after_reload';
+  function after(what) { next = what; }
+  /** Reload for the island of game s. False when the browser cannot keep the game over a reload (storage off or full). */
+  function rebuildFor(s) {
+    PS.state.saveGame();
+    if (PS.state.getSavedSeed() !== `${s.worldSeed || 8423}/${s.islandPlan || 1}`) return false;
+    try { sessionStorage.setItem(AFTER, JSON.stringify(next || { kind: 'loaded', text: '' })); } catch (e) { /* only the message is lost */ }
+    location.reload(); return true;
+  }
+  function takeAfter() { try { const t = sessionStorage.getItem(AFTER); sessionStorage.removeItem(AFTER); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+
   async function boot() {
     if (booted) return;
     booted = true;
@@ -16,9 +29,11 @@ PS.main = (function () {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
 
     const loaded = PS.state.loadGame();
-    let awaySummary = null;
-    if (!loaded) {
-      PS.state.set(PS.state.createInitial('hard'));
+    let awaySummary = null; const came = takeAfter();
+    if (!loaded) PS.state.set(PS.state.createInitial('hard'));
+    { const g = PS.state.get(); PS.terrain.build(g.islandPlan === 2 ? g.worldSeed : PS.terrain.FIRST); }   // the shape of the land, before anything asks about it
+    if (!loaded || (came && came.kind === 'new')) {
+      PS.state.keepSeed(PS.state.get().worldSeed);
     } else {
       const s = PS.state.get();
       if (s.offlineAdvance && s.lastSavedEpoch) {
@@ -61,7 +76,10 @@ PS.main = (function () {
       PS.ui.openModal('awayModal');
     }
     };
-    PS.ui.showIntro(afterIntro);
+    if (came && loaded) {
+      if (came.kind === 'new') PS.ui.openModal('newGameModal'); else if (came.kind === 'shipwreck') PS.ui.showShipwreck();
+      if (came.text) PS.ui.showToast(came.text);
+    } else PS.ui.showIntro(afterIntro);
 
     lastFrameMs = performance.now();
     requestAnimationFrame(loop);
@@ -109,5 +127,5 @@ PS.main = (function () {
     saveTickAcc += dt; if (saveTickAcc >= 12) { saveTickAcc = 0; PS.state.saveGame(); }
   }
 
-  return { boot };
+  return { boot, after, rebuildFor };
 })();

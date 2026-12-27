@@ -389,6 +389,19 @@ PS.models = (function () {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), fMat('#7a5a32')); cap.position.y = -0.04; g.add(cap);
       const pr = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.009, 0.42, 6), fMat(i % 2 ? '#5f7a34' : '#6f8a3a')); pr.position.y = -0.27; g.add(pr); hangStalk(g, 0.03); return g;
     }
+    if (id === 'casuarina') {   // a small woody cone with rows of open valves
+      hangStalk(g, 0.04); const m = new THREE.Mesh(bumpy(0.036, 1, 1.4, 30, 0.16), fMat(i % 3 ? '#7a5a3a' : '#8a8a4a')); m.position.y = -0.06; g.add(m); return g;
+    }
+    if (id === 'fish_poison') {   // square-based lantern: rounded edges, narrowing to two sepals at the tip
+      hangStalk(g, 0.08); const geo = new THREE.SphereGeometry(0.1, 24, 16), at = geo.attributes.position;
+      for (let v = 0; v < at.count; v++) {
+        const x = at.getX(v), y = at.getY(v), z = at.getZ(v), t = (y + 0.1) / 0.2, a = Math.atan2(z, x), c = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), k = (1 / Math.pow(c, 0.75)) * (0.62 + 0.42 * t);
+        at.setXYZ(v, x * k, y * 1.05, z * k);
+      }
+      geo.computeVertexNormals(); const m = new THREE.Mesh(geo, fMat(i % 3 ? '#8a9a48' : '#8a6a42')); m.position.y = -0.16; g.add(m);
+      [-1, 1].forEach(sd => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 6), fMat('#6a7a3a')); s.scale.set(1, 0.5, 0.7); s.position.set(sd * 0.018, -0.268, 0); g.add(s); });
+      return g;
+    }
     if (id === 'thespesia') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), fMat(i % 2 ? '#f2d02e' : '#6a7a3a')); m.scale.set(1, 0.7, 1); g.add(m); return g; }
     if (id === 'dragonfruit') {   // magenta egg with broad green-tipped scales
       const m = new THREE.Mesh(latheGeo([[0, -0.11], [0.05, -0.095], [0.082, -0.04], [0.082, 0.025], [0.06, 0.08], [0.025, 0.11], [0, 0.115]]), fMat('#d8357a')); g.add(m);
@@ -745,14 +758,29 @@ PS.models = (function () {
     });
     return { wood: mergeGeos(wood), cores: mergeGeos(cores), lite: lite.length ? mergeGeos(lite) : null, cards: mergeGeos(cards), clusters };
   }
+  /** Beach she-oak: one straight trunk to the very top, thin rising branches all the way up, and veils of fine twigs hanging from them. */
+  function sheOakGeos(H, W, rand) {
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z), one = new THREE.Matrix4(), lx = (rand() - 0.5) * 0.7, lz = (rand() - 0.5) * 0.7;
+    const trunkAt = t => V3(lx * t * t, H * t - 0.2 * (1 - t), lz * t * t), wood = [[taper([0, 0.3, 0.6, 0.85, 1].map(trunkAt), 0.2, 0.02, 16, 10), one]], cards = [], clusters = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), n = 21;
+    const veil = (at, sz) => { const y = rand() * 3.14; for (let k = 0; k < 2; k++) { q.setFromEuler(e.set((rand() - 0.5) * 0.25, y + k * 1.57, 0)); m.compose(at, q, V3(sz, sz * 1.15, sz)); cards.push([new THREE.PlaneGeometry(1, 1).translate(0, -0.12, 0), m.clone()]); } };
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), a = i * 2.4 + rand() * 0.5, from = trunkAt(0.27 + u * 0.68), L = W * (0.42 + 0.58 * Math.sin(Math.PI * Math.min(1, 0.32 + u * 0.68))) * (1 - u * 0.45) * (0.85 + rand() * 0.3);
+      const pt = (t, up) => V3(from.x + Math.cos(a) * L * t, from.y + up, from.z + Math.sin(a) * L * t), pts = [from, pt(0.5, L * 0.34), pt(1, L * 0.42)], c = new THREE.CatmullRomCurve3(pts);
+      wood.push([taper(pts, 0.05 * (1.15 - u * 0.7), 0.012, 7, 6), one]);
+      [0.45, 0.75, 1].forEach(t => veil(c.getPoint(t), (1.35 - u * 0.45) * (0.8 + rand() * 0.35)));
+      if (i % 2 === 0) clusters.push({ c: c.getPoint(0.85), r: 0.45, fy: 0.8 });
+    }
+    veil(trunkAt(1).add(V3(0, 0.1, 0)), 0.9); veil(trunkAt(0.95), 1.0);
+    return { wood: mergeGeos(wood), cores: null, cards: mergeGeos(cards), clusters };
+  }
   function leafyCrown(p, rand, group, canopyMats, trunk, trunkH) {
     const [type, H, W, nLimb] = crownOf(p.id);
     const leafHex = /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : '#3e7f3c';
     group.remove(trunk);   // the crown brings its own curved, forking trunk
-    const g = crownGeos(type, H, W, nLimb, rand);
+    const g = p.id === 'casuarina' ? sheOakGeos(H, W, rand) : crownGeos(type, H, W, nLimb, rand);
     const WIND = 0.0045;   // the crown sways as one (wood, core and leaves), the leaves also flutter
     const woodMesh = new THREE.Mesh(g.wood, shared('wood', () => addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getBarkTexture() }), WIND))); woodMesh.castShadow = true; group.add(woodMesh);
-    const coreMesh = new THREE.Mesh(g.cores, shared('core' + leafHex, () => addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getFoliageTexture(leafHex) }), WIND))); coreMesh.castShadow = true; group.add(coreMesh);
+    const coreMesh = g.cores && new THREE.Mesh(g.cores, shared('core' + leafHex, () => addWind(new THREE.MeshLambertMaterial({ map: PS.tex.getFoliageTexture(leafHex) }), WIND))); if (coreMesh) { coreMesh.castShadow = true; group.add(coreMesh); }
     const cardTex = PS.tex.getCanopyCardTexture(p, false);
     const cardMat = addWind(new THREE.MeshLambertMaterial({ map: cardTex, alphaTest: 0.35, transparent: true, side: THREE.DoubleSide }), WIND, 0.05);
     canopyMats.push(cardMat);

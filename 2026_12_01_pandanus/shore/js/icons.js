@@ -473,8 +473,11 @@ PS.icons = (function () {
       `<path d="M8 3 C22 8 22 24 8 29" fill="none" stroke="#5b4630" stroke-width="2.6"/><path d="M8 3 V29" fill="none" stroke="#e8dcc0" stroke-width=".9"/>` +
       rod('M4 16 L27 16', '#a5c86a', 1.4) + `<path d="M26 13.5 L30 16 L26 18.5Z" fill="#5b4630"/>`,
     tool_hooks:
-      `<path d="M16 3 V18 C16 24 9 24 9 19 L11.5 20.5" fill="none" stroke="#e8dcc0" stroke-width="2"/><path d="M16 3 C20 1 26 4 27 9" fill="none" stroke="#c9a66b" stroke-width="1.1"/>` +
-      `<path d="M20 22 C20 27 26 27 26 23 L24 24" fill="none" stroke="#e8dcc0" stroke-width="1.8"/>`,
+      rod('M24 3 L24 29', '#8cb559', 3.4) + `<ellipse cx="24" cy="15" rx="5" ry="7" fill="#c9a66b"/>` +
+      `<path d="M19.6 12 Q24 14 28.4 12 M19 15 Q24 17 29 15 M19.6 18 Q24 20 28.4 18" fill="none" stroke="#7c5a2e" stroke-width="1.1"/>` +
+      `<path d="M23 4 C17 1 11 3 11 9" fill="none" stroke="#8a6a3c" stroke-width="1.3"/>` +
+      `<path d="M11 9 V20 C11 28 2.5 28 3 20 L3.4 16.5 L6 20" fill="none" stroke="#3a2a1c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M11 8.5 V12" fill="none" stroke="#c9a66b" stroke-width="3.4"/>`,
     tool_grater:
       `<path d="M7 27 L24 5 L28 8 L11 30Z" fill="#5b5446"/>` + dots([[12, 24], [15, 20.5], [18, 16.5], [21, 12.5], [24, 9], [14, 26], [17, 22], [20, 18], [23, 14]], .9, '#1e1a16'),
     tool_pot:

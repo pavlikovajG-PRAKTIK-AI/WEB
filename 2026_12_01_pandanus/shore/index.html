@@ -106,14 +106,14 @@
   <!-- MINI LOG -->
   <div id="miniLog"></div>
 
-  <!-- BOTTOM CENTER TOOLBELT (1-8) & MENU BAR -->
+  <!-- BOTTOM CENTER TOOLBELT (1-9) & MENU BAR -->
   <div class="hud-bottom-center">
     <div class="menu-bar hud-interactive" id="menuBar">
       <button class="btn btn-sm" onclick="PS.ui.openModal('invModal','pack')" title="Backpack &amp; Storage (B)">🎒<span class="mb-l"> Pack (B)</span></button>
       <button class="btn btn-sm" onclick="PS.ui.openModal('invModal','tools')" title="Craft &amp; Cook (C)">🛠️<span class="mb-l"> Craft (C)</span></button>
       <button class="btn btn-sm" onclick="PS.ui.openModal('homesteadModal','ecology')" title="Homestead, 3D Building &amp; Pest Ecology (H)">🏡<span class="mb-l"> Homestead (H)</span></button>
       <button class="btn btn-sm" onclick="PS.ui.openModal('guideModal')" title="Botanical Field Guide (G)">📖<span class="mb-l"> Guide (G)</span></button>
-      <button class="btn btn-sm" onclick="PS.ui.openModal('mapModal')" title="Island Minimap (M)">🗺️<span class="mb-l"> Map (M)</span></button>
+      <button class="btn btn-sm" onclick="PS.ui.openModal('mapModal')" title="Island Map (M)">🗺️<span class="mb-l"> Map (M)</span></button>
       <button class="btn btn-sm" onclick="PS.ui.whereAmI()" title="Lost? Where you are, and the way to camp, fresh water and the sea (O)">📍<span class="mb-l"> Where am I? (O)</span></button>
       <button class="btn btn-sm" onclick="PS.ui.requestNewGame()" title="Start a new game: the current one is saved first (N)">✨<span class="mb-l"> New (N)</span></button>
       <button class="btn btn-sm" onclick="PS.ui.showIntro()" title="About Pandanus Shore: the idea and the aims of the game (U)">🌴<span class="mb-l"> About (U)</span></button>
@@ -140,7 +140,7 @@
     </div>
   </div>
 
-  <!-- BOTTOM RIGHT TOOLBELT (1-8) -->
+  <!-- BOTTOM RIGHT TOOLBELT (1-9) -->
   <div class="hud-bottom-right"><div class="toolbelt hud-interactive" id="toolbeltBar"></div></div>
 
   <div id="handOverlay"><canvas id="handCanvas" width="160" height="150"></canvas></div>
@@ -202,7 +202,7 @@
           You are washed ashore on a lonely island in the Indian Ocean, once a colonial plantation. Survive by knowing your plants: study them with the magnifier, learn their English names and features, tell food from deadly look-alikes, and build a self-sustaining homestead.
           Walk with <strong>W / S / Z / A / D</strong> or <strong>Arrows</strong> (<code>Z</code> = backward for IBM/QWERTZ).
           Look fluently with your mouse or press <strong>P / Double-Click</strong> for 360° Pointer Lock.
-          <strong>Left-Click</strong> collects/uses tool • <strong>Right-Click</strong> shows what you can do with the object • <strong>Wheel / 1–8</strong> switch tools • <strong>Tab</strong> takes an item from the Backpack in hand • <strong>I</strong> studies specimens • <strong>F1</strong> what to do now? • <strong>F2</strong> controls &amp; guide • <strong>F</strong> Fullscreen.
+          <strong>Left-Click</strong> collects/uses tool • <strong>Right-Click</strong> shows what you can do with the object • <strong>Wheel / 1–9</strong> switch tools • <strong>Tab</strong> takes an item from the Backpack in hand • <strong>I</strong> studies specimens • <strong>F1</strong> what to do now? • <strong>F2</strong> controls &amp; guide • <strong>F</strong> Fullscreen.
         </p>
         <div class="diff-card" data-d="easy" onclick="PS.ui.selectDiff('easy')">
           <div class="card-title"><span>🌿 Easy (Balanced — Forgiving)</span><span class="badge badge-easy">Relaxed</span></div>
@@ -215,6 +215,10 @@
         <div class="diff-card" data-d="extreme" onclick="PS.ui.selectDiff('extreme')">
           <div class="card-title"><span>🔥 Extremely Hard (Deep Physiology &amp; Logistics)</span><span class="badge badge-extreme">Expert</span></div>
           <div class="card-desc">Adds Vitamin C (scurvy), Electrolytes (midday sweat loss), finite lighter gas (10%/strike — then strike flint on the knife, carry fire from the volcano, or bank embers in the Basalt Fire Pit), rain-extinguished open fires, mandatory water purification, and food preservation.<br>⏳ Close to real time: crops grow in real time, trees at a third of it (mango ~2.3 years). You live by foraging: never fell a food tree.</div>
+        </div>
+        <div class="card" style="margin-top:10px;">
+          <label class="card-title" for="islandNumber" style="gap:10px;align-items:center;flex-wrap:wrap;"><span>🏝️ Island number</span><input id="islandNumber" type="number" autocomplete="off" min="1" max="999999" step="1" inputmode="numeric" placeholder="new island" style="width:150px;font:inherit;padding:5px 8px;border-radius:7px;border:1.5px solid #6d7a66;background:#fff;color:#1e2720;"></label>
+          <div class="card-desc">Leave it empty and you are washed ashore on a new island: its coastline, volcano, stream and fords are different, and so are the places where plants grow and the season you arrive in. Type in the number of another game (it stands under the map) to play on the same island.</div>
         </div>
         <div class="row space-between" style="margin-top:12px;">
           <button class="btn" onclick="PS.ui.loadFromDisk()">📂 Load game from disk</button>
@@ -229,6 +233,7 @@
     <div class="modal-box">
       <div class="modal-head">
         <h2 id="inspectTitle">Specimen Inspection</h2>
+        <span class="text-size"><button class="btn btn-sm" onclick="PS.ui.textSize(-1)" title="Smaller text" aria-label="Smaller text">A−</button><button class="btn btn-sm" onclick="PS.ui.textSize(1)" title="Larger text" aria-label="Larger text">A+</button></span>
         <button class="btn btn-sm" onclick="PS.ui.closeModal('inspectModal')">✕</button>
       </div>
       <div class="modal-body" id="inspectBody"></div>
@@ -240,6 +245,7 @@
     <div class="modal-box">
       <div class="modal-head">
         <h2>🎒 Backpack, Storage, Cooking &amp; Crafting</h2>
+        <span class="text-size"><button class="btn btn-sm" onclick="PS.ui.textSize(-1)" title="Smaller text" aria-label="Smaller text">A−</button><button class="btn btn-sm" onclick="PS.ui.textSize(1)" title="Larger text" aria-label="Larger text">A+</button></span>
         <button class="btn btn-sm" onclick="PS.ui.closeModal('invModal')">✕</button>
       </div>
       <div class="modal-body" id="invBody"></div>
@@ -251,6 +257,7 @@
     <div class="modal-box">
       <div class="modal-head">
         <h2>🏡 Homestead, 3D Building, Farming &amp; Pest Ecology</h2>
+        <span class="text-size"><button class="btn btn-sm" onclick="PS.ui.textSize(-1)" title="Smaller text" aria-label="Smaller text">A−</button><button class="btn btn-sm" onclick="PS.ui.textSize(1)" title="Larger text" aria-label="Larger text">A+</button></span>
         <button class="btn btn-sm" onclick="PS.ui.closeModal('homesteadModal')">✕</button>
       </div>
       <div class="modal-body" id="homesteadBody"></div>
@@ -262,6 +269,7 @@
     <div class="modal-box">
       <div class="modal-head">
         <h2>📖 Botanical &amp; Fauna Field Guide</h2>
+        <span class="text-size"><button class="btn btn-sm" onclick="PS.ui.textSize(-1)" title="Smaller text" aria-label="Smaller text">A−</button><button class="btn btn-sm" onclick="PS.ui.textSize(1)" title="Larger text" aria-label="Larger text">A+</button></span>
         <button class="btn btn-sm" onclick="PS.ui.closeModal('guideModal')">✕</button>
       </div>
       <div class="modal-body" id="guideBody"></div>
@@ -270,24 +278,28 @@
 
   <!-- ISLAND MINIMAP MODAL ('M') -->
   <div class="modal-backdrop" id="mapModal">
-    <div class="modal-box">
+    <div class="modal-box map-box">
       <div class="modal-head">
-        <h2>🗺️ Island Ecological Minimap</h2>
+        <h2>🗺️ Island Ecological Map</h2>
         <button class="btn btn-sm" onclick="PS.ui.closeModal('mapModal')">✕</button>
       </div>
-      <div class="modal-body">
-        <div id="mapCanvasWrap">
-          <canvas id="mapCanvas" width="460" height="460"></canvas>
-          <div class="row center-row" style="font-size:0.73rem;">
-            <span class="tag tag-gold">▲ You</span>
-            <span class="tag"><b style="color:#ffae42">■</b> Camp Structures</span>
-            <span class="tag"><b style="color:#c9a66b">▲</b> Ground Piles</span>
-            <span class="tag"><b style="color:#56b9ec">━</b> Freshwater Stream</span>
-            <span class="tag tag-good">● Mastered Flora</span>
-            <span class="tag tag-gold">● Observed Flora</span>
-            <span class="tag">● Unknown Flora</span>
+      <div class="modal-body map-body">
+        <div>
+          <div id="mapFrame">
+            <canvas id="mapCanvas"></canvas>
+            <div id="mapMarks"></div>
+            <div class="map-tools">
+              <button class="btn" onclick="PS.map.zoom(0.6)" title="Zoom in">＋</button>
+              <button class="btn" onclick="PS.map.zoom(1.67)" title="Zoom out">－</button>
+              <button class="btn" onclick="PS.map.all()">Whole map</button>
+              <button class="btn" onclick="PS.map.camp()">Camp</button>
+              <button class="btn" onclick="PS.map.me()">Me</button>
+            </div>
           </div>
+          <div id="mapInfo"></div>
+          <div id="mapIslandNo" class="card-desc" style="margin-top:6px;user-select:text;" hidden></div>
         </div>
+        <div id="mapLegend"></div>
       </div>
     </div>
   </div>
@@ -308,26 +320,25 @@
     <div class="modal-box modal-md">
       <div class="modal-head">
         <h2 id="structTitle">Homestead Structure</h2>
+        <span class="text-size"><button class="btn btn-sm" onclick="PS.ui.textSize(-1)" title="Smaller text" aria-label="Smaller text">A−</button><button class="btn btn-sm" onclick="PS.ui.textSize(1)" title="Larger text" aria-label="Larger text">A+</button></span>
         <button class="btn btn-sm" onclick="PS.ui.closeModal('structModal')">✕</button>
       </div>
       <div class="modal-body" id="structBody"></div>
     </div>
   </div>
 
-  <!-- TORTOISE NAMING MODAL -->
+  <!-- PET NAMING MODAL -->
   <div class="modal-backdrop" id="petModal">
     <div class="modal-box modal-xs">
       <div class="modal-head">
-        <h2>🐢 Befriended Island Tortoise!</h2>
+        <h2 id="petNameTitle">🐢 Befriended Island Tortoise!</h2>
         <button class="btn btn-sm" onclick="PS.ui.closeModal('petModal')">✕</button>
       </div>
       <div class="modal-body">
-        <p class="card-desc intro-copy">
-          Your gentle tortoise companion now trusts you completely and will relocate to roam peacefully near your homestead camp, lifting your morale each day. Choose a name:
-        </p>
+        <p class="card-desc intro-copy" id="petNameText"></p>
         <div class="row">
-          <input type="text" id="petNameInput" class="field-input" maxlength="20" value="Shelly" style="flex:1">
-          <button class="btn btn-active" onclick="PS.ui.saveTortoiseName()">Save Name</button>
+          <input type="text" id="petNameInput" class="field-input" maxlength="20" autocomplete="off" aria-labelledby="petNameTitle" onkeydown="if(event.key==='Enter')PS.ui.savePetName()" style="flex:1">
+          <button class="btn btn-active" onclick="PS.ui.savePetName()">Save Name</button>
         </div>
       </div>
     </div>
@@ -402,7 +413,7 @@
             <div class="card-title">🖱️ Interaction &amp; Tools</div>
             <div class="card-desc">
               <strong>Left-Click:</strong> Harvest, hunt, drink, place structure, or use held tool<br>
-              <strong>Right-Click:</strong> menu of everything you can do with the object (offer food to tame an animal, harvest, fell…) • <strong>Mouse wheel / 1–8:</strong> switch tool • <strong>Tab:</strong> take a plant to sow or a branch from the Backpack in hand • <strong>F1:</strong> advisor: what to do now, with pros, cons and consequences<br>
+              <strong>Right-Click:</strong> menu of everything you can do with the object (offer food to tame an animal, harvest, fell…) • <strong>Mouse wheel / 1–9:</strong> switch tool • <strong>Tab:</strong> take a plant to sow or a branch from the Backpack in hand • <strong>F1:</strong> advisor: what to do now, with pros, cons and consequences<br>
               <strong>I:</strong> 2-Stage Botanical Study on object in sight<br>
               <strong>E:</strong> Collect / use only what is in sight (same as Left-Click). Harvest always goes to the Backpack first; eat from the Backpack (B)<br>
               <strong>Sowing:</strong> Backpack (B) → <strong>🌱 Take in hand to sow</strong> on a mastered plant → aim at an empty garden bed → <strong>E</strong>. <strong>Q / Esc</strong> puts the plant back<br>
@@ -410,7 +421,7 @@
               <strong>Walking:</strong> normal pace 1.4 m/s, Space runs; while you walk, your steps and the clock both run 2.5 times faster than in reality; heavy load, poor condition and uphill slopes slow you, very steep slopes cannot be climbed straight up<br>
               <strong>T:</strong> Break dead branches (fruit trees) or dry twigs (cassava, calamansi, sea hibiscus) → Dry Wood; cut leaves from coconut palms &amp; bananas → Palm &amp; Banana Leaves. Knife 2×, Machete 3×; each plant gives again after 3 days. Fruit stays for E<br>
               <strong>R:</strong> Rest: lie down and sleep right where you stand, at night until dawn, by day a 2-hour nap (other lengths: 😴 Rest). A lit fire beside you warms you; under the fire's rain cover you also stay dry. Eat and drink from the Backpack (B)<br>
-              <strong>B / C / H / G / M:</strong> Pack/Storage, Craft, Homestead, Guide, Minimap
+              <strong>B / C / H / G / M:</strong> Pack/Storage, Craft, Homestead, Guide, Map
             </div>
           </div>
           <div class="card">
@@ -470,6 +481,7 @@
 <script src="js/ui-inventory.js"></script>
 <script src="js/ui-homestead.js"></script>
 <script src="js/ui-panels.js"></script>
+<script src="js/ui-map.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 

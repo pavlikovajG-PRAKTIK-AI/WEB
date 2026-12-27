@@ -27,6 +27,9 @@ PS.ship = (function () {
     return mouthC;
   }
 
+  /** Compass direction of the open sea off the stream mouth, where ships pass. */
+  const side = () => { const g = geo(); return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((Math.atan2(g.ux, -g.uz) * 180 / Math.PI + 360) % 360) / 45) % 8]; };
+
   /** The ship's state in the save; created on first use. */
   function S() {
     const s = PS.state.get(); if (!s) return null;
@@ -50,7 +53,7 @@ PS.ship = (function () {
     if (sh.phase === 'none') {
       if (s.day < sh.next || (s.day === sh.next && s.minuteOfDay / 60 < (sh.hour || 0))) return;
       sh.phase = 'passing'; sh.t0 = now(); sh.dir = Math.random() < 0.5 ? 1 : -1;
-      PS.ui.showToast(night() ? '🚢 A light far out at sea, low on the horizon to the south: a ship passing the island. Light a fire (or hold a burning branch) so the lookout sees you!' : '⛵ A sail on the horizon to the south: a ship passing the island! Light a fire or hold a burning branch so the lookout sees you.');
+      PS.ui.showToast(night() ? `🚢 A light far out at sea, low on the horizon to the ${side()}: a ship passing the island. Light a fire (or hold a burning branch) so the lookout sees you!` : `⛵ A sail on the horizon to the ${side()}: a ship passing the island! Light a fire or hold a burning branch so the lookout sees you.`);
       snd('discover');
     } else if (sh.phase === 'passing') {
       if (signalling()) {

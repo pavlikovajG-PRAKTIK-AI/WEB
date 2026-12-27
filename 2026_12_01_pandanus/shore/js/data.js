@@ -54,6 +54,7 @@ PS.DATA = (function () {
   /** One line for the player: the game time against the real time. */
   function timeNote(p, diff = curDiff()) {
     const g = scaleDays(p.realGrow, diff), r = scaleDays(p.realRegrow, diff);
+    const unsure = (B.TIME_UNSURE || {})[p.id]; if (unsure) return `⏳ Time in the game: ${g} d to the first crop, then every ${r} d. ${unsure}.`;
     return `⏳ Time is compressed: here ${g} d to the first harvest (in reality ${realLabel(p.realGrow)}), then every ${r} d (in reality every ${realLabel(p.realRegrow)}).`;
   }
   Object.entries(FAMILY).forEach(([id, f]) => { if (PLANTS[id]) PLANTS[id].family = f; });
@@ -166,7 +167,7 @@ PS.DATA = (function () {
     { id: 'flintSpear', name: 'Obsidian-Tipped Spear', desc: 'Upgrades the Bamboo Spear: an obsidian point knapped from volcanic glass, set in resin and bound with rattan. Razor sharp but brittle. It still takes one animal per thrust, but it goes in more easily: 10 minutes less per catch. Knapping can cut your fingers.', cost: { obsidian: 1, glue: 1, rattan: 1 }, tool: 'flintSpear', needGear: 'spear', mins: 30, knap: true },
     { id: 'obsidianBlades', name: 'Obsidian Flakes (×3)', desc: 'Strike flakes off an obsidian core with a basalt hammerstone: three razor-sharp blades for fine cutting and scraping (they blunt and break quickly). Knapping can cut your fingers.', cost: { obsidian: 1, basalt: 1 }, out: { obsidian_flake: 3 }, mins: 20, knap: true },
     { id: 'bow', name: 'Peach Palm Bow & Arrows', desc: 'Bow of hard, springy peach palm wood, bamboo arrows with sharpened palm-wood points. Hunts small game from cover: +1 meat, quicker.', cost: { chonta: 2, bamboo: 1, cordage: 2 }, tool: 'bow', mins: 90 },
-    { id: 'hooks', name: 'Thorn Hooks & Line', desc: 'Hooked rattan thorns on a cordage line. Fish from the shore or stream bank without a spear: 2 fish per catch.', cost: { thorns: 3, cordage: 2 }, tool: 'hooks', mins: 25 },
+    { id: 'hooks', name: 'Thorn Hooks & Line', desc: 'Hooked rattan thorns on a cordage line. Take them in your hand and fish from the shore or stream bank: 2 fish per catch. Thorns grow blunt and snap: the set lasts for 10 catches.', cost: { thorns: 3, cordage: 2 }, tool: 'hooks', mins: 25 },
     { id: 'grater', name: 'Spiny Root Grater', desc: 'The spiny stilt root of the Walking Palm is a ready-made rasp. Needed to grate cassava into flour.', cost: { spiny_root: 1 }, tool: 'grater', mins: 15 },
     { id: 'shape_pot', name: 'Shape a Clay Pot', desc: 'Coil stream clay mixed with sand into a pot. It must then dry for two days in the shade and out of the rain (Elevated Storage rack, or a ground pile under a roof) before firing, or the steam inside the clay cracks it.', cost: { clay: 2 }, out: { raw_pot: 1 }, mins: 50 },
     { id: 'pot', name: 'Fire the Clay Pot', desc: 'Warm the dry pot slowly at the edge of the fire, then bury it in the embers for hours (open firing). Needed for soups, salt and mashes.', cost: { dry_pot: 1, firewood: 3 }, needFire: true, tool: 'pot', mins: 180 },
