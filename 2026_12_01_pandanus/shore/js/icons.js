@@ -266,6 +266,12 @@ PS.icons = (function () {
       `<path d="M6 24 L9 11 L17 5 L26 10 L27 21 L17 28Z" fill="#16161c"/><path d="M10 13 L17 7 L24 11 M12 20 L18 12" fill="none" stroke="#6a6a80" stroke-width="1"/>` + hl(14, 11, 3, 1.2),
     obsidian_flake:
       [0, 1, 2].map(i => `<path d="M${5 + i * 8} 26 L${8 + i * 8} 8 L${11 + i * 8} 26Z" fill="#22222c"/><path d="M${8 + i * 8} 10 L${9 + i * 8} 24" stroke="#7a7a92" stroke-width=".8"/>`).join(''),
+    driftwood_log:
+      `<rect x="4" y="11" width="22" height="11" rx="4" fill="#b3a690"/><path d="M11 11.5 L9 6.5 L12.5 7 L14 11.5Z" fill="#a39680"/><ellipse cx="26" cy="16.5" rx="3.4" ry="5.5" fill="#d9cfbc"/><ellipse cx="26" cy="16.5" rx="1.6" ry="2.8" fill="none" stroke="#948770" stroke-width=".8"/>` +
+      `<path d="M7 14.5 Q13 13 20 14.5 M9 19 Q15 17.8 22 19" fill="none" stroke="#857862" stroke-width=".9"/>`,
+    dry_log:
+      `<rect x="4" y="11" width="22" height="11" rx="2" fill="#b08a5c"/><ellipse cx="26" cy="16.5" rx="3.4" ry="5.5" fill="#ecd3a2"/><ellipse cx="26" cy="16.5" rx="1.6" ry="2.8" fill="none" stroke="#a87a48" stroke-width=".8"/>` +
+      `<path d="M23.6 16.5 H28.4 M26 12.6 V20.4" stroke="#8a6038" stroke-width=".7"/><path d="M7 14 H20 M9 19 H22 M6 16.6 H13" stroke="#7a5630" stroke-width=".9"/>`,
     log:
       `<rect x="4" y="11" width="22" height="11" rx="2" fill="#8a6038"/><ellipse cx="26" cy="16.5" rx="3.4" ry="5.5" fill="#d8b27a"/><ellipse cx="26" cy="16.5" rx="1.6" ry="2.8" fill="none" stroke="#a87a48" stroke-width=".8"/>` +
       `<path d="M7 14 H20 M9 19 H22" stroke="#5e3b1a" stroke-width=".9"/>`,
@@ -541,6 +547,10 @@ PS.icons = (function () {
       `<path d="M1 26 q3.75 -3 7.5 0 t7.5 0 t7.5 0 t7.5 0" fill="none" stroke="#56b9ec" stroke-width="1.6"/>` +
       [10.5, 13.5, 16.5, 19.5, 22.5].map(y => `<rect x="3" y="${y}" width="26" height="2.8" rx="1.4" fill="#c9b86a" stroke="#7d6e34" stroke-width=".7"/>`).join('') +
       `<path d="M8 10 V25.5 M24 10 V25.5" fill="none" stroke="#6b4a2b" stroke-width="1.3"/>`,
+    struct_raft_log:
+      `<path d="M1 26 q3.75 -3 7.5 0 t7.5 0 t7.5 0 t7.5 0" fill="none" stroke="#56b9ec" stroke-width="1.6"/>` +
+      [9, 14.5, 20].map(y => `<rect x="2.5" y="${y}" width="27" height="5.2" rx="2.6" fill="#b3a690" stroke="#6f6450" stroke-width=".8"/>`).join('') +
+      `<path d="M9 8 V26 M23 8 V26" fill="none" stroke="#6b4a2b" stroke-width="1.6"/>`,
     struct_canoe:
       `<path d="M1 26 q3.75 -3 7.5 0 t7.5 0 t7.5 0 t7.5 0" fill="none" stroke="#56b9ec" stroke-width="1.6"/>` +
       rod('M10 18 L10 10 M22 18 L22 10', '#9a7148', 1.2) + rod('M6 10 H27', '#c9b86a', 1.6) +
@@ -560,7 +570,7 @@ PS.icons = (function () {
   };
 
   const ITEM_COLORS = {
-    firewood: '#8a6038', wet_wood: '#5a4a36', stones: '#9a9a94', basalt: '#2e2e31', flint: '#c9b8d8', obsidian: '#16161c', obsidian_flake: '#2a2a34', clay: '#b0683c', palm_fronds: '#9cb84e', green_leaves: '#5f9a3e', log: '#8a6a44', cordage: '#c9a66b', sea_salt: '#eef3f5',
+    firewood: '#8a6038', wet_wood: '#5a4a36', stones: '#9a9a94', basalt: '#2e2e31', flint: '#c9b8d8', obsidian: '#16161c', obsidian_flake: '#2a2a34', clay: '#b0683c', palm_fronds: '#9cb84e', green_leaves: '#5f9a3e', log: '#8a6a44', driftwood_log: '#b3a690', dry_log: '#b08a5c', cordage: '#c9a66b', sea_salt: '#eef3f5',
     raw_water: '#7aa38a', clean_water: '#56b9ec', cooked_rice: '#f4f1e0', cooked_taro: '#b4a2b8', cooked_cassava: '#f1dd8a',
     cooked_breadfruit: '#8a5a33', cooked_shoots: '#e9dfa3', cooked_fish: '#c9843f', cured_fish: '#f4e6dc', cooked_crab: '#f08a3c',
     cooked_meat: '#a5592c', smoked_fish: '#8a4b25', smoked_meat: '#7a2f1e', dried_fruit: '#e8902f', sugared_fruit: '#f2b04a',

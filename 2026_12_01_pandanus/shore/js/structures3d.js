@@ -127,6 +127,33 @@ PS.structures3d = (function () {
     });
   }
 
+  /** A dry driftwood trunk for the raft, lying along y: slightly uneven girth, ends worn round by the sea, grain running lengthwise. */
+  function raftLogGeo() {
+    return cached('raftlog', () => {
+      const len = 3.8, g = new THREE.CylinderGeometry(0.25, 0.27, len, 28, 40), p = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), t = y / len, e = Math.max(0, (Math.abs(t) - 0.44) / 0.06);
+        const k = (1 + 0.035 * Math.sin(a * 3 + t * 5) + 0.02 * Math.sin(a * 5 - t * 11)) * Math.sqrt(1 - 0.55 * e * e);
+        p.setXYZ(i, x * k, y, z * k); uv.setXY(i, uv.getX(i) * 2, uv.getY(i));
+      }
+      g.computeVertexNormals(); return g;
+    });
+  }
+  let driftTex = null;
+  /** Sun-bleached wood: pale grey-brown with fine lengthwise cracks. */
+  function driftTexture() {
+    if (driftTex) return driftTex;
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    let seed = 71; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    g.fillStyle = '#cfc4b1'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 260; i++) {
+      const x = rnd() * 256, y = rnd() * 256, l = 30 + rnd() * 130, w = 0.6 + rnd() * 1.8;
+      g.strokeStyle = ['rgba(110,96,76,0.35)', 'rgba(240,234,220,0.4)', 'rgba(150,136,114,0.35)', 'rgba(84,72,56,0.4)'][i % 4]; g.lineWidth = w;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (rnd() - 0.5) * 10, y + l / 2, x + (rnd() - 0.5) * 6, y + l); g.stroke();
+    }
+    driftTex = new THREE.CanvasTexture(c); driftTex.wrapS = driftTex.wrapT = THREE.RepeatWrapping; return driftTex;
+  }
+
   function getPileGeo(kind) {
     if (pileGeo[kind]) return pileGeo[kind];
     let g;
@@ -149,7 +176,7 @@ PS.structures3d = (function () {
   function pileTokenKind(id) {
     const def = PS.state.getItemDef(id);
     if (id === 'firewood' || id === 'wet_wood') return 'log';
-    if (id === 'log') return 'timber';
+    if (id === 'log' || id === 'dry_log' || id === 'driftwood_log') return 'timber';
     if (id === 'chonta') return 'cane';
     if (id === 'green_leaves') return 'frond';
     if (id === 'bamboo' || id === 'sugarcane') return 'cane';
@@ -491,6 +518,15 @@ PS.structures3d = (function () {
       pole(V(-0.95, 1.65, 0), V(0.95, 1.65, 0), 0.04, woodMat, group, 93);
       const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 4), new THREE.MeshLambertMaterial({ color: 0xc9a66b })); rope.position.y = 1.2; group.add(rope);
       const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.2, 10), woodMat); bucket.position.y = 0.72; group.add(bucket);
+    } else if (type === 'raft_log' || (type === 'raft' && bData.logs)) {   // three driftwood logs under two lashed cross-poles, a paddle on top
+      const bleached = new THREE.MeshLambertMaterial({ map: driftTexture(), color: 0xc2b6a4 }), cord = new THREE.MeshLambertMaterial({ color: 0xc9a66b });
+      [[-0.6, 0.05, 0.4], [0, -0.06, 2.1], [0.6, 0.04, 4.4]].forEach(([x, z, turn]) => mesh(raftLogGeo(), bleached, group, x, 0.28, z).rotation.set(Math.PI / 2, turn, 0));
+      [-1.05, 1.05].forEach((z, k) => {   // each cord goes right round the log and over the cross-pole
+        pole(V(-0.98, 0.58, z), V(0.98, 0.58, z), 0.05, woodMat, group, 21 + k);
+        [-0.6, 0, 0.6].forEach(x => [-0.06, -0.02, 0.02, 0.06].forEach(d => { const c = lashing(0.32, cord, group, x, 0.315, z + d); c.scale.x = 0.94; }));
+      });
+      pole(V(0.1, 0.69, -1.3), V(0.5, 0.69, 0.75), 0.032, woodMat, group, 17);
+      const blade = mesh(cached('blade', () => new THREE.SphereGeometry(1, 16, 8)), woodMat, group, 0.57, 0.69, 1.07); blade.scale.set(0.14, 0.02, 0.36); blade.rotation.y = 0.19;
     } else if (type === 'raft') {   // bamboo canes lashed side by side, two cross-bars, a paddle on top
       for (let i = 0; i < 11; i++) { mesh(caneGeo(0.078, 4.2), bambooMat, group, (i - 5) * 0.16, 0.12, ((i * 7) % 5 - 2) * 0.04).rotation.x = Math.PI / 2; }
       [-1.4, 0, 1.4].forEach(z => { mesh(caneGeo(0.052, 1.9), bambooMat, group, 0, 0.22, z).rotation.z = Math.PI / 2;
@@ -502,8 +538,8 @@ PS.structures3d = (function () {
       // the log is hollowed step by step: a whole log, then a deeper and deeper shell
       const inside = woodMat.clone(); inside.side = THREE.DoubleSide;
       mesh(hullGeo(st >= 3 ? 1 : 0), inside, hull);
-      if (st >= 1 && st < 3) {   // charred groove
-        const char = mesh(cached('char', () => new THREE.SphereGeometry(1, 18, 10)), new THREE.MeshLambertMaterial({ color: 0x1e1a16 }), hull, 0, 0.815, 0); char.scale.set(0.2, 0.04, 1.1 * st);
+      if (st >= 1 && st < 3) {   // the groove: charred by embers, or pale where the axe has cut
+        const char = mesh(cached('char', () => new THREE.SphereGeometry(1, 18, 10)), new THREE.MeshLambertMaterial({ color: bData.groove === 'hewn' ? 0xd9b27c : 0x1e1a16 }), hull, 0, 0.815, 0); char.scale.set(0.2, 0.04, 1.1 * st);
       }
       if (st >= 4) {   // outrigger: two bamboo booms and a float
         [-1.2, 1.2].forEach(z => { mesh(caneGeo(0.048, 2.6), bambooMat, hull, 1.2, 0.78, z).rotation.z = Math.PI / 2; pole(V(2.4, 0.3, z), V(2.4, 0.76, z), 0.035, woodMat, hull, z * 3); });

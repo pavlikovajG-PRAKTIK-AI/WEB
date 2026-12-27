@@ -1257,7 +1257,9 @@ PS.world = (function () {
   function fallenKey(e) {
     const fs = getFelledState(e.nodeId); if (!fs) return null;
     const sp = fs === 'stump' && getStumpSprout(e.nodeId, e.id);
-    return sp && sp.leafy ? 'stump+' : fs;
+    if (sp && sp.leafy) return 'stump+';
+    const cut = fs !== 'stump' && (PS.state.get().trunkCut || {})[e.nodeId];
+    return cut ? `${fs}#${cut}` : fs;   // the trunk gets shorter as it is chopped up
   }
   /** True when a stump has put out shoots since the world was last drawn (checked as time passes). */
   function sproutsDue() {
@@ -1265,6 +1267,7 @@ PS.world = (function () {
   }
   const fellMats = {};
   function buildFallenTree(e, state) {
+    const chopped = +(state.split('#')[1] || 0); state = state.split('#')[0];
     if (!fellMats.bark) { fellMats.bark = new THREE.MeshLambertMaterial({ map: PS.tex.getBarkTexture() }); fellMats.cut = new THREE.MeshLambertMaterial({ color: 0xd9b98a }); fellMats.frond = new THREE.MeshLambertMaterial({ map: PS.tex.getPalmFrondTexture(), alphaTest: 0.4, side: THREE.DoubleSide }); }
     const fi = PS.DATA.FELL_INFO[e.id], g = new THREE.Group(), palm = fi.type === 'palm', bp = e.basePos;
     const sc = fi.type === 'shrub' ? 0.35 : (e.id === 'papaya' ? 0.7 : 1), sH = fi.type === 'shrub' ? 0.18 : 0.45;
@@ -1301,8 +1304,12 @@ PS.world = (function () {
     }
     if (state === 'stump' || state === 'stump+') { g.position.set(bp.x, getTerrainHeight(bp.x, bp.z), bp.z); g.rotation.y = e.visual.rotation.y; scene.add(g); return g; }
     const L = (palm ? 7.5 : 5.5) * (fi.type === 'shrub' ? 0.3 : sc), R = (palm ? 0.15 : 0.18) * sc, y0 = Math.max(0.08, 0.25 * sc);
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(R, (palm ? 0.2 : 0.26) * sc, L, 10), fellMats.bark);
-    tr.rotation.z = Math.PI / 2; tr.position.set(L / 2 + 0.5 * sc, y0, 0); tr.castShadow = true; g.add(tr);
+    const gone = fi.logs ? Math.min(1, chopped / fi.logs) : 0, R1 = (palm ? 0.2 : 0.26) * sc, Rc = R1 + (R - R1) * gone, Lt = L * (1 - gone), x0 = 0.5 * sc + L * gone;
+    if (Lt > 0.01) {
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(R, Rc, Lt, 10), fellMats.bark);
+      tr.rotation.z = Math.PI / 2; tr.position.set(x0 + Lt / 2, y0, 0); tr.castShadow = true; g.add(tr);
+      if (gone) { const face = new THREE.Mesh(new THREE.CircleGeometry(Rc, 14), fellMats.cut); face.rotation.y = -Math.PI / 2; face.position.set(x0 - 0.002, y0, 0); g.add(face); }
+    }
     const leaves = state === 'down' || state === 'nobranches', branches = fi.fw > 0 && (state === 'down' || state === 'noleaves');
     const pc = PS.DATA.PLANTS[e.id] && PS.DATA.PLANTS[e.id].color, cm = new THREE.MeshLambertMaterial({ map: PS.tex.getFoliageTexture(/^#[0-9a-f]{6}$/i.test(pc || '') ? pc : '#3f7a35') });
     const end = L + 0.5 * sc;

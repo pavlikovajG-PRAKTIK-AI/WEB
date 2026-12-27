@@ -220,6 +220,7 @@ PS.input = (function () {
   function actionT() {
     if (PS.world.isGhostActive()) return;
     const tgt = PS.world.getCurrentTarget().target, d = tgt && tgt.userData;
+    if (d && trunkLogs(d) > 0) return chopTrunk(d);
     if (canCutJungleLeaves(d)) return cutJungleLeaves(d);
     if (!d || d.kind !== 'plant') { PS.audio.play('deny'); PS.ui.setMiniLog('T: aim at a tree or bush to break dead branches or cut large leaves. In the rainforest, T cuts big understorey leaves for thatch.'); return; }
     if (PS.world.getFelledState(d.nodeId)) { PS.audio.play('deny'); PS.ui.setMiniLog('This plant is felled: press L with the knife (leaves) or the machete (branches).'); return; }
@@ -235,6 +236,27 @@ PS.input = (function () {
     PS.state.addItem(info.out, info.qty, 0, 'pack'); PS.state.depleteNode(nid, 3);
     PS.audio.play(info.out === 'firewood' ? 'chop' : 'collect');
     PS.ui.setMiniLog(`${info.verb}: ${info.qty}× ${PS.state.itemName(info.out)} from ${PS.state.getDisplayName(p.id)} (${info.mins}m${tool.id === 'machete' || tool.id === 'knife' ? ' • ' + tool.short : ''}).`, info.out);
+    PS.state.saveGame(); PS.ui.updateHUD();
+  }
+
+  const WET_PER_LOG = 5, CHOP_MINS = 40;
+  /** Logs still in the trunk of a tree that lies on the ground, felled by the axe or thrown by a storm (0: standing, a stump, or no timber). */
+  function trunkLogs(d) {
+    const fi = d && (d.kind === 'plant' || d.kind === 'resource') && PS.DATA.FELL_INFO[d.id], st = fi && PS.world.getFelledState(d.nodeId);
+    return st && st !== 'stump' ? Math.max(0, fi.logs - ((PS.state.get().trunkCut || {})[d.nodeId] || 0)) : 0;
+  }
+  /** T on a lying tree: the axe chops one log's length of the green trunk into Wet Wood. */
+  function chopTrunk(d) {
+    const s = PS.state.get(), phys = PS.sim.getPhysiologyMods();
+    if (!s.gear.axe) { PS.audio.play('deny'); PS.ui.setMiniLog('🪓 Chopping up a trunk needs the Basalt Axe.'); return; }
+    if (!phys.canDoHeavyWork) { PS.ui.setMiniLog(`⚠️ ${phys.heavyWorkReason}`); PS.audio.play('warn'); return; }
+    if (packFull('wet_wood')) return;
+    handSwing = 1.0; PS.sim.advanceMinutes(CHOP_MINS, { exertion: 0.5 });
+    if (!s.trunkCut) s.trunkCut = {}; s.trunkCut[d.nodeId] = (s.trunkCut[d.nodeId] || 0) + 1;
+    PS.state.addItem('wet_wood', WET_PER_LOG, 0, 'pack');
+    const left = trunkLogs(d);
+    PS.world.refreshNodeStates(); PS.audio.play('chop');
+    PS.ui.setMiniLog(`🪓 Chopped a length of the trunk into ${WET_PER_LOG}× Wet Wood (${CHOP_MINS}m). Green wood is full of sap: let it dry out of the rain before you burn it. ${left ? `The trunk still holds ${left} log${left > 1 ? 's' : ''}.` : 'The trunk is used up: it gives no more logs.'}`, 'wet_wood');
     PS.state.saveGame(); PS.ui.updateHUD();
   }
 
@@ -283,9 +305,10 @@ PS.input = (function () {
     handSwing = 1.0;
     const mins = part === 'leaves' ? fi.leafMins : fi.branchMins;
     PS.sim.advanceMinutes(mins, { exertion: part === 'leaves' ? 0.22 : 0.5 });
-    const got = [part === 'leaves' ? fi.leaves : ['firewood', fi.fw]];
+    const got = [part === 'leaves' ? fi.leaves : ['wet_wood', fi.fw]];   // fresh branches are full of sap
     const done = part === 'leaves' ? !left.branches : !left.leaves;
-    if (done) { if (fi.logs) got.push(['log', fi.logs]); fi.extra.forEach(x => got.push(x)); }
+    const logs = trunkLogs(d);   // what the axe has not chopped into Wet Wood
+    if (done) { if (logs) got.push(['log', logs]); fi.extra.forEach(x => got.push(x)); }
     // what is cut off falls to the ground to the side of the trunk (not between you and the tree); pick it up with E
     const bp = d.basePos || { x: s.player.x, z: s.player.z }, pdx = s.player.x - bp.x, pdz = s.player.z - bp.z, pl = Math.hypot(pdx, pdz) || 1;
     let px = bp.x - pdz / pl * 2.6 + pdx / pl * 0.6, pz = bp.z + pdx / pl * 2.6 + pdz / pl * 0.6;
@@ -295,9 +318,9 @@ PS.input = (function () {
     s.felled[d.nodeId] = done ? 'stump' : (part === 'leaves' ? 'noleaves' : 'nobranches');
     PS.world.refreshNodeStates(); PS.audio.play(part === 'leaves' ? 'collect' : 'chop');
     const list = got.map(([id, q]) => `${q}× ${PS.state.itemName(id)}`).join(' + ');
-    const next = done ? `${fi.logs ? 'The clean trunk gives its logs (far too heavy to carry: you drag them one at a time). ' : ''}${fi.note ? fi.note + ' ' : ''}Only the stump is left.`
+    const next = done ? `${logs ? 'The clean trunk gives its logs (far too heavy to carry: you drag them one at a time); they dry in a week. ' : ''}${fi.note ? fi.note + ' ' : ''}Only the stump is left.`
       : (part === 'leaves' ? 'Next: the machete for the branches.' : 'Next: the knife for the leaves.');
-    PS.ui.setMiniLog(`${part === 'leaves' ? '🍃 Stripped the leaves' : '🪓 Cut off the branches'} (${mins}m, ${tool.short}): ${list} lie on the ground (E on the pile picks them up). ${next}`, got[got.length - 1][0]);
+    PS.ui.setMiniLog(`${part === 'leaves' ? '🍃 Stripped the leaves' : '🪓 Cut off the branches'} (${mins}m, ${tool.short}): ${list} lie on the ground (E on the pile picks them up). ${part === 'branches' ? 'The fresh wood is wet: out of the rain it dries in 2 days. ' : ''}${next}`, got[got.length - 1][0]);
     PS.state.saveGame(); PS.ui.updateHUD();
   }
 
@@ -759,14 +782,14 @@ PS.input = (function () {
       if ((d.id === 'stones' || d.id === 'basalt' || d.id === 'clay' || d.id === 'log') && !phys.canDoHeavyWork) { PS.ui.setMiniLog(`⚠️ ${phys.heavyWorkReason}`); PS.audio.play('warn'); return; }
       const fast = tool.id === 'machete' && !['stones', 'basalt', 'flint', 'obsidian', 'clay', 'log'].includes(d.id), mins = d.id === 'log' ? 25 : (fast ? 15 : 20), qty = (d.id === 'flint' || d.id === 'obsidian' || d.id === 'log') ? 1 : (fast ? 3 : 2);
       const soaked = d.id === 'firewood' && s.weather === 'Tropical Rainstorm';   // driftwood lying on the ground is wet in the rain; dead branches cut from a standing tree stay dry
-      PS.sim.advanceMinutes(mins, { exertion: 0.24 }); PS.state.addItem(soaked ? 'wet_wood' : d.id, qty, 0, 'pack');
+      PS.sim.advanceMinutes(mins, { exertion: 0.24 }); PS.state.addItem(soaked ? 'wet_wood' : d.id === 'log' ? 'driftwood_log' : d.id, qty, 0, 'pack');
       if (soaked) { PS.state.depleteNode(d.nodeId, 3.0); PS.world.refreshNodeStates(); PS.audio.play('chop'); PS.ui.setMiniLog(`Collected ${qty}× Wet Wood (${mins}m): driftwood lying in the rain is soaked. It dries in 2 days out of the rain. Dead branches cut from a standing tree stay dry even now.`, 'wet_wood'); PS.state.saveGame(); PS.ui.updateHUD(); return; }
       if (d.id === 'log') {   // driftwood logs wash ashore one at a time: the next one 3 days after the last one queued
         const wn = s.worldNodes || {}, now = PS.state.getCurrentTotalDays();
         const last = Object.keys(wn).filter(k => k.indexOf('res_log_') === 0 && k !== d.nodeId).reduce((m, k) => Math.max(m, wn[k]), now);
         const days = last + 3 - now; PS.state.depleteNode(d.nodeId, days);
         PS.world.refreshNodeStates(); PS.audio.play('chop');
-        PS.ui.setMiniLog(`You drag the driftwood log behind you (${mins}m): a hundred kilos of timber, one at a time and slowly. Take it to a building site or the beach. The sea washes one log ashore every 3 days: this spot gets a new one in ~${days.toFixed(1)}d.`, 'log');
+        PS.ui.setMiniLog(`You drag the driftwood log behind you (${mins}m): a hundred kilos of dry timber, one at a time and slowly. Take it to a building site or the beach: three of these make a raft. The sea washes one log ashore every 3 days: this spot gets a new one in ~${days.toFixed(1)}d.`, 'driftwood_log');
         PS.state.saveGame(); PS.ui.updateHUD(); return;
       }
       PS.state.depleteNode(d.nodeId, 3.0); PS.world.refreshNodeStates(); PS.audio.play('chop');
@@ -858,6 +881,6 @@ PS.input = (function () {
   return {
     canCutJungleLeaves, cutJungleLeaves, jungleTreeOffer, waterRoom: () => Math.max(0, waterCapacity() - waterHeld()), soakFoot, climbPalm, fillContainers, catchMoths, askSpider,
     init, updateCamera, syncCameraTargets, clearHeldKeys, togglePointerLock, toggleFullscreen,
-    getKeys: () => keys, isSprinting: () => !!keys['Space'] || touchRun, getTouchMove: () => touchMove, isTouchMode: () => touchMode, actionE, actionR, actionT, actionL, actionK, offerFood, cycleHeld, interact: (obj, src) => interactWithTarget(obj, src || 'click'), plantMaterialInfo, getHandSwing: () => handSwing
+    getKeys: () => keys, isSprinting: () => !!keys['Space'] || touchRun, getTouchMove: () => touchMove, isTouchMode: () => touchMode, actionE, actionR, actionT, trunkLogs, chopTrunk, WET_PER_LOG, CHOP_MINS, actionL, actionK, offerFood, cycleHeld, interact: (obj, src) => interactWithTarget(obj, src || 'click'), plantMaterialInfo, getHandSwing: () => handSwing
   };
 })();

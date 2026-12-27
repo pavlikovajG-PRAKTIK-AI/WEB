@@ -127,6 +127,9 @@ PS.uiParts.homestead = function (K) {
       PS.sim.advanceMinutes(sp.mins || 45, { exertion: 0.4 });
       Object.assign(b, { type: sp.type, tier: 1, plantId: null, established: false, growth: 0, fertility: 85, moisture: 55, watered: true, ready: false, storedWater: 0, catchReady: 0, dryingItem: null, dryingHours: 0, stage: 0 });
       if (sp.type === 'shelter' || sp.type === 'fire_cover') { b.roofDay = PS.state.getCurrentTotalDays(); b.roofLife = PS.DATA.roofLife(b.roofMix || { palm_fronds: 4 }) || 26; }
+      if (sp.type === 'raft_log') { b.type = 'raft'; b.logs = true; }   // sails by the same rules as the bamboo raft
+      Object.entries(b.delivered).forEach(([id, q]) => { const over = q - (cost[id] || 0); if (over > 0) PS.state.addToPileAt(b.x + 0.8, b.z + 0.8, id, over); });   // brought when the site still asked for more
+      PS.world.rebuildPiles();
       delete b.siteType; delete b.delivered;
       snd('build'); showToast(`🏗️ Built: ${sp.name}! Left-click it to manage.`);
     } else if (act === 'dismantle') {
@@ -168,8 +171,8 @@ PS.uiParts.homestead = function (K) {
       shelter: b.tier >= 2 ? ['🏡', 'Timber & Clay Hut'] : ['⛺', 'Lean-To of Branches & Banana Leaves'], fire_cover: b.tier >= 2 ? ['🍲', 'Kitchen Hut'] : ['☂️', 'Rain Cover over the Fire'],
       garden: b.pit ? ['🕳️', 'Planting Pit'] : ['🌱', 'Tilled Garden Bed'], rain_collector: ['🌧️', 'Bamboo Rainwater Collector'],
       compost: ['🍂', 'Compost Heap'], oven: ['🍞', 'Clay Bread Oven'],
-      storage: ['📦', 'Elevated Food Storage Rack'], drying_rack: ['🥩', 'Drying & Smoking Rack'], well: ['🪣', 'Dug Well'], raft: ['🛶', 'Bamboo Raft'],
-      canoe: [['🪵', 'Log for a Dugout'], ['🪵', 'Log for a Dugout (burning)'], ['🪵', 'Log for a Dugout (burning)'], ['🛶', 'Dugout Canoe'], ['🛶', 'Outrigger Canoe'], ['⛵', 'Sailing Canoe']][b.stage || 0],
+      storage: ['📦', 'Elevated Food Storage Rack'], drying_rack: ['🥩', 'Drying & Smoking Rack'], well: ['🪣', 'Dug Well'], raft: ['🛶', b.logs ? 'Log Raft' : 'Bamboo Raft'],
+      canoe: [['🪵', 'Log for a Dugout'], ['🪵', 'Log for a Dugout (one third hollowed)'], ['🪵', 'Log for a Dugout (two thirds hollowed)'], ['🛶', 'Dugout Canoe'], ['🛶', 'Outrigger Canoe'], ['⛵', 'Sailing Canoe']][b.stage || 0],
       fish_trap: ['🐟', 'Woven Fish Trap'], rodent_snare: ['🪤', 'Rodent Snare'], pest_border: ['🌼', 'Companion Pest Border']
     };
     let n = N[b.type];
@@ -307,7 +310,7 @@ PS.uiParts.homestead = function (K) {
     if (!fs) return { hint: s.gear.axe ? ` • L: Fell with the axe (${fi.fell}m)` : ' • L: fell (needs Basalt Axe)' };
     if (fs === 'stump') { const sp = PS.world.getStumpSprout(d.nodeId, d.id); return { action: !sp ? 'Dead stump • it will not sprout again' : sp.leafy ? `Stump with leafy shoots • E: cut ${PS.state.getDisplayName(fi.sproutLeaf)} (10m)` : `Stump • leafy shoots in ~${sp.days.toFixed(1)}d (no fruit ever again)` }; }
     const leaves = fs === 'down' || fs === 'nobranches', branches = fi.fw > 0 && (fs === 'down' || fs === 'noleaves');
-    return { action: `🪵 Felled • L ${[leaves && `+ knife: strip leaves (${fi.leafMins}m)`, branches && `+ machete: cut branches (${fi.branchMins}m)`].filter(Boolean).join(' • ')}` };
+    return { action: `🪵 Felled • L ${[leaves && `+ knife: strip leaves (${fi.leafMins}m)`, branches && `+ machete: cut branches (${fi.branchMins}m)`, PS.input.trunkLogs(d) > 0 && `T: chop the trunk into Wet Wood (${PS.input.CHOP_MINS}m, axe)`].filter(Boolean).join(' • ')}` };
   }
 
   /** Plant matter in the pack that can go on the compost heap (palm leaves, green leaves, any plant item). */
@@ -317,7 +320,7 @@ PS.uiParts.homestead = function (K) {
 
   function structAction(act, bIdx) {
     const s = PS.state.get(), b = s.built[bIdx]; if (!b) return;
-    if (['hollow', 'outrigger', 'sail', 'cross', 'voyage', 'toShip'].includes(act)) { PS.story.boatAction(act, bIdx); return; }
+    if (['hollow', 'hew', 'outrigger', 'sail', 'cross', 'voyage', 'toShip'].includes(act)) { PS.story.boatAction(act, bIdx); return; }
     if (act === 'wellDrink' || act === 'wellFill') {
       if ((b.storedWater || 0) < 1) return;
       const brackish = PS.world.isNearSea(b.x, b.z, 25);

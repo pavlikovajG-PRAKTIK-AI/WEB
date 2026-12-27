@@ -708,7 +708,7 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
   };
 
   // Every tree, palm and shrub can be felled (key L): the axe fells, then the knife strips the leaves and the machete cuts the branches.
-  // fell/leafMins/branchMins: minutes; fw: dry wood from the branches (0 = no branches); logs and extra: from the clean trunk.
+  // fell/leafMins/branchMins: minutes; fw: wood from the branches, wet when fresh (0 = no branches); logs and extra: from the clean trunk.
   // A felled plant never grows back. sprout: days until the stump puts out leafy shoots (0 = it never sprouts: a single-stemmed
   // palm dies once its growing point is cut). The shoots give leaves only, never fruit; cut, they grow again after the same time.
   const TREE = (logs, leaves, sprout, extra) => ({ type: 'tree', fell: 60, leafMins: 30, branchMins: 40, fw: 3, logs, leaves: ['green_leaves', leaves], extra: extra || [], sprout, sproutLeaf: 'green_leaves' });
@@ -836,7 +836,7 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
 
   /* Materials that can stand in for another in every cost (recipes, building sites, hut stages, boats):
      rattan canes are as good as bamboo for lashed frames, rafters, rafts and doors. */
-  const SUBSTITUTES = { bamboo: ['rattan'], palm_fronds: ['woven_mat', 'straw', 'pandan_leaves', 'latanier'] };
+  const SUBSTITUTES = { bamboo: ['rattan'], log: ['dry_log', 'driftwood_log'], driftwood_log: ['dry_log'], palm_fronds: ['woven_mat', 'straw', 'pandan_leaves', 'latanier'] };
 
   /* Where leaves for thatching come from besides the palms: in the rainforest the understorey palms and
      the big-leaved herbs give a few leaves at a time (key T or the right-click menu). */

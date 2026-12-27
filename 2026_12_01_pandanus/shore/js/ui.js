@@ -6,7 +6,7 @@ window.PS = window.PS || {};
 PS.ui = (function () {
   let selectedDiff = 'hard', miniLogTimer = null, lastTcIcon = '';
   let lastWeather = null;
-  const V = { invTab: 'pack', homeTab: 'ecology', activePileId: null, invFilter: 'all', invSort: 'fresh', moveAmt: '1', guideTab: 'guide' };   // panel state shared with the ui-*.js parts
+  const V = { invTab: 'pack', homeTab: 'ecology', activePileId: null, invFilter: 'all', storeFilter: 'all', invSort: 'name', moveAmt: '1', guideTab: 'guide' };   // panel state shared with the ui-*.js parts
   const WEATHER_IC = { 'Sunny': '☀️', 'Breezy': '🌬️', 'Tropical Rainstorm': '🌧️', 'Afternoon Showers': '🌦️' };
   const WEATHER_NOTE = {
     'Sunny': 'Hot sun: in the open you lose water faster and risk sunburn at midday. The shade of trees cools you.',
@@ -329,6 +329,7 @@ PS.ui = (function () {
         if (!fs) add('🪓 Fell (never grows back)', 'L', () => I.actionL(), s.gear.axe ? '' : 'needs the axe', !s.gear.axe);
         else add('🪓 Process the felled plant', 'L', () => I.actionL(), fs === 'stump' ? 'only a stump left' : blade ? '' : 'knife or machete in hand', fs === 'stump' || !blade);
       }
+      if (I.trunkLogs(d)) add(`🪵 Chop the trunk: ${I.WET_PER_LOG}× Wet Wood (uses up 1 log)`, 'T', () => I.chopTrunk(d), s.gear.axe ? `${I.CHOP_MINS} min` : 'needs the axe', !s.gear.axe);
       if (PS.guide.isFibre(p.id)) A.push({ label: `🧵 Fibre plant: ${PS.guide.FIBRE[p.id].part}`, info: true });
     } else if (d.kind === 'fauna') {
       const f = PS.DATA.FAUNA[d.id], pet = s.pets.tamed.some(x => x.nodeId === d.nodeId) || (d.id === 'tortoise' && s.tortoise.befriended);
@@ -349,6 +350,7 @@ PS.ui = (function () {
       if (d.id === 'resin') add('💧 Gather hardened resin drops (no harm)', 'K', () => I.actionK());
       if (I.canCutJungleLeaves(d)) add('🌿 Cut big leaves for thatch', 'T', () => I.cutJungleLeaves(d), blade ? '' : 'knife or machete in hand', !blade);
       if (PS.DATA.FELL_INFO[d.id]) add('🪓 Fell', 'L', () => I.actionL(), s.gear.axe ? '' : 'needs the axe', !s.gear.axe);
+      if (I.trunkLogs(d)) add(`🪵 Chop the trunk: ${I.WET_PER_LOG}× Wet Wood (uses up 1 log)`, 'T', () => I.chopTrunk(d), s.gear.axe ? `${I.CHOP_MINS} min` : 'needs the axe', !s.gear.axe);
       if (PS.DATA.JUNGLE_PLANTS[d.id]) study('🔍 Uses of this plant');
     } else if (d.kind === 'structure') add('🏠 Open its panel', 'LMB', () => openStructurePanel(d.builtIdx));
     else if (d.kind === 'pile') { add('📦 Pick up everything', 'E', () => I.actionE()); add('📂 Open the pile', 'LMB', () => I.interact(t)); }
@@ -782,7 +784,7 @@ PS.ui = (function () {
       lastWeather = null; PS.world.syncFromState(); PS.input.syncCameraTargets(); closeAllModals(); updateHUD(); snd('discover');
       showToast(`Restored the backup from before sleep (Day ${PS.state.get().day}).`);
     },
-    sleepNow, toggleQuests, setInvFilter: f => { V.invFilter = f; snd('tab'); renderInvModal(); }, setInvSort: v => { V.invSort = v; snd('click'); renderInvModal(); },
+    sleepNow, toggleQuests, setInvFilter: f => { V.invFilter = f; snd('tab'); renderInvModal(); }, setStoreFilter: f => { V.storeFilter = f; snd('tab'); renderInvModal(); }, setInvSort: v => { V.invSort = v; snd('click'); renderInvModal(); },
     setMoveAmt: a => { V.moveAmt = a; snd('click'); renderInvModal(); }, dragStart, dragOver, dragLeave, dropOn, initTooltip,
     handleConsume, handleAloe, handleTransfer, handleDrop, takeAllFromPile, openPile, handleRecipe, beginGhostBuild, openStructurePanel, structAction,
     startDrying, doSleep, uploadCustomAsset, resetSelectedAsset,

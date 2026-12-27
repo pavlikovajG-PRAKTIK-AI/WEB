@@ -19,7 +19,20 @@ PS.uiParts.inventory = function (K) {
 
   /* ---------- Backpack helpers: amount, filter, sort, tooltip, drag & drop ---------- */
   const INV_GROUPS = [['all', 'All'], ['food', 'Food'], ['drink', 'Drinks'], ['material', 'Materials'], ['medicine', 'Medicine']];
-  const SORTS = [['default', 'Order picked up'], ['cat', 'Category'], ['name', 'Name'], ['weight', 'Weight'], ['fresh', 'Spoils first']];
+  const SORTS = [['name', 'Name (by noun)'], ['default', 'Order picked up'], ['cat', 'Category'], ['weight', 'Weight'], ['fresh', 'Spoils first']];
+  /* Lists are alphabetical by the noun: Dry Wood and Wet Wood stand together under W. The noun is the last word of the name
+     (before a bracket or "of"); NOUNS lists the names where it is another word. */
+  const NOUNS = { aloe: 'Aloe', straw: 'Grass', moringa: 'Leaves', pandanus: 'Keys' };
+  function nounOf(id) {
+    const name = PS.state.itemName(id); if (NOUNS[id] && name.includes(NOUNS[id])) return NOUNS[id];
+    const plain = name.replace(/^Unknown \((.*)\)$/, '$1').replace(/^Observed: /, '').replace(/\s*\(.*$/, '').replace(/ of .*$/, '');
+    return plain.trim().split(/\s+/).pop();
+  }
+  /** Order of two slots: the noun, then the whole name, then what spoils sooner. */
+  function byNoun(a, b) {
+    if (a.id !== b.id) return nounOf(a.id).localeCompare(nounOf(b.id), 'en') || PS.state.itemName(a.id).localeCompare(PS.state.itemName(b.id), 'en');
+    return b.age - a.age;
+  }
   function itemGroup(id) {
     const c = PS.state.getItemDef(id).cat;
     if (c === 'Drink') return 'drink';
@@ -90,13 +103,24 @@ PS.uiParts.inventory = function (K) {
     handleTransfer(src.container, el.dataset.drop, src.idx, qtyFor(slot));
   }
 
+  /** Days until a fresh log or wet wood is dry. */
+  function dryTag(slot) { const n = PS.state.getItemDef(slot.id).driesDays; return n ? `dry in ${Math.max(0.1, n - slot.age).toFixed(1)} d` : ''; }
+  /* The storage tab shows everything, only what you eat and drink (remedies too), or only materials; the filter covers both columns. */
+  const STORE_GROUPS = [['all', 'All'], ['food', 'Food and drinks'], ['material', 'Materials']];
+  const inStoreGroup = id => V.storeFilter === 'all' || (itemGroup(id) === 'material') === (V.storeFilter === 'material');
+  function storeFilterBar(s) {
+    const n = k => s.storageInv.filter(i => k === 'all' || (itemGroup(i.id) === 'material') === (k === 'material')).length;
+    return `<div class="filter-bar" style="margin-bottom:8px;">${STORE_GROUPS.map(([k, l]) => `<button class="btn btn-xs ${V.storeFilter === k ? 'btn-active' : ''}" onclick="PS.ui.setStoreFilter('${k}')">${l} (${n(k)})</button>`).join('')}</div>`;
+  }
+
   /** One column of a two-sided transfer view (Backpack <-> Storage / Pile); cards can be dragged to the other column. */
-  function renderTransferCol(title, container, list, target, arrow, locked) {
+  function renderTransferCol(title, container, list, target, arrow, locked, show = () => true) {
+    const rows = list.map((slot, idx) => ({ slot, idx })).filter(r => show(r.slot.id)).sort((x, y) => byNoun(x.slot, y.slot));   // idx: the place in the real list, for the buttons
     const dz = locked ? '' : ` data-drop="${container}" ondragover="PS.ui.dragOver(event,this)" ondragleave="PS.ui.dragLeave(this)" ondrop="PS.ui.dropOn(event,this)"`;
     return `<div class="xfer-col"${dz}><h3 class="col-title">${title}</h3>
-      ${!list.length ? '<p class="card-desc">Empty.</p>' : list.map((slot, idx) => {
+      ${!rows.length ? `<p class="card-desc">${list.length ? 'Nothing in this category.' : 'Empty.'}</p>` : rows.map(({ slot, idx }) => {
         const d = PS.state.getItemDef(slot.id), freshPct = freshOf(slot), n = qtyFor(slot);
-        return `<div class="card mini-card"${locked ? '' : ` draggable="true" ondragstart="PS.ui.dragStart(event,'${container}',${idx})"`}><div class="inv-head">${tipTile(slot.id, 26)}<div class="inv-info"><div class="card-title"><span>${PS.state.itemName(slot.id)}</span><span class="tag">×${slot.qty}${d.spoilDays < 900 ? ` • ${freshPct}%` : ''}</span></div>
+        return `<div class="card mini-card"${locked ? '' : ` draggable="true" ondragstart="PS.ui.dragStart(event,'${container}',${idx})"`}><div class="inv-head">${tipTile(slot.id, 26)}<div class="inv-info"><div class="card-title"><span>${PS.state.itemName(slot.id)}</span><span class="tag">×${slot.qty}${d.spoilDays < 900 ? ` • ${freshPct}%` : ''}${dryTag(slot) ? ` • ${dryTag(slot)}` : ''}</span></div>
           ${locked ? '' : `<div class="row"><button class="btn btn-xs btn-gold" onclick="PS.ui.handleTransfer('${container}','${target}',${idx},${n})">${arrow} ${n}</button></div>`}</div></div></div>`;
       }).join('')}</div>`;
   }
@@ -127,11 +151,11 @@ PS.uiParts.inventory = function (K) {
         html += `<div class="inv-tools"><div class="filter-bar">${INV_GROUPS.map(([k, l]) => `<button class="btn btn-xs ${V.invFilter === k ? 'btn-active' : ''}" onclick="PS.ui.setInvFilter('${k}')">${l} (${k === 'all' ? s.inventory.length : (counts[k] || 0)})</button>`).join('')}</div>
           <label class="sort-lbl">Sort <select class="field-input" onchange="PS.ui.setInvSort(this.value)">${SORTS.map(([k, l]) => `<option value="${k}" ${V.invSort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${amountBar()}</div>`;
         let rows = s.inventory.map((slot, sIdx) => ({ slot, sIdx })).filter(r => V.invFilter === 'all' || itemGroup(r.slot.id) === V.invFilter);
-        const nameOf = r => PS.state.itemName(r.slot.id), wOf = r => (PS.state.getItemDef(r.slot.id).weight || 0.3) * r.slot.qty;
-        if (V.invSort === 'name') rows.sort((x, y) => nameOf(x).localeCompare(nameOf(y)));
+        const wOf = r => (PS.state.getItemDef(r.slot.id).weight || 0.3) * r.slot.qty;
+        if (V.invSort === 'name') rows.sort((x, y) => byNoun(x.slot, y.slot));
         else if (V.invSort === 'weight') rows.sort((x, y) => wOf(y) - wOf(x));
         else if (V.invSort === 'fresh') rows.sort((x, y) => daysLeft(x.slot) - daysLeft(y.slot) || x.sIdx - y.sIdx);   // what spoils soonest first; what keeps for ever last
-        else if (V.invSort === 'cat') { const ord = INV_GROUPS.map(g => g[0]); rows.sort((x, y) => ord.indexOf(itemGroup(x.slot.id)) - ord.indexOf(itemGroup(y.slot.id)) || nameOf(x).localeCompare(nameOf(y))); }
+        else if (V.invSort === 'cat') { const ord = INV_GROUPS.map(g => g[0]); rows.sort((x, y) => ord.indexOf(itemGroup(x.slot.id)) - ord.indexOf(itemGroup(y.slot.id)) || byNoun(x.slot, y.slot)); }
         if (!rows.length) html += `<p class="card-desc">Nothing in this category.</p>`;
         html += `<div class="card-grid">` + rows.map(({ slot, sIdx }) => {
           const d = PS.state.getItemDef(slot.id), stage = PS.DATA.PLANTS[slot.id] ? PS.state.getBotanyStage(slot.id) : 2;
@@ -141,6 +165,7 @@ PS.uiParts.inventory = function (K) {
           return `<div class="card"><div class="inv-head"${study}>${tipTile(slot.id, 34)}<div class="inv-info"><div class="card-title"><span>${PS.state.itemName(slot.id)}</span><span class="tag">×${slot.qty} • ${wt}kg</span></div>
             <div class="row" style="margin-top:4px;"><span class="tag tag-gold">${d.state || d.cat || 'Item'}</span>
             ${d.spoilDays < 900 ? `<span class="tag ${freshPct < 35 ? 'tag-warn' : 'tag-good'}" title="Keeps about ${keepsLabel(slot)} more">${freshPct}% Fresh • ${keepsLabel(slot)}</span>` : ''}
+            ${dryTag(slot) ? `<span class="tag">${dryTag(slot)}</span>` : ''}
             ${d.toxicRaw && stage >= 1 ? '<span class="tag tag-warn">Cook first</span>' : ''}
             ${d.rawSeafood ? '<span class="tag tag-warn">Cook or cure</span>' : ''}</div></div></div>
             <div class="row">
@@ -158,11 +183,11 @@ PS.uiParts.inventory = function (K) {
       if (!hasStorage) {
         html += `<div class="card"><div class="card-title">📦 No Elevated Food Storage Rack yet</div><div class="card-desc">Build an <strong>Elevated Food Storage Rack</strong> from the Homestead menu (<code>H</code>). Storing surplus food and timber sheds carry weight, cuts spoilage by 45%, and protects rations from crab &amp; rodent raids.</div></div>`;
       } else {
-        html += `<p class="card-desc" style="margin-bottom:10px;">Items in your <strong>Elevated Storage Rack</strong> weigh 0 kg on you, spoil 45% slower, and are completely immune to overnight crab &amp; rodent raids.</p>`;
+        html += `<p class="card-desc" style="margin-bottom:10px;">Items in your <strong>Elevated Storage Rack</strong> weigh 0 kg on you, spoil 45% slower, and are completely immune to overnight crab &amp; rodent raids.</p>${storeFilterBar(s)}`;
         if (!nearStore) html += `<div class="pile-strip">${PS.icons.html('struct_storage', 26)}<span>The storage rack is <strong>${Math.round(stDist)} m</strong> away. Walk within <strong>${PS.state.NEAR_RANGE} m</strong> to store or take items. You can still see what is inside.</span></div>
-          ${renderTransferCol('📦 Elevated Food Storage Rack (protected)', 'storage', s.storageInv, 'pack', '← Take', true)}`;
+          ${renderTransferCol('📦 Elevated Food Storage Rack (protected)', 'storage', s.storageInv, 'pack', '← Take', true, inStoreGroup)}`;
         else html += `${amountBar()}<p class="card-desc drag-hint">Tip: drag a card to the other column.</p>
-          <div class="transfer-grid">${renderTransferCol(`🎒 Backpack (${enc.weight.toFixed(1)} kg)`, 'pack', s.inventory, 'storage', 'Store →')}${renderTransferCol('📦 Elevated Food Storage Rack (protected)', 'storage', s.storageInv, 'pack', '← Take')}</div>`;
+          <div class="transfer-grid">${renderTransferCol(`🎒 Backpack (${enc.weight.toFixed(1)} kg)`, 'pack', s.inventory, 'storage', 'Store →', false, inStoreGroup)}${renderTransferCol('📦 Elevated Food Storage Rack (protected)', 'storage', s.storageInv, 'pack', '← Take', false, inStoreGroup)}</div>`;
       }
     } else if (V.invTab === 'pile') {
       if (!pile) {

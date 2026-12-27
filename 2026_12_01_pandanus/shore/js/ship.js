@@ -178,7 +178,7 @@ PS.ship = (function () {
     sh.swim = false; sh.phase = 'leaving'; sh.t0 = now();
     s.rescued = { day: s.day, by: boat ? 'ship_' + boat : 'ship' }; PS.state.saveGame(); snd('discover');
     const craft = boat === 'raft' ? 'raft' : 'canoe';
-    const intro = boat ? `You bring the ${craft} alongside. A rope comes down, then hands: they take your Backpack first, then haul you over the rail. ${boat === 'raft' ? 'The raft is cast off and drifts away towards the reef.' : 'The crew hoist your dugout on deck and run their hands over the burnt-out hull, shaking their heads.'} Someone wraps you in a blanket, someone else holds out a mug of sweet tea.`
+    const intro = boat ? `You bring the ${craft} alongside. A rope comes down, then hands: they take your Backpack first, then haul you over the rail. ${boat === 'raft' ? 'The raft is cast off and drifts away towards the reef.' : 'The crew hoist your dugout on deck and run their hands over the hollowed-out hull, shaking their heads.'} Someone wraps you in a blanket, someone else holds out a mug of sweet tea.`
       : 'Hands reach down from the side of the ship and haul you over the rail, dripping and shaking. Someone wraps you in a blanket, someone else holds out a mug of sweet tea.';
     const left = boat ? 'What you carried comes with you; everything else you made stays behind on the island.' : 'Everything you made and gathered stays behind on the sand, in a pile at the mouth of the stream.';
     const ids = Object.keys(PS.DATA.PLANTS).filter(id => PS.state.getBotanyStage(id) >= 2).length;

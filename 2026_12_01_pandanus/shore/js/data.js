@@ -90,7 +90,7 @@ PS.DATA = (function () {
     raw_crab: { name: 'Raw Island Crab', cat: 'Food', weight: 0.5, kcal: 155, water: 6, carbs: 0, protein: 30, fat: 4, vitC: 0, elec: 22, spoilDays: 1.5, edibleRaw: true, rawSeafood: true },
     raw_rodent: { name: 'Raw Small Game (wild mouse)', cat: 'Food', weight: 0.45, kcal: 210, water: 5, carbs: 0, protein: 32, fat: 9, vitC: 0, elec: 12, spoilDays: 1.5, edibleRaw: false },
     firewood: { name: 'Dry Wood', cat: 'Material', weight: 1.2, spoilDays: 999, note: 'Keep it off the ground in the rain: in an open ground pile a rainstorm soaks it into Wet Wood, and driftwood picked up in the rain is wet. Dead branches cut from a standing tree are dry even in the rain. Stones, logs and other materials take no harm from rain.' },
-    wet_wood: { name: 'Wet Wood', cat: 'Material', weight: 1.5, spoilDays: 999, note: 'Dry Wood soaked by rain. It only smokes and hisses in the fire. Out of the rain (in your pack, in the Elevated Storage rack, or in a pile under a roof) it dries in 2 days and is Dry Wood again; in a pile right beside the burning campfire (within 3 m) it stays dry even in the rain and dries in 1 day; a new storm over an open pile soaks it from the start.' },
+    wet_wood: { name: 'Wet Wood', cat: 'Material', weight: 1.5, spoilDays: 999, driesDays: 2, note: 'Dry Wood soaked by rain, or fresh wood from the branches (L, machete) or the trunk (T, axe) of a felled or storm-thrown tree. It only smokes and hisses in the fire. Out of the rain (in your pack, in the Elevated Storage rack, or in a pile under a roof) it dries in 2 days and is Dry Wood again; in a pile right beside the burning campfire (within 3 m) it stays dry even in the rain and dries in 1 day; a new storm over an open pile soaks it from the start. (The game shortens this: real green wood needs months to season.)' },
     stones: { name: 'Granite Stones', cat: 'Material', weight: 1.5, spoilDays: 999, note: 'Fist-sized granite: boulders over the lowland, rounded pebbles on the stream banks. Granite holds heat well: the stones for boiling water in a coconut shell. Let stones from the water dry first: wet stone can crack and burst in the fire.' },
     basalt: { name: 'Black Basalt', cat: 'Material', weight: 1.7, spoilDays: 999 },
     flint: { name: 'Chalcedony', cat: 'Material', weight: 0.3, spoilDays: 999, note: 'Hard translucent quartz (agate) from gas bubbles in old lava: it throws sparks against steel and makes a tough edge.' },
@@ -109,7 +109,9 @@ PS.DATA = (function () {
     latanier: { name: 'Fan Palm Leaves (latanier)', cat: 'Material', weight: 0.7, spoilDays: 999, note: 'Stiff pleated fans laid like scales: the longest-lasting roof of the islands.' },
     cordage: { name: 'Plant Cordage', cat: 'Material', weight: 0.2, spoilDays: 999 },
     sea_salt: { name: 'Coastal Sea Salt', cat: 'Material', weight: 0.25, spoilDays: 999 },
-    log: { name: 'Timber Log', cat: 'Material', weight: 0, spoilDays: 999, note: 'A trunk too heavy for any backpack (a hundred kilos and more): you drag it, one at a time, slowly.' },
+    driftwood_log: { name: 'Driftwood Log', cat: 'Material', weight: 0, spoilDays: 999, dragged: true, note: 'A trunk washed ashore, dried out by sun and wind, so it floats high in the water. Three dry logs make a raft; it also serves wherever a timber log is needed. You drag it, one at a time, slowly.' },
+    log: { name: 'Fresh Timber Log', cat: 'Material', weight: 0, spoilDays: 999, dragged: true, driesDays: 7, note: 'A trunk too heavy for any backpack (a hundred kilos and more): you drag it, one at a time, slowly. Fresh timber is good for posts, walls and a dugout, but full of sap it lies too deep in the water for a raft. It dries in 7 days wherever it lies: rain wets only its surface. (The game shortens this: a real trunk needs many months.)' },
+    dry_log: { name: 'Dry Timber Log', cat: 'Material', weight: 0, spoilDays: 999, dragged: true, note: 'A felled trunk that has dried for a week: lighter in the water than a fresh one. Three dry logs, felled or washed ashore, make a raft; it also serves wherever timber is needed. You drag it, one at a time, slowly.' },
     green_leaves: { name: 'Green Leaves', cat: 'Material', weight: 0.4, spoilDays: 999 },
     resin: { name: 'Elemi Resin', cat: 'Material', weight: 0.2, spoilDays: 999 },
     glue: { name: 'Hafting Glue', cat: 'Material', weight: 0.15, spoilDays: 999 },
@@ -290,9 +292,15 @@ PS.DATA = (function () {
       placementRule: 'shore', colliderRadius: 1.2, footprint: 3.0
     },
     {
+      type: 'raft_log', name: 'Log Raft',
+      desc: 'Three dry logs, driftwood or felled timber that has dried for a week, lashed side by side under two cross-poles, with a paddle. Dry wood floats well; a freshly felled trunk is full of sap and lies deep in the water. As slow as the bamboo raft, and it can capsize in a breeze too. Build it on the beach.',
+      cost: { driftwood_log: 3, cordage: 6, firewood: 2 }, mins: 240,
+      placementRule: 'shore', colliderRadius: 1.2, footprint: 3.0
+    },
+    {
       type: 'canoe', name: 'Dugout Canoe (log on the beach)',
-      desc: 'Drag a big trunk to the beach: then burn it hollow and scrape it with the axe or adze, fit an outrigger, and one day a sail. Takamaka is the canoe wood of these islands.',
-      cost: { log: 3, firewood: 2 }, needGear: 'axe', mins: 120,
+      desc: 'One log makes one canoe. Fell a tree and drag a single log to the beach: then hollow it, either with the axe or adze alone or with glowing embers, fit an outrigger, and one day a sail. Takamaka is the canoe wood of these islands.',
+      cost: { log: 1, firewood: 2 }, needGear: 'axe', mins: 120,
       placementRule: 'shore', colliderRadius: 1.4, footprint: 3.4
     },
     {

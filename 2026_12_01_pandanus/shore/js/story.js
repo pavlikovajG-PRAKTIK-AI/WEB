@@ -120,10 +120,11 @@ PS.story = (function () {
   }
   const condList = C => `<ul class="cond-list">${C.map(x => `<li class="${x.ok ? 'c-ok' : 'c-no'}">${x.ok ? '✅' : '❌'} ${x.txt}</li>`).join('')}</ul>`;
 
+  const blade = () => PS.state.get().gear.adze ? 'adze' : 'axe';
   function boatPanel(b, idx) {
     const st = b.stage || 0, raft = b.type === 'raft', here = onIsland2() ? 'the neighbouring island' : 'the main island', there = onIsland2() ? 'the main island' : 'the neighbouring island';
     let h = '';
-    if (!raft && st < 3) h += `<div class="card" style="margin-bottom:8px;"><div class="card-title"><span>🔥 Hollow the log</span><span class="tag">${st}/3</span></div><div class="card-desc">Light small fires along the top of the log, let them eat into the wood, then scrape out the charcoal with the ${PS.state.get().gear.adze ? 'adze' : 'axe'}. Each round: 4 h, 2× Dry Wood.</div><button class="btn btn-gold" onclick="PS.ui.structAction('hollow',${idx})">🔥 Burn and scrape (4 h)</button></div>`;
+    if (!raft && st < 3) h += `<div class="card" style="margin-bottom:8px;"><div class="card-title"><span>🛶 Hollow the log</span><span class="tag">${st}/3</span></div><div class="card-desc">Three rounds, and you may change the method each time.<br><strong>Embers:</strong> lay glowing embers from your fire along the top of the log, let them eat into the wood, then scrape out the charcoal with the ${blade()}. 4 h, 2× Dry Wood; the fire must be burning or its embers still glowing.<br><strong>${blade() === 'adze' ? 'Adze' : 'Axe'}:</strong> cut the wood out chip by chip. No fire and no dry wood, but 6 h of harder work.</div><div class="row"><button class="btn btn-gold" onclick="PS.ui.structAction('hollow',${idx})">🔥 Burn with embers (4 h)</button><button class="btn btn-gold" onclick="PS.ui.structAction('hew',${idx})">🪓 Hew with the ${blade()} (6 h)</button></div></div>`;
     else if (!raft && st === 3) h += `<div class="card" style="margin-bottom:8px;"><div class="card-title">🛶 Fit an outrigger</div><div class="card-desc">Two bamboo booms and a float lashed to the hull keep it from rolling over. 3× Bamboo, 4× Cordage, 2 h.</div><button class="btn btn-gold" onclick="PS.ui.structAction('outrigger',${idx})">Fit the outrigger</button></div>`;
     else if (!raft && st === 4) h += `<div class="card" style="margin-bottom:8px;"><div class="card-title">⛵ Rig a sail</div><div class="card-desc">A bamboo mast and the old sailcloth from the crate: with a sail the canoe can go to sea. 1× Old Sailcloth, 2× Bamboo, 3× Cordage, 3 h.</div><button class="btn btn-gold" onclick="PS.ui.structAction('sail',${idx})">Rig the sail</button></div>`;
     const home = !onIsland2(), m = crossMins(raft) + (home ? paddleMins(lagoonLeg(b.x, b.z), raft) : 0);
@@ -135,7 +136,14 @@ PS.story = (function () {
   function boatAction(act, idx) {
     const s = PS.state.get(), b = s.built[idx]; if (!b) return;
     const need = (cost) => { for (const [k, q] of Object.entries(cost)) if (PS.state.countUsable(k, 'pack') < q) { snd('deny'); PS.ui.showToast(`Need ${PS.state.costName(k)} ×${q} in the Backpack.`); return false; } Object.entries(cost).forEach(([k, q]) => PS.state.removeUsable(k, q, 'pack')); return true; };
-    if (act === 'hollow') { if (!need({ firewood: 2 })) return; PS.sim.advanceMinutes(240, { exertion: 0.45 }); b.stage = (b.stage || 0) + 1; PS.ui.showToast(b.stage >= 3 ? '🛶 The hull is hollow: a dugout canoe.' : `🔥 The groove grows deeper (${b.stage}/3).`); }
+    if (act === 'hollow' || act === 'hew') {   // two ways to hollow the log: glowing embers and scraping, or the blade alone
+      const burn = act === 'hollow', phys = PS.sim.getPhysiologyMods();
+      if (!phys.canDoHeavyWork) { snd('deny'); PS.ui.showToast(`⚠️ ${phys.heavyWorkReason}`); return; }
+      if (burn && !s.fire.lit && !(s.fire.embersHours > 0)) { snd('deny'); PS.ui.showToast('🔥 You need glowing embers: light your campfire first, or hew the log with the ' + blade() + '.'); return; }
+      if (burn && !need({ firewood: 2 })) return;
+      PS.sim.advanceMinutes(burn ? 240 : 360, { exertion: burn ? 0.45 : 0.5 }); b.stage = (b.stage || 0) + 1; b.groove = burn ? 'burnt' : 'hewn';
+      PS.ui.showToast(b.stage >= 3 ? '🛶 The hull is hollow: a dugout canoe.' : `${burn ? '🔥' : '🪓'} The groove grows deeper (${b.stage}/3).`);
+    }
     else if (act === 'outrigger') { if (!need({ bamboo: 3, cordage: 4 })) return; PS.sim.advanceMinutes(120, { exertion: 0.35 }); b.stage = 4; PS.ui.showToast('🛶 Outrigger fitted: the canoe is ready to cross.'); }
     else if (act === 'sail') { if (!need({ sailcloth: 1, bamboo: 2, cordage: 3 })) return; PS.sim.advanceMinutes(180, { exertion: 0.3 }); b.stage = 5; PS.ui.showToast('⛵ The sail is rigged: the canoe can go to sea.'); }
     else if (act === 'cross') return cross(b, idx);

@@ -37,7 +37,7 @@ PS.sim = (function () {
       if (v.elec < 20) { walkSpeedMult *= 0.82; staminaRegenMult *= 0.65; penalties.push('Electrolyte Cramps'); }
     }
     if (a.nausea > 25 || a.giUpset > 25) { walkSpeedMult *= 0.84; staminaRegenMult *= 0.70; }
-    if (PS.state.countItem('log', 'pack') > 0) { walkSpeedMult *= 0.4; staminaRegenMult *= 0.6; penalties.push('Dragging a log (slow)'); }
+    if (PS.state.draggedLogs() > 0) { walkSpeedMult *= 0.4; staminaRegenMult *= 0.6; penalties.push('Dragging a log (slow)'); }
     if ((a.sting || 0) > 15) { walkSpeedMult *= 0.7; staminaRegenMult *= 0.75; penalties.push('Stonefish sting: swollen foot'); }
     const clim = getLocalClimate();
     if (clim.humidFatigue > 0.2) { staminaRegenMult *= 1 - 0.35 * clim.humidFatigue; penalties.push(`Humid air ${Math.round(clim.hum)}% (tiring)`); }
@@ -170,7 +170,7 @@ PS.sim = (function () {
   function advanceMinutes(totalMins, act = {}) {
     const s = PS.state.get();
     const summary = {
-      minutesElapsed: 0, rainAdded: 0, spoiledPack: 0, spoiledStorage: 0, spoiledPile: 0, raids: 0, pilesDirty: false, woodSoaked: 0, woodDried: 0, potsDried: 0, potsSoftened: 0,
+      minutesElapsed: 0, rainAdded: 0, spoiledPack: 0, spoiledStorage: 0, spoiledPile: 0, raids: 0, pilesDirty: false, woodSoaked: 0, woodDried: 0, logsDried: 0, potsDried: 0, potsSoftened: 0,
       fireDousedByRain: false, autoPausedReason: null, structuresDirty: false, nodesDirty: false, washedAway: 0
     };
     if (!s || totalMins <= 0 || s.dead) return summary;
@@ -396,9 +396,10 @@ PS.sim = (function () {
         if (!s.gear.sandalsUntil) s.gear.sandalsUntil = PS.state.getCurrentTotalDays() + 28;
         else if (PS.state.getCurrentTotalDays() >= s.gear.sandalsUntil) { s.gear.sandals = false; delete s.gear.sandalsUntil; if (PS.ui) PS.ui.showToast('🩴 Your Coir Sandals have worn through after 28 days. Make a new pair (Craft: 2 coconuts, 2 cord).', 'tool_sandals'); }
       }
-      const dryWet = i => { if (i.id === 'wet_wood') { i.age += days; if (i.age >= 2) { i.id = 'firewood'; i.age = 0; summary.woodDried += i.qty; } } };   // wet wood out of the rain is dry again in 2 days
-      const mergeWood = list => { let first = null; list.forEach(i => { if (i.id === 'firewood') { if (first) { first.qty += i.qty; i.qty = 0; } else first = i; } }); };
-      if (s.inventory.some(i => i.id === 'wet_wood') || s.storageInv.some(i => i.id === 'wet_wood')) { s.inventory.forEach(dryWet); s.storageInv.forEach(dryWet); mergeWood(s.inventory); mergeWood(s.storageInv); }
+      const dryLog = i => { if (i.id !== 'log') return false; i.age += days; if (i.age < PS.DATA.EXTRA_ITEMS.log.driesDays) return false; i.id = 'dry_log'; i.age = 0; summary.logsDried += i.qty; return true; };   // a fresh trunk dries in a week
+      const dryWet = i => { if (i.id === 'wet_wood') { i.age += days; if (i.age >= 2) { i.id = 'firewood'; i.age = 0; summary.woodDried += i.qty; } } else dryLog(i); };   // wet wood out of the rain is dry again in 2 days
+      const mergeWood = list => { ['firewood', 'dry_log'].forEach(id => { let first = null; list.forEach(i => { if (i.id === id) { if (first) { first.qty += i.qty; i.qty = 0; } else first = i; } }); }); };
+      if ([...s.inventory, ...s.storageInv].some(i => i.id === 'wet_wood' || i.id === 'log')) { s.inventory.forEach(dryWet); s.storageInv.forEach(dryWet); mergeWood(s.inventory); mergeWood(s.storageInv); }
       s.inventory.forEach(i => {
         const d = PS.state.getItemDef(i.id);
         if (d.spoilDays < 900) { i.age += days * diff.spoilMult; if (i.age >= d.spoilDays) { summary.spoiledPack += i.qty; i.qty = 0; } }
@@ -453,7 +454,7 @@ PS.sim = (function () {
           s.lastUprootDay = s.day; summary.pilesDirty = true;
           const dx = t.x - s.player.x, dz = t.z - s.player.z, dist = Math.round(Math.hypot(dx, dz));
           const dir = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((Math.atan2(dx, -dz) * 180 / Math.PI) + 360) % 360) / 45) % 8];
-          const msg = `🌪️ The storm uprooted a ${t.name} ${dist} m to the ${dir}. Its timber is yours (L: knife for leaves, machete for branches)${t.fruit ? `, and ${t.fruit}× windfall fruit lie beside it` : ''}.`;
+          const msg = `🌪️ The storm uprooted a ${t.name} ${dist} m to the ${dir}. Its timber is yours (L: knife for leaves, machete for branches; T: chop the trunk into Wet Wood)${t.fruit ? `, and ${t.fruit}× windfall fruit lie beside it` : ''}.`;
           if (PS.ui) { PS.ui.setMiniLog(msg); PS.ui.showToast(msg); }
           if (PS.audio) PS.audio.play('chop');
         }
@@ -468,14 +469,15 @@ PS.sim = (function () {
           }
         });
         const fireB = s.built.find(b => b.type === 'campfire'), byFire = s.fire.lit && fireB && Math.hypot(fireB.x - pile.x, fireB.z - pile.z) <= 3, wetOpen = open && !byFire;   // wood stacked beside a burning fire stays dry and dries in a day
-        pile.items.forEach(i => {   // rain soaks dry wood in an open pile; stones, logs and the rest take no harm
+        pile.items.forEach(i => {   // rain soaks dry wood in an open pile; stones, logs and the rest take no harm (rain wets a log only on the surface: it goes on drying)
+          if (i.id === 'log' && dryLog(i)) summary.pilesDirty = true;
           if (i.id === 'firewood' && pouring && wetOpen) { i.id = 'wet_wood'; i.age = 0; summary.woodSoaked += i.qty; summary.pilesDirty = true; }
           else if (i.id === 'wet_wood') {
             if (pouring && wetOpen) i.age = 0;
             else { i.age += days * (byFire ? 2 : 1); if (i.age >= 2) { i.id = 'firewood'; i.age = 0; summary.woodDried += i.qty; summary.pilesDirty = true; } }
           }
         });
-        const byId = {}; pile.items.forEach(i => { if (i.id === 'firewood' || (i.id === 'wet_wood' && pouring && wetOpen)) { if (byId[i.id]) { byId[i.id].qty += i.qty; i.qty = 0; } else byId[i.id] = i; } });   // one stack per kind
+        const byId = {}; pile.items.forEach(i => { if (i.id === 'firewood' || i.id === 'dry_log' || (i.id === 'wet_wood' && pouring && wetOpen)) { if (byId[i.id]) { byId[i.id].qty += i.qty; i.qty = 0; } else byId[i.id] = i; } });   // one stack per kind
         pile.items.forEach(i => {
           const d = PS.state.getItemDef(i.id);
           if (d.spoilDays < 900) { i.age += days * diff.spoilMult; if (i.age >= d.spoilDays) { summary.spoiledPile += i.qty; i.qty = 0; } }
@@ -525,6 +527,7 @@ PS.sim = (function () {
     if (summary.potsDried && PS.ui) PS.ui.showToast(`🏺 ${summary.potsDried}× Wet Clay Pot has dried in the shade: it is a Dried Clay Pot, ready to be fired.`, 'dry_pot');
     if (summary.potsSoftened && PS.ui) PS.ui.showToast(`🌧️ The rain fell on ${summary.potsSoftened}× clay pot in an open ground pile: it softened back into ${summary.potsSoftened * 2}× Clay. Dry pots in the storage rack or under a roof.`, 'clay');
     if (summary.woodDried && PS.ui) PS.ui.setMiniLog(`🪵 ${summary.woodDried}× Wet Wood has dried: it is Dry Wood again.`);
+    if (summary.logsDried && PS.ui) PS.ui.showToast(`🪵 ${summary.logsDried}× Timber Log has dried for a week: dry enough to float a raft.`, 'dry_log');
     if (summary.fireDousedByRain && PS.ui) PS.ui.setMiniLog('🌧️ Heavy rain doused your exposed campfire. Build your Campfire near a Shelter.');
     return summary;
   }

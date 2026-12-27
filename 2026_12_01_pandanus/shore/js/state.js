@@ -162,25 +162,27 @@ PS.state = (function () {
     return getContainerList(container).filter(i => i.id === id).reduce((sum, i) => sum + i.qty, 0);
   }
 
+  /** Trunks you are dragging (felled timber, fresh or dry, and driftwood). */
+  function draggedLogs() { return ['log', 'dry_log', 'driftwood_log'].reduce((t, id) => t + countItem(id, 'pack'), 0); }
   /** How many more of this item fit under the Backpack limit. */
   function roomFor(id) {
-    if (id === 'log') return Math.max(0, 1 - countItem('log', 'pack'));   // a trunk is dragged, one at a time
+    if (getItemDef(id).dragged) return Math.max(0, 1 - draggedLogs());   // a trunk is dragged, one at a time
     const w = getItemDef(id).weight || 0.3; return Math.max(0, Math.floor((getMaxCarry() - getCarryWeight()) / w + 1e-6)); }
   function addItem(id, qty = 1, ageDays = 0, container = 'pack') {
     if (qty <= 0) return;
     if (container === 'pack' && current && current.player) {   // over the limit nothing more can be lifted: the rest stays on the ground where you stand
-      const fit = Math.min(qty, roomFor(id)), rest = qty - fit;
+      const fit = Math.min(qty, roomFor(id)), rest = qty - fit, def0 = getItemDef(id);
       if (rest > 0) {
         addToPileAt(current.player.x, current.player.z, id, rest);
         if (PS.world && PS.world.rebuildPiles) PS.world.rebuildPiles();
-        if (PS.ui) PS.ui.showToast(id === 'log' ? `🪵 You can drag only one log at a time: ${rest}× ${itemName(id)} stay on the ground here.` : `⚖️ Backpack full (${getMaxCarry()} kg): ${rest}× ${itemName(id)} stay on the ground. Drop or store something to carry more.`);
+        if (PS.ui) PS.ui.showToast(def0.dragged ? `🪵 You can drag only one log at a time: ${rest}× ${itemName(id)} stay on the ground here.` : `⚖️ Backpack full (${getMaxCarry()} kg): ${rest}× ${itemName(id)} stay on the ground. Drop or store something to carry more.`);
         if (fit <= 0) return;
         qty = fit;
       }
     }
     const list = getContainerList(container);
     const def = getItemDef(id);
-    const clampedAge = def.spoilDays >= 900 ? 0 : Math.max(0, Math.min(def.spoilDays * 0.95, ageDays));
+    const clampedAge = def.driesDays ? Math.max(0, Math.min(def.driesDays, ageDays)) : def.spoilDays >= 900 ? 0 : Math.max(0, Math.min(def.spoilDays * 0.95, ageDays));
     const existing = list.find(i => i.id === id && Math.abs(i.age - clampedAge) < 0.35);
     if (existing) {
       existing.age = (existing.age * existing.qty + clampedAge * qty) / (existing.qty + qty);
@@ -693,7 +695,7 @@ PS.state = (function () {
   return {
     createInitial, get, set, getDiffConfig,
     getBotanyStage, setBotanyStage, isPlantMastered, fullName, getSpeciesLevel, canPlant, SPECIES_LEVELS, getMasteredCount, getObservedCount,
-    getItemDef, getMaxCarry, roomFor, roofTight, getDisplayName, countItem, addItem, removeItem, countUsable, removeUsable, costName, transferItem, addToPileAt,
+    getItemDef, getMaxCarry, roomFor, draggedLogs, roofTight, getDisplayName, countItem, addItem, removeItem, countUsable, removeUsable, costName, transferItem, addToPileAt,
     NEAR_RANGE, getNearestBuiltDist, isNearStorage, isNearLitFire, getContainerList,
     isPileContainer, getPileById, getPileDistance, findNearestPile, cleanupPiles, dropItem, getSlotsWeight,
     getCarryWeight, getEncumbrance,
