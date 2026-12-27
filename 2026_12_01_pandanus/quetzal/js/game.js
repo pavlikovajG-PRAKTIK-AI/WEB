@@ -24,7 +24,15 @@
   /* ---- body and time ---- */
   function spend(min) { S().minute += min; }
   function energy(d) { const s = S(); s.energy = clamp(s.energy + d, 0, 100); if (s.energy <= 0 && !s.over) { over('collapse'); return false; } return true; }
-  const hurt = e => S().kit.aid ? e / 2 : e;
+  const hurt = e => { const x = S().kit.aid ? e / 2 : e; toll('harm', x); return x; };
+  // what has worn the walker out lately (halved every night); named when the crossing ends in collapse
+  function toll(k, x) { const t = S().toll; t[k] = (t[k] || 0) + Math.max(0, x); }
+  const WORN = { food: 'too little food', sleep: 'bad nights', load: 'a pack above 12 kg', pace: 'hurrying', harm: 'falls, bites and other injuries' };
+  // kilocalories of the whole day (walking, 8 hours asleep, the rest of the day at camp), and of the day up to now
+  const dayUse = () => { const s = S(), W = QD.BASE.body; return s.burn + 8 * W * 0.95 + Math.max(0, 16 - s.walkH) * W * 2; };
+  const soFar = () => { const s = S(); return s.burn + Math.max(0, (s.minute - 330) / 60 - s.walkH) * QD.BASE.body * 2; };
+  const kcalText = x => (Math.round(x / 50) * 50).toLocaleString('en-GB');
+  function eatBars() { const s = S(); s.bars -= 2; s.ate += 600; energy(6); }
   function note(t) { S().log.push([S().day, S().minute, t]); }
 
   /* ---- title and packing ---- */
@@ -90,23 +98,27 @@
     if (s.minute >= U.SUNSET + 60) return arrive(true);
     march(q ? q.km : U.stage().km);
   }
-  const PACE = { careful: [1.55, 3.5, 'Walk carefully', 'About 1.6 km/h. You notice everything.'], steady: [1.95, 4, 'Walk steadily', 'About 2 km/h.'], hurry: [2.6, 6.5, 'Hurry', 'About 2.6 km/h. You tire quickly and may miss things.'] };
+  const PACE = { careful: [1.55, 3.5, 'Walk carefully', 'You notice everything.'], steady: [1.95, 4, 'Walk steadily', ''], hurry: [2.6, 6.5, 'Hurry', 'You tire quickly and may miss things.'] };
   function legCost(km, p) {
     const s = S(), st = U.stage(), up = Math.max(0, U.where(st, s.km + km).alt - U.where(st, s.km).alt), heavy = U.weight() > 12 ? 1.25 : 1;
     const h = km / (PACE[p][0] * (s.rain ? 0.9 : 1) / heavy) + up / 700;
     // kilocalories: Pandolf equation (terrain factor 1.5, heavy brush) plus lifting body and pack at 25 per cent efficiency
     const W = QD.BASE.body, L = U.weight(), flat = km / (PACE[p][0] * (s.rain ? 0.9 : 1) / heavy), v = km / flat / 3.6 || 0;
     const kcal = ((1.5 * W + 2 * (W + L) * (L / W) ** 2) * h + 1.5 * (W + L) * 1.5 * v * v * flat) * 3600 / 4184 + (W + L) * 9.81 * up / 0.25 / 4184;
-    return { h, kcal, min: h * 60, e: h * PACE[p][1] * heavy * (s.day > 16 ? 1.35 : 1) + up / 160 };
+    // a heavy pack tires you through the longer hours; it is not counted a second time
+    const e = h * PACE[p][1] * (s.day > 16 ? 1.35 : 1) + up / 160;
+    return { h, kcal, v: v * 3.6, min: h * 60, e, load: heavy > 1 ? flat * 0.2 * PACE[p][1] : 0, pace: p === 'hurry' ? h * 2.5 : 0 };
   }
   function march(to) {
     const s = S(), km = to - s.km, late = s.minute > U.SUNSET - 90;
     const say = s.minute > U.SUNSET ? 'It is dark. Every root is a trap now.' : late ? 'The light is turning yellow. You should be thinking about a place to sleep.' : s.rain ? 'Rain drums on the leaves. The path is a small stream.' : ['The path is no more than a line where animals have walked.', 'Something moves in the leaves, stops, and moves on.', 'You stop to drink and listen.', 'Roots, mud, roots, and now and then a patch of sun.'][(s.stage + s.qi) % 4];
+    const weak = legCost(km, 'careful').e >= s.energy, warn = e => e >= s.energy ? ' You do not have the strength for this.' : s.energy - e < 12 ? ' This will leave you close to collapse.' : '';
     show(`<p class="over">${esc(U.stage().title)}</p><h2>On the way</h2><p class="lead">${say}</p><p>The next ${km.toFixed(1)} km. ${(U.stage().km - s.km).toFixed(1)} km to camp.</p>` +
-      btns(Object.keys(PACE).map(p => ({ v: p, t: PACE[p][2], d: PACE[p][3] + ' ' + Math.round(legCost(km, p).min) + ' min.' })).concat(s.km > 0 && s.minute > 840 ? [{ v: 'stop', t: 'Stop here for the night', d: 'You will finish this stage tomorrow.' }] : [])), land());
+      btns(Object.keys(PACE).map(p => ({ v: p, t: PACE[p][2], d: `About ${legCost(km, p).v.toFixed(1)} km/h on the level, ${Math.round(legCost(km, p).min)} min. ` + PACE[p][3] + warn(legCost(km, p).e) })).concat(s.energy < 40 && s.bars > 1 ? [{ v: 'bar', t: 'Sit down and eat two protein bars', d: '15 min. ' + s.bars + ' left.' }] : [], weak || (s.km > 0 && s.minute > 840) ? [{ v: 'stop', t: 'Stop here for the night', d: 'You will finish this stage tomorrow.' }] : [])), land());
     on(p => {
       if (p === 'stop') return arrive(true);
-      const c = legCost(km, p); spend(c.min); s.burn += c.kcal; s.walkH += c.h; s.km = to; if (s.rain) s.wet = 1;
+      if (p === 'bar') { spend(15); eatBars(); return march(to); }
+      const c = legCost(km, p); spend(c.min); s.burn += c.kcal; s.walkH += c.h; s.km = to; if (s.rain) s.wet = 1; toll('load', c.load); toll('pace', c.pace);
       if (!energy(-c.e)) return;
       const q = s.queue[s.qi];
       if (p === 'hurry' && s.energy < 22 && Math.random() < 0.3) return over('fall');
@@ -194,7 +206,7 @@
   function arrive(early) {
     const s = S(), st = U.stage(), alt = U.where(st, s.km).alt, set = zone() === QD.ZONES.paramo && alt > 2500 ? 'paramo' : alt < 400 ? 'low' : alt < 1400 ? 'hill' : 'high';
     const all = QD.SITES[set].map((_, i) => i), good = shuffle(all.filter(i => QD.SITES[set][i][2] === 2 && (QD.SITES[set][i][1] || s.kit.tarp)))[0];
-    s.camp = { early: !!early, set, sites: shuffle([good].concat(shuffle(all.filter(i => QD.SITES[set][i][2] < 2)).slice(0, 2))), looked: {}, site: null, water: 0, fished: 0, fire: 0, alt };
+    s.camp = { early: !!early, set, sites: shuffle([good].concat(shuffle(all.filter(i => QD.SITES[set][i][2] < 2)).slice(0, 2))), looked: {}, site: null, water: 0, fished: 0, fire: 0, alt, onward: !early && s.minute < 600 && s.stage < 16 && s.rested !== s.day };
     if (early) note('Stopped before the end of the stage.');
     camp();
   }
@@ -216,7 +228,8 @@
       list.push({ v: 'look' + i, t: 'Inspect: ' + p[0].toLowerCase(), d: '10 min', off: c.looked[i] });
       list.push({ v: 'site' + i, t: 'Sleep there', d: p[1] ? 'Natural shelter, ' + build + ' min to prepare' : (s.kit.tarp ? 'Build a shelter with the tarpaulin, ' : 'Roof of leaves only, ') + build + ' min', cls: 'sub' });
     });
-    else {
+    if (c.site == null && c.onward) list.unshift({ v: 'onward', t: 'Walk on to the next stage today', d: 'It is still morning. Observations after dark at this camp will be missed.', cls: 'main' });
+    if (c.site != null) {
       if (!c.water) { list.push({ v: 'tab', t: 'Fill the bottle and use water-purification tablets', d: 'For ' + s.tablets + ' more evening' + (s.tablets === 1 ? '' : 's') + ', 30 min', off: !s.kit.tablets || !s.tablets }); list.push({ v: 'boil', t: 'Light a fire and boil water', d: (s.rain ? 'Everything is wet: 90 min' : '50 min') + '. A fire also dries your clothes.', off: !s.kit.fire }); list.push({ v: 'raw', t: 'Drink from the stream as it is', d: 'No time at all' }); }
       else if (!c.fire && s.kit.fire) list.push({ v: 'fire', t: 'Light a fire', d: (s.rain ? '80 min' : '40 min') + '. It dries your clothes and keeps you warm.' });
       if (pool() && s.kit.line && c.fished < 3) list.push({ v: 'fish', t: c.fished ? 'Fish for one more hour' : 'Fish in the stream', d: '60 min' + (c.fire || c.fished ? '' : '. You need a fire to cook or smoke the catch.'), off: !c.fire });
@@ -225,18 +238,19 @@
       if (c.alt > 1900 && !c.bed) list.push({ v: 'bed', t: 'Build a thick bed of grass and branches', d: '40 min. It keeps you off the cold ground.' });
       if (coco() && !c.coco) list.push({ v: 'coco', t: 'Collect fallen coconuts', d: '40 min. Two of them hold about a day\'s energy.' });
       (s.night || []).forEach(k => { if (!c.early) list.push({ v: 'night' + k, t: 'After dark: ' + QD.TASKS[k][0], d: 'An observation', cls: 'obs' }); });
-      if (s.food < 1 && s.bars) list.push({ v: 'bar', t: 'Eat two protein bars', d: 'Your emergency supply: ' + s.bars + ' left', off: s.bars < 2 || c.bar });
+      if ((s.food < 1 || s.energy < 40) && s.bars) list.push({ v: 'bar', t: 'Eat two protein bars', d: 'Your emergency supply: ' + s.bars + ' left', off: s.bars < 2 || c.bar });
       const last = s.stage === 16 && !c.early;
       if (last) list.push({ v: 'finish', t: 'Walk into the Pacific', d: 'The end of the crossing', cls: 'main' });
       else { list.push({ v: 'sleep', t: 'Sleep', d: 'Until first light', cls: 'main', off: !c.water }); if (!c.early && s.missed.some(k => QD.STAGES[parseInt(k, 10) - 1].zone === U.stage().zone) && s.day < LIMIT) list.push({ v: 'rest', t: 'Sleep, and stay here tomorrow', d: 'Costs a day and a day\'s food. You recover, and look again for what you missed.', off: !c.water }); }
     }
     const looked = c.sites.filter(i => c.looked[i] && c.site == null).map(i => `<p class="noted"><b>${esc(P[i][0])}.</b> ${esc(P[i][3])}</p>`).join('');
     show(`<p class="over">Camp ${s.stage}, ${Math.round(c.alt)} m${c.early ? ' · short of the planned camp' : ''}</p><h2>${c.site == null ? 'Where will you sleep?' : 'The evening'}</h2>
-      ${msg ? `<p class="noted">${esc(msg)}</p>` : `<p class="lead">${c.site == null ? (dark ? 'It is dark, and you have only the circle of your torch.' : 'You drop the pack. Three places look possible. Not every one of them is what it seems.') : 'You have a roof. The rest of the evening is yours.'}</p>`}${looked}${btns(list)}`, land(), c.site == null ? 'camp sites' : 'camp');
+      ${msg ? `<p class="noted">${esc(msg)}</p>` : `<p class="lead">${c.site == null ? (dark ? 'It is dark, and you have only the circle of your torch.' : 'You drop the pack. Three places look possible. Not every one of them is what it seems.') : 'You have a roof. The rest of the evening is yours.'}</p>`}${c.site == null ? '' : `<p>By morning the day will have cost you about ${kcalText(dayUse())} kilocalories.${s.ate ? ' You have already eaten ' + kcalText(s.ate) + ' of them.' : ''} The rest comes from the food in your pack when you go to sleep.</p>`}${looked}${btns(list)}`, land(), c.site == null ? 'camp sites' : 'camp');
     on(campDo);
   }
   function campDo(v) {
     const s = S(), c = s.camp, P = QD.SITES[c.set];
+    if (v === 'onward') { s.stage++; return startStage(); }
     if (v.startsWith('look')) { c.looked[v.slice(4)] = 1; spend(10); return camp(); }
     if (v.startsWith('site')) { const i = +v.slice(4), p = P[i]; c.site = i; spend((p[1] ? 20 : s.kit.tarp ? (s.kit.machete ? 60 : 105) : 90) * (s.minute > U.SUNSET ? 1.4 : 1)); energy(-2); return camp(p[2] === 2 ? 'A good place. You hang up the food and spread out your things.' : 'It will have to do. You are not sure about this place.'); }
     if (v === 'tab') { s.tablets--; c.water = 1; spend(30); return camp('You wait until the tablet has done its work. The water tastes like a swimming pool.'); }
@@ -257,22 +271,26 @@
     }
     if (v.startsWith('night')) { s.minute = Math.max(s.minute, U.SUNSET + 45); return task({ id: v.slice(5) }, () => camp()); }
     if (v === 'bed') { c.bed = 1; spend(40); return camp('You cut grass and thin branches until the bed is as thick as your forearm is long. It will be flat by morning, but dry.'); }
-    if (v === 'bar') { s.bars -= 2; c.bar = 1; s.debt -= 600; s.eaten += 600; energy(6); return camp('Sweet, dry and wonderful.'); }
+    if (v === 'bar') { c.bar = 1; eatBars(); return camp('Sweet, dry and wonderful.'); }
     if (v === 'finish') { s.phase = 'won'; ST.save(); return end(); }
     if (v === 'sleep' || v === 'rest') sleep(v === 'rest');
   }
-  // found food never loads the pack above 12 kg; about a day's food is eaten the same evening
+  // found food is eaten fresh the same evening and spares the rations; only what is left over goes into the pack, up to 12 kg
   function gain(n, t) {
-    const s = S(), room = (12 - U.weight()) / QD.BASE.ration + 1, k = Math.max(0, Math.min(n, room)); s.food += k; camp(t + (k < n - 0.05 ? (k > 0.05 ? ' You leave part of it: above 12 kg the pack would slow you down.' : ' You leave it where it is: your pack is heavy enough.') : ''));
+    const s = S(), K = QD.BASE.kcal, need = Math.max(0, (dayUse() - s.ate) / K), now = Math.min(n, need), left = n - now;
+    const room = Math.max(0, (12 - U.weight()) / QD.BASE.ration + Math.min(s.food, need - now)), k = Math.min(left, room);
+    s.ate += now * K; s.food += k;
+    camp(t + (now > 0.02 ? ' You eat ' + (left > 0.05 ? 'your fill' : 'it all') + ' this evening and save the food in your pack.' : '') + (left > 0.05 ? (k > left - 0.05 ? ' The rest goes into the pack.' : k > 0.05 ? ' Some of the rest goes into the pack. You leave what would load it above 12 kg.' : ' You leave the rest: you are full, and your pack is heavy enough.') : ''));
   }
   function sleep(rest) {
     const s = S(), c = s.camp, q = QD.SITES[c.set][c.site][2], cold = zone().cold, out = []; s.phase = 'night';
     if (c.pot) s.minute = Math.max(s.minute, c.pot);
     // food
     let e = 0;
-    const K = QD.BASE.kcal, used = s.burn + 8 * QD.BASE.body * 0.95 + Math.max(0, 16 - s.walkH) * QD.BASE.body * 2, want = used / K, eat = Math.min(s.food, want), fed = eat / want, n = x => (Math.round(x / 50) * 50).toLocaleString('en-GB');
-    s.food = Math.max(0, s.food - eat); s.debt += used - eat * K; s.used += used; s.eaten += eat * K; s.burn = 0; s.walkH = 0; e += -12 + 22 * fed;
-    out.push(`The day cost you about ${n(used)} kilocalories. ` + (fed > 0.97 ? 'You eat as much as you burned, and feel human.' : fed > 0.05 ? `You had food for ${n(eat * K)}, and your body lends you the rest.` : 'There is nothing to eat. You lie awake and think about bread.'));
+    const K = QD.BASE.kcal, used = dayUse(), want = used / K, eat = Math.min(s.food, Math.max(0, want - s.ate / K)), all = s.ate + eat * K, fed = Math.min(1, all / used), n = kcalText, eFood = -12 + 22 * fed;
+    for (const k in s.toll) s.toll[k] /= 2;
+    s.food = Math.max(0, s.food - eat); s.debt += used - all; s.used += used; s.eaten += all; s.burn = 0; s.walkH = 0; s.ate = 0; e += eFood; toll('food', 10 - eFood); toll('sleep', [26, 12, 0][q]);
+    out.push(`The day cost you about ${n(used)} kilocalories. ` + (fed > 0.97 ? 'You eat as much as you burned, and feel human.' : fed > 0.05 ? `You had food for ${n(all)}, and your body lends you the rest.` : 'There is nothing to eat. You lie awake and think about bread.'));
     if (s.debt > 9000) { e -= Math.min(10, (s.debt - 9000) / 1500); out.push('You are getting thinner. Your belt is on a new hole, and hills that were easy a week ago are not easy now.'); }
     // sleep
     const late = s.minute > 1290;
@@ -280,6 +298,7 @@
     else if (q === 1) { e += 16; out.push('Damp and draughty. You sleep in snatches.'); }
     else { e += 2; e -= hurt(10); out.push({ low: 'In the night the place shows what is wrong with it: water, noise, something crawling. You sit up until dawn with your pack on your knees.', hill: 'Stones, water, things with too many legs. You leave the place at three in the morning and wait for the light.', high: 'Wind and water find you before midnight. You spend the night shivering.' }[c.set]); }
     if (s.kit.mat) e += 4;
+    let eSleep = [2, 16, 28][q] + (s.kit.mat ? 4 : 0) + (late ? -5 : 0) + (rest ? 24 : 0);
     if (late) { e -= 5; out.push('It was very late when you lay down.'); }
     if (cold && (s.wet || !c.fire) && c.alt > 1400) { const x = s.wet ? 12 : 4; e -= x * cold; out.push(s.wet ? 'Wet clothes and mountain air: you cannot get warm.' : 'Without a fire the cold creeps up from the ground.'); }
     if (c.alt > 1900 && !c.bed && !s.kit.mat) { e -= 5 * cold; out.push('The ground draws the warmth out of you all night.'); }
@@ -290,6 +309,8 @@
     if (c.water === 2 && Math.random() < 0.4) { e -= hurt(26); out.push('Before dawn your stomach turns over. The clear water was not clean.'); }
     if (s.day >= 16) { e -= 8; out.push('Your body is running on reserves. You wake up almost as tired as you were.'); }
     if (rest) e += 24;
+    const sg = x => (x < 0 ? '−' : '+') + Math.abs(Math.round(x)), other = Math.round(e) - Math.round(eFood) - Math.round(eSleep);
+    out.push(`Energy overnight: food ${sg(eFood)}, sleep ${sg(eSleep)}${other ? ', everything else ' + sg(other) : ''}.`);
     s.day++; s.minute = 330; if (c.fire) s.wet = 0;
     energy(e); if (s.over) return;
     if (s.day > LIMIT) return over('eaten');
@@ -297,7 +318,7 @@
     out.push(s.stageDone ? '' : 'You named nothing on this stage. A crossing like this is worth little without a notebook.');
     let back = null;
     if (moved && !rest) { s.stage++; s.rain = Math.random() < zone().rain; }
-    if (rest) { s.minute = 330; s.queue = []; s.qi = 0; s.missed.filter(k => QD.STAGES[parseInt(k, 10) - 1].zone === U.stage().zone && !named(k)).slice(0, 4).forEach(k => s.queue.push({ t: 'task', id: k, km: U.stage().km, again: 1 })); s.missed = s.missed.filter(k => !s.queue.some(q2 => q2.id === k)); s.night = []; back = 1; }
+    if (rest) { s.rested = s.day; s.minute = 330; s.queue = []; s.qi = 0; s.missed.filter(k => QD.STAGES[parseInt(k, 10) - 1].zone === U.stage().zone && !named(k)).slice(0, 4).forEach(k => s.queue.push({ t: 'task', id: k, km: U.stage().km, again: 1 })); s.missed = s.missed.filter(k => !s.queue.some(q2 => q2.id === k)); s.night = []; back = 1; }
     s.camp = back ? null : s.camp; const img = land();
     show(`<p class="over">Night</p><h2>${rest ? 'A day of rest' : 'Morning of Day ' + s.day}</h2>${out.filter(Boolean).map(t => `<p class="noted">${esc(t)}</p>`).join('')}<p class="lead">${rest ? 'You stay. After an hour of sitting still you begin to hear the animals again.' : 'Energy ' + Math.round(s.energy) + '. Food for ' + +s.food.toFixed(1) + ' days.'}</p>${go('Go on')}`, img);
     const cont = () => { if (rest) { s.phase = 'march'; return step(); } if (moved) return startStage(); s.camp = null; s.phase = 'march'; ST.morning(); step(); };
@@ -307,7 +328,8 @@
   /* ---- the end ---- */
   function over(kind, text) {
     const s = S(), pacific = s.stage >= 14 || s.stage <= 2;
-    s.over = text || { collapse: 'You sit down to rest for a moment and cannot get up again. ' + (s.day > 16 ? '' : 'Too little food, too little sleep, too much weight or speed. ') + 'Your radio still works. The crossing is over.',
+    const worn = Object.keys(WORN).filter(k => s.toll[k] >= 5).sort((a, b) => s.toll[b] - s.toll[a]).slice(0, 2).map(k => WORN[k]);
+    s.over = text || { collapse: 'You sit down to rest for a moment and cannot get up again. ' + (worn.length ? 'What wore you out most: ' + worn.join(', and ') + '. ' : '') + 'Your radio still works. The crossing is over.',
       cold: 'Wet clothes, wind and a night close to freezing. First you shiver, then you stop shivering, and that is worse. You still manage to switch on the radio. Hypothermia ends the crossing.',
       fall: 'You are exhausted and you hurry. A wet root, a short fall, a dull crack: the ankle is broken. Your radio brings help, and the crossing is over.',
       eaten: pacific ? 'Day 21. You are too weak to watch the water. At the edge of the river something that looked like a log opens its jaws. In Costa Rica 40 crocodile attacks on people were reported for 1990 to 2009, 11 of them fatal. A rested walker would have kept away from the water.' : 'Day 21. You lie down under a tree and do not get up. The vultures come first, circling. Then the ants. A forest wastes nothing. No large cat is involved: the cats were the least of your worries.' }[kind];
@@ -317,8 +339,8 @@
     const s = S(), n = U.count(), win = s.phase === 'won';
     const h = win ? (n >= 50 ? 'From ocean to ocean' : 'The other ocean') : 'The crossing ends here';
     const t = win ? (n >= 50 ? `Warm water runs into your boots. It has taken you ${s.day} days, and there are ${n} species in your notebook. Whatever they ask you in your first term, you have met it in person.` : `You have reached the Pacific in ${s.day} days. The notebook holds ${n} species, and you wanted fifty. The forest is still there. So are the ones you missed.`) : s.over;
-    show(`<p class="over">Day ${s.day} · ${Math.round(U.walked())} km · ${n} species</p><h2>${h}</h2><p class="lead">${esc(t)}</p>${s.used ? `<p class="noted">You used about ${Math.round(s.used / 1000)},000 kilocalories and ate ${s.eaten < 500 ? 'almost nothing' : 'about ' + Math.round(s.eaten / 1000) + ',000'}. ${s.debt > 2000 ? 'You are roughly ' + (s.debt / 7700).toFixed(1) + ' kg lighter.' : ''}</p>` : ''}<div class="choices">${!win && ST.hasMorning() ? '<button class="main" data-c="morning" data-enter="1"><span><b>Go back to the start of this stage</b></span></button>' : ''}<button data-c="book"><span><b>Open the notebook</b></span></button><button data-c="new"><span><b>Start a new crossing</b></span></button></div>`, win ? pic(QD.ZONES.pacific.img, 'The Pacific coast') : land());
-    on(v => { if (v === 'book') return U.book(); if (v === 'morning') { if (ST.loadMorning()) { S().over = null; if (S().energy < 35) S().energy = 35; S().phase === 'march' && !S().queue.length ? startStage() : resume(); } return; } route(); });
+    show(`<p class="over">Day ${s.day} · ${Math.round(U.walked())} km · ${n} species</p><h2>${h}</h2><p class="lead">${esc(t)}</p>${s.used ? `<p class="noted">Up to last night you had used about ${kcalText(s.used)} kilocalories and eaten ${s.eaten < 500 ? 'almost nothing' : 'about ' + kcalText(s.eaten)}. Today you used about ${kcalText(soFar())} more${s.ate ? ' and ate about ' + kcalText(s.ate) : ', and the evening meal was still to come'}. ${s.debt > 2000 ? 'You are roughly ' + (s.debt / 7700).toFixed(1) + ' kg lighter.' : ''}</p>` : ''}<div class="choices">${!win && ST.hasMorning() ? '<button class="main" data-c="morning" data-enter="1"><span><b>Go back to the start of this stage</b></span></button>' : ''}<button data-c="book"><span><b>Open the notebook</b></span></button><button data-c="new"><span><b>Start a new crossing</b></span></button></div>`, win ? pic(QD.ZONES.pacific.img, 'The Pacific coast') : land());
+    on(v => { if (v === 'book') return U.book(); if (v === 'morning') { if (ST.loadMorning()) { S().over = null; if (S().energy < 50) S().energy = 50; S().phase === 'march' && !S().queue.length ? startStage() : resume(); } return; } route(); });
   }
 
   /* ---- input ---- */

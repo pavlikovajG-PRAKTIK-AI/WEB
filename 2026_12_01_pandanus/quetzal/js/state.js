@@ -5,7 +5,7 @@ QD.state = (function () {
   let s = null;
   const fresh = () => ({
     v: VERSION, phase: 'title', stage: 1, day: 1, minute: 330, km: 0, queue: [], qi: 0, energy: 100, food: 4, bars: 4, tablets: 10,
-    wet: 0, rain: false, kit: {}, tries: {}, done: {}, found: {}, missed: [], burn: 0, walkH: 0, debt: 0, used: 0, eaten: 0, hard: false, stageDone: 0, camp: null, log: [], over: null, seen: {}
+    wet: 0, rain: false, kit: {}, tries: {}, done: {}, found: {}, missed: [], burn: 0, walkH: 0, debt: 0, ate: 0, toll: {}, used: 0, eaten: 0, hard: false, stageDone: 0, camp: null, log: [], over: null, seen: {}
   });
   function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch (e) { return false; } }
   function morning() { try { localStorage.setItem(MORNING, JSON.stringify(s)); } catch (e) { /* storage off */ } }
