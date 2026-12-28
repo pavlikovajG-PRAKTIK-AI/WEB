@@ -1,6 +1,87 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "items": [
+  {
+   "date": "2026-12-28",
+   "section": "Pro tvoji práci",
+   "title": "Do Critical Questions Improve Argument Evaluation? An Experimental Study",
+   "url": "https://arxiv.org/abs/2612.41090",
+   "source": "",
+   "description": "Preprint na arXivu (24. 12.) zkoumal na 201 účastnících, zda lidem pomůže při posuzování síly argumentů, když jim systém místo hotového hodnocení navrhne kritické otázky. Posouzení se zlepšilo, ať si účastníci otázky kladli sami, nebo je navrhl systém. Samostatně se jim ale kritické otázky tvořily těžko: z jejich počátečních otázek bylo kritických jen 38,13 %. Práce s navrženými otázkami tuto schopnost zřetelně nezlepšila, malý posun byl vidět jen u lidí s vyšším vzděláním. Účastníky byli dospělí z online panelu, ne studenti v kurzu, a navržené otázky předem vybrali a upravili odborníci. (podrobnosti o účastnících a otázkách jen ze strojového výtahu, závěr článku nenačten)",
+   "why": "Proč tě to zajímá: v seminářích akademického psaní může AI otázky k argumentu nabízet, ale klást je samostatně se studentky a studenti nejspíš musí učit zvlášť."
+  },
+  {
+   "date": "2026-12-28",
+   "section": "PRAKTIK-AI",
+   "title": "gpt-4o-mini – vypnutí 14. 1. 2027. Výchozí model asistenta, který odpovídá na otázky z projektové wiki. Doporučená náhrada: gpt-6-luna.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-28",
+   "section": "PRAKTIK-AI",
+   "title": "gpt-4o – vypnutí 14. 1. 2027. Popisuje obrázky při převodu nahraných souborů na text. Doporučená náhrada: gpt-6-luna.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-28",
+   "section": "PRAKTIK-AI",
+   "title": "gpt-image-2 – vypnutí 10. 2. 2027. Výchozí model pro generování obrázků. Doporučená náhrada: gpt-image-2.6-sunburst nebo gpt-image-2.6-flare.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-28",
+   "section": "PRAKTIK-AI",
+   "title": "gpt-4o-transcribe – vypnutí 26. 2. 2027. Přepisuje zvuk a video na text. Doporučená náhrada: gpt-live-transcribe nebo gpt-transcribe.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2026-12-28",
+   "section": "Z oboru krátce",
+   "title": "Generative AI and traditional help in physics homework",
+   "url": "https://arxiv.org/abs/2612.39272",
+   "source": "arXiv, 23. 12.",
+   "description": "sesterská studie k práci o nápovědě a hotovém řešení z přehledu 27. 12.: 197 studentů izraelské univerzity Bar-Ilan hodnotilo získání celého řešení od AI mírněji než jeho získání z tradičních zdrojů, třeba opsáním od spolužáka. Autoři připouštějí, že rozdíl může zčásti plynout z formulace otázek; jde o výpovědi studentů z jedné univerzity."
+  },
+  {
+   "date": "2026-12-28",
+   "section": "Z oboru krátce",
+   "title": "What Should Students of Machine Learning Still Learn?",
+   "url": "https://arxiv.org/abs/2612.28743",
+   "source": "arXiv, 17. 12.",
+   "description": "rozbor popisů 224 úvodních modulů strojového učení a AI na 134 veřejných institucích v Německu. Z modulů, které mají mezi cíli vytvoření produktu, 59 % v žádném výstupu nežádá vyhodnocení nebo interpretaci výsledku. Autor navrhuje, aby univerzita dala všem studentům stejného agenta a aby splnění záviselo na rozhovoru bez něj. (jen z abstraktu)"
+  },
+  {
+   "date": "2026-12-28",
+   "section": "Z oboru krátce",
+   "title": "Dedicated cryptanalysis safeguards for Gemini",
+   "url": "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/",
+   "source": "Google DeepMind, 27. 12.",
+   "description": "Google v pravidlech používání výslovně zakazuje využívat jeho modely k oslabování běžně používaného šifrování a do nejnovějších modelů Gemini zavádí příslušné pojistky. Výuky, matematiky a obranné bezpečnosti se mají dotknout co nejméně; firma připouští, že model někdy odmítne i oprávněný dotaz."
+  },
+  {
+   "date": "2026-12-28",
+   "section": "Z oboru krátce",
+   "title": "Rethinking Claude Code best practices",
+   "url": "https://claude.dev/blog/rethinking-claude-code-best-practices/",
+   "source": "Lydia Hallie, Anthropic, 16. 12.; upozornil Wisereads 27. 12.",
+   "description": "v testu s 1 053 placenými účastníky si podstrčeného nebezpečného příkazu při schvalování všimlo jen asi 14 % lidí, automatický režim zablokoval 89 % týchž příkazů. Jde o vlastní test výrobce a příkazy byly nastražené, o četnosti v běžné práci tedy nevypovídá."
+  },
+  {
+   "date": "2026-12-28",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Do Critical Questions Improve Argument Evaluation?",
+   "url": "https://arxiv.org/pdf/2612.41090v1",
+   "source": "PDF, 49 stran, volně dostupné",
+   "description": "podrobný popis pokusu, v němž AI klade otázky a úsudek nechává na člověku; před citováním je potřeba projít výsledky a omezení v plném textu."
+  },
   {
    "date": "2026-12-27",
    "section": "Pro tvoji práci",
