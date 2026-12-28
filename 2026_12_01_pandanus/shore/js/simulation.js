@@ -632,10 +632,10 @@ PS.sim = (function () {
   function runChecks(recipe) {
     const s = PS.state.get();
     if (!recipe) return { ok: false, msg: 'Unknown recipe.' };
-    if (recipe.tool && s.gear[recipe.tool]) return { ok: false, msg: 'You already have it.' };
+    if (recipe.tool && PS.state.ownsTool(recipe.tool)) return { ok: false, msg: 'You already have it.' + PS.state.toolHint(recipe.tool) };
     if (recipe.needFire && !s.fire.lit) return { ok: false, msg: 'Requires a lit Campfire or Stone Fire Pit.' };
     if (recipe.needFire && !PS.state.isNearLitFire()) return { ok: false, msg: `Walk within ${PS.state.NEAR_RANGE} m of your lit Campfire to cook.` };
-    if (recipe.needGear && !s.gear[recipe.needGear]) return { ok: false, msg: `Needs: ${GEAR_NAMES[recipe.needGear] || recipe.needGear}.` };
+    if (recipe.needGear && !s.gear[recipe.needGear]) return { ok: false, msg: `Needs: ${GEAR_NAMES[recipe.needGear] || recipe.needGear} in the Backpack.${PS.state.toolHint(recipe.needGear)}` };
     if (recipe.needOven && !(PS.state.getNearestBuiltDist('oven') <= PS.state.NEAR_RANGE)) return { ok: false, msg: `Walk within ${PS.state.NEAR_RANGE} m of a Clay Bread Oven.` };
 
     for (const [k, qty] of Object.entries(recipe.needItems || {})) {   // tools of the moment that are not used up (a shell, a stone)
@@ -666,7 +666,7 @@ PS.sim = (function () {
       if (PS.ui) setTimeout(() => PS.ui.showToast('🩸 A glass flake slipped and cut your finger. Wash it with boiled water.'), 400);
     }
     if (recipe.tool) s.gear[recipe.tool] = true;
-    if (recipe.tool === 'hooks') { PS.state.giveHooks(false); s.equippedIdx = PS.state.getAvailableTools().findIndex(t => t.id === 'hooks'); }   // straight into the hand
+    if (recipe.tool === 'hooks') { PS.state.giveHooks(false); s.equippedIdx = Math.max(0, PS.state.getAvailableTools().findIndex(t => t.id === 'hooks')); }   // straight into the hand
     if (recipe.tool === 'sandals') s.gear.sandalsUntil = PS.state.getCurrentTotalDays() + 28;   // put on at once; worn through in 28 days
     if (recipe.addSpray) s.gear.chiliSpray = (s.gear.chiliSpray || 0) + recipe.addSpray;
     if (recipe.out) {
@@ -691,9 +691,11 @@ PS.sim = (function () {
     const inRain = s.weather === 'Tropical Rainstorm' && diff.rainExtinguishes && !sheltered;
 
     if (method === 'flint') {
+      if (!s.gear.knife) return { ok: false, msg: `You need the steel knife in the Backpack to strike sparks.${PS.state.toolHint('knife')}` };
       if (PS.state.countItem('flint', 'pack') < 1) return { ok: false, msg: 'Need 1× Chalcedony in the Backpack (translucent nodules on the ridge and in the stream gravel).' };
       if (inRain) return { ok: false, msg: '🌧️ Sparks will not catch wet tinder in open rain. Build a Rain Cover over the fire, light it under a rock overhang, or wait.' };
     }
+    if (method === 'lighter' && !s.gear.lighter) return { ok: false, msg: `The lighter is not in your Backpack.${PS.state.toolHint('lighter')}` };
     if (method === 'lighter' && s.gear.lighterFuel < diff.lighterCost) return { ok: false, msg: '⚠️ Lighter gas used up. Strike chalcedony on the knife or bring a branch lit at the volcano.' };
     if (method === 'embers' && s.fire.embersHours <= 0) return { ok: false, msg: 'No hot embers left to reignite.' };
     if (!PS.state.removeItem('firewood', 1, 'pack').ok) return { ok: false, msg: 'Need 1× Dry Wood in the Backpack as fresh fuel for the fire.' };

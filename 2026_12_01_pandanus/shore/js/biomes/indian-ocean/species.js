@@ -799,7 +799,7 @@ PS.BIOMES['indian-ocean'] = Object.assign(PS.BIOMES['indian-ocean'] || {}, (func
       id: 'amethyst_spider', name: 'Amethyst Spider', biome: 'webs under shelter roofs', color: '#2a1f3a', accent: '#b070ff',
       diurnal: 'any', fleeDist: 0, fleeSpeed: 0, respawnDays: 15, petOnly: true, web: true,
       ecologyRole: 'An orb-weaver that catches mosquitoes and moths in its web. (A legend of the island, related to the real Seychelles palm spider, Trichonephila inaurata, whose bite is harmless to people.)',
-      desc: 'A large, quiet spider with long banded legs that spins a golden web in a corner of your shelter. Its eight eyes glow like amethysts in the dark. The islanders say: never swat it. Bring it moths caught at the firelight and it will trust you; then it catches the mosquitoes at night, and when you ask it, it spins a glowing violet thread towards something useful you have not found yet.'
+      desc: 'A large, quiet spider with long banded legs that spins a golden web in a corner of your shelter. Its eight eyes glow like amethysts in the dark. The islanders say: never swat it. Bring it moths caught at the firelight and it will trust you; then it catches the mosquitoes at night, and when you ask it, it spins a glowing violet thread towards something you do not have yet: material for a tool, or a plant you have not studied.'
     },
     cone_snail: {
       id: 'cone_snail', name: 'Textile Cone Snail', biome: 'reef flat', color: '#e8d8b0', accent: '#5a3a22',

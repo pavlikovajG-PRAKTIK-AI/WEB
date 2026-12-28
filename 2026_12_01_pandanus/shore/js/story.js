@@ -63,7 +63,7 @@ PS.story = (function () {
     PS.sim.advanceMinutes(20, { exertion: 0.2 });
     l.crateOpened = true; l.map = true; l.diary = true;
     PS.state.addItem('sailcloth', 1, 0, 'pack'); PS.state.addItem('cordage', 4, 0, 'pack'); PS.state.addItem('bottle', 1, 0, 'pack');
-    s.gear.adze = true; PS.state.giveHooks(true); s.gear.machete = true; s.gear.steelMachete = true;
+    PS.state.giveHooks(true); s.gear.steelMachete = true; PS.state.replaceTool('machete'); s.gear.adze = true;
     s.vitals.morale = Math.min(100, s.vitals.morale + 15);
     PS.state.saveGame(); if (PS.world) PS.world.refreshNodeStates(); snd('discover');
     const at = PS.world.crateSpots()[l.spot].where;
@@ -153,7 +153,7 @@ PS.story = (function () {
   }
   function lose(frac) {   // the sea takes part of what you carry (tools stay tied to your belt)
     const s = PS.state.get(); let n = 0;
-    s.inventory.forEach(i => { const k = Math.floor(i.qty * frac + Math.random() * 0.5); i.qty -= k; n += k; }); s.inventory = s.inventory.filter(i => i.qty > 0); return n;
+    s.inventory.forEach(i => { if (PS.state.getItemDef(i.id).cat === 'Tool') return; const k = Math.floor(i.qty * frac + Math.random() * 0.5); i.qty -= k; n += k; }); s.inventory = s.inventory.filter(i => i.qty > 0); return n;
   }
   function cross(b, idx) {
     const C = conditions('cross'), s = PS.state.get(); if (C.some(x => !x.ok)) { snd('deny'); PS.ui.showToast('Not now: see what is missing in the list.'); return; }

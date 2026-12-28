@@ -467,6 +467,8 @@ PS.icons = (function () {
       `<path d="M7 20 q-2 -2 0 -4 q2 -2 0 -4" fill="none" stroke="#9aa0a0" stroke-width="1.1"/>`,
     tool_hoe:
       rod('M6 29 L22 7', '#8a6038', 2.6) + `<path d="M19 5 L29 8 L27.5 12 L20.5 9.5Z" fill="#7a5f92"/>` + `<path d="M19.5 8.5 l3 2.2" fill="none" stroke="#c9a66b" stroke-width="2.4"/>`,
+    tool_adze:
+      rod('M8 29 L19 6', '#8a6038', 2.6) + `<path d="M16 4.5 C22 2.5 27.5 6 29 13 C26.5 14 25 13.5 24.5 12 C22.5 9 20 8.8 17 9.5Z" fill="#6b5a52"/>`,
     tool_axe:
       rod('M7 29 L21 6', '#8a6038', 2.6) + `<path d="M17 4 C22 2 28 4 29 9 C25 9 21 11 19.5 13Z" fill="#2e2e31"/>` + `<path d="M18.5 8 l3 2" fill="none" stroke="#8a8a4a" stroke-width="2.4"/>`,
     tool_bow:
@@ -478,6 +480,13 @@ PS.icons = (function () {
       `<path d="M23 4 C17 1 11 3 11 9" fill="none" stroke="#8a6a3c" stroke-width="1.3"/>` +
       `<path d="M11 9 V20 C11 28 2.5 28 3 20 L3.4 16.5 L6 20" fill="none" stroke="#3a2a1c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<path d="M11 8.5 V12" fill="none" stroke="#c9a66b" stroke-width="3.4"/>`,
+    tool_steelMachete:
+      `<path d="M11.5 18.5 L24 4.5 C28 2.5 30.5 5 29 9 C25 14.5 19.5 19 15 21.5Z" fill="#c3ccd0"/><path d="M13.5 19 L25.5 6" fill="none" stroke="#ffffff" stroke-width=".9"/>` +
+      rod('M4 28 L13 19.5', '#5a3f28', 3.8) + dots([[7, 25.2], [10, 22.4]], .8, '#d9cc98'),
+    tool_ironHooks:
+      `<path d="M22 4 C16 1 11 3 11 9" fill="none" stroke="#8a6a3c" stroke-width="1.3"/><ellipse cx="24" cy="15" rx="5" ry="7" fill="#c9a66b"/>` +
+      `<path d="M19.6 12 Q24 14 28.4 12 M19 15 Q24 17 29 15 M19.6 18 Q24 20 28.4 18" fill="none" stroke="#7c5a2e" stroke-width="1.1"/>` +
+      `<path d="M11 9 V20 C11 28 2.5 28 3 20 L3.4 16.5 L6 20" fill="none" stroke="#6b6664" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
     tool_grater:
       `<path d="M7 27 L24 5 L28 8 L11 30Z" fill="#5b5446"/>` + dots([[12, 24], [15, 20.5], [18, 16.5], [21, 12.5], [24, 9], [14, 26], [17, 22], [20, 18], [23, 14]], .9, '#1e1a16'),
     tool_pot:

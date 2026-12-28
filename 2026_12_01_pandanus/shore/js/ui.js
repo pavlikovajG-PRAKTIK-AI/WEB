@@ -343,8 +343,9 @@ PS.ui = (function () {
       if (!fs && p.id === 'coconut') add('🧗 Climb the palm for fresh nuts (30 min, tiring, you may fall)', '', () => I.climbPalm(t));
       if (PS.DATA.FELL_INFO[d.id]) {
         if (!fs) add('🪓 Fell (never grows back)', 'L', () => I.actionL(), s.gear.axe ? '' : 'needs the axe', !s.gear.axe);
-        else add('🪓 Process the felled plant', 'L', () => I.actionL(), fs === 'stump' ? 'only a stump left' : blade ? '' : 'knife or machete in hand', fs === 'stump' || !blade);
+        else add('🪓 Process the felled plant', 'L', () => I.actionL(), fs === 'stump' ? 'only a stump left' : blade || s.gear.axe || s.gear.knife ? '' : 'knife, axe or machete in the Backpack', fs === 'stump' || !(blade || s.gear.axe || s.gear.knife));
       }
+      if (I.trunkLogs(d)) add('🪵 Drag a log away', 'E', () => I.dragLog(d), I.canDragLog(d) ? `${I.DRAG_MINS} min, ${I.trunkLogs(d)} left` : 'cut the branches off first', !I.canDragLog(d));
       if (I.trunkLogs(d)) add(`🪵 Chop the trunk: ${I.WET_PER_LOG}× Wet Wood (uses up 1 log)`, 'T', () => I.chopTrunk(d), s.gear.axe ? `${I.CHOP_MINS} min` : 'needs the axe', !s.gear.axe);
       if (PS.guide.isFibre(p.id)) A.push({ label: `🧵 Fibre plant: ${PS.guide.FIBRE[p.id].part}`, info: true });
     } else if (d.kind === 'fauna') {
@@ -369,8 +370,9 @@ PS.ui = (function () {
       if (PS.DATA.FELL_INFO[d.id]) {
         const fs = W.getFelledState(d.nodeId);
         if (!fs) add('🪓 Fell', 'L', () => I.actionL(), s.gear.axe ? '' : 'needs the axe', !s.gear.axe);
-        else add('🪓 Process the felled plant', 'L', () => I.actionL(), fs === 'stump' ? 'only a stump left' : blade ? '' : 'knife or machete in hand', fs === 'stump' || !blade);
+        else add('🪓 Process the felled plant', 'L', () => I.actionL(), fs === 'stump' ? 'only a stump left' : blade || s.gear.axe || s.gear.knife ? '' : 'knife, axe or machete in the Backpack', fs === 'stump' || !(blade || s.gear.axe || s.gear.knife));
       }
+      if (I.trunkLogs(d)) add('🪵 Drag a log away', 'E', () => I.dragLog(d), I.canDragLog(d) ? `${I.DRAG_MINS} min, ${I.trunkLogs(d)} left` : 'cut the branches off first', !I.canDragLog(d));
       if (I.trunkLogs(d)) add(`🪵 Chop the trunk: ${I.WET_PER_LOG}× Wet Wood (uses up 1 log)`, 'T', () => I.chopTrunk(d), s.gear.axe ? `${I.CHOP_MINS} min` : 'needs the axe', !s.gear.axe);
       if (PS.DATA.JUNGLE_PLANTS[d.id]) study('🔍 Uses of this plant');
     } else if (d.kind === 'structure') add('🏠 Open its panel', 'LMB', () => openStructurePanel(d.builtIdx));
@@ -718,6 +720,15 @@ PS.ui = (function () {
     } else if (t.id === 'machete') {
       ctx.fillStyle = '#7c5c3b'; ctx.fillRect(-7, -90, 14, 128);
       ctx.fillStyle = '#8e9694'; ctx.beginPath(); ctx.moveTo(-24, -80); ctx.lineTo(11, -90); ctx.lineTo(11, -58); ctx.lineTo(-24, -64); ctx.closePath(); ctx.fill();
+    } else if (t.id === 'axe' || t.id === 'adze' || t.id === 'hoe') {   // a branch for a handle, the head lashed on at the top
+      const wood = ctx.createLinearGradient(-8, 0, 8, 0); wood.addColorStop(0, '#6a4526'); wood.addColorStop(0.45, '#b0804e'); wood.addColorStop(1, '#5f3d21');
+      ctx.fillStyle = wood; ctx.beginPath(); ctx.moveTo(-6, 38); ctx.quadraticCurveTo(-10, -20, -5, -98); ctx.quadraticCurveTo(1, -104, 7, -98); ctx.quadraticCurveTo(3, -20, 8, 38); ctx.closePath(); ctx.fill();
+      const C = { axe: ['#26262a', '#5d5d66'], adze: ['#4b3f3a', '#8d7c72'], hoe: ['#8f7a9c', '#d8cce0'] }[t.id], hd = ctx.createLinearGradient(-44, -96, 14, -60); hd.addColorStop(0, C[1]); hd.addColorStop(1, C[0]); ctx.fillStyle = hd;
+      ctx.beginPath();
+      if (t.id === 'axe') { ctx.moveTo(15, -92); ctx.bezierCurveTo(2, -99, -20, -98, -42, -104); ctx.bezierCurveTo(-52, -88, -50, -68, -40, -54); ctx.bezierCurveTo(-20, -64, 2, -64, 15, -68); ctx.quadraticCurveTo(20, -80, 15, -92); }
+      else { ctx.moveTo(13, -94); ctx.bezierCurveTo(-8, -102, -32, -96, -47, -70); ctx.quadraticCurveTo(-50, -60, -44, -55); ctx.bezierCurveTo(-32, -74, -10, -80, 13, -76); }
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+      if (t.id !== 'adze') { ctx.strokeStyle = '#c9a66b'; ctx.lineWidth = 3; ctx.lineCap = 'round'; [[-94, -70], [-86, -62], [-70, -92], [-62, -84]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(-9, a); ctx.quadraticCurveTo(0, (a + b) / 2 + 3, 10, b); ctx.stroke(); }); }
     } else if (t.id === 'canteen') {
       ctx.fillStyle = '#7ba650'; ctx.fillRect(-16, -64, 32, 74); ctx.strokeStyle = '#d9cc98'; ctx.lineWidth = 4; ctx.strokeRect(-16, -34, 32, 9);
     } else if (t.id === 'firePlow') {
@@ -841,6 +852,7 @@ PS.ui = (function () {
     setInvTab: t => { V.invTab = t; snd('tab'); renderInvModal(); bodyToTop('invBody'); }, setHomeTab: t => { V.homeTab = t; snd('tab'); renderHomesteadModal(); bodyToTop('homesteadBody'); },
     setGuideTab: t => { V.guideTab = t; snd('tab'); renderGuideModal(); bodyToTop('guideBody'); },
     toggleHudPart, toggleHints, whereAmI: () => K.whereAmI(), holdSeed, putAwaySeed, sowHeldSeed, lightBranchAtVent,
+    holdTool: i => { PS.state.selectToolIndex(i); snd('equip'); updateHUD(); renderInvModal(); },
     onGameLoaded: msg => {
       V.activePileId = null; lastWeather = null; PS.main.after({ kind: 'loaded', text: msg }); PS.world.syncFromState(); if (PS.input.syncCameraTargets) PS.input.syncCameraTargets(); closeAllModals(); updateHUD(); snd('discover'); showToast(msg);
     },

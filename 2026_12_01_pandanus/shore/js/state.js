@@ -24,7 +24,7 @@ PS.state = (function () {
       botanyProgress[p.id] = p.startKnown ? 2 : 0;
     });
 
-    return {
+    return installGear({
       version: 5,
       difficulty,
       location: (PS.BIOME && PS.BIOME.locationLabel) || 'Indian Ocean',
@@ -46,7 +46,8 @@ PS.state = (function () {
         bodyTemp: 36.8, carbs: 78, protein: 75, fat: 72, vitC: 84, elec: 86
       },
       ailments: { sunburn: 0, bites: 0, nausea: 0, giUpset: 0, sting: 0 },
-      gear: { knife: true, lighterFuel: 100, spear: false, machete: false, canteen: false, firePlow: false, chiliSpray: 0 },
+      gear: { lighterFuel: 100 },   // the tools themselves are items (tool_…): see installGear
+      toolItems: 1,
       fire: { lit: false, hoursLeft: 0, embersHours: 0 },
       tortoise: { befriended: false, trust: 0, name: 'Shelly', atCamp: false },
       pets: { trust: {}, tamed: [], hostile: {} },
@@ -60,7 +61,8 @@ PS.state = (function () {
         { id: 'coconut', qty: 2, age: 0 },
         { id: 'banana', qty: 2, age: 0 },
         { id: 'clean_water', qty: 2, age: 0 },
-        { id: 'bottle', qty: 1, age: 0 }   // the clean water is in it
+        { id: 'bottle', qty: 1, age: 0 },   // the clean water is in it
+        { id: 'tool_knife', qty: 1, age: 0 }, { id: 'tool_lighter', qty: 1, age: 0 }
       ],
       storageInv: [],
       piles: [],
@@ -68,7 +70,7 @@ PS.state = (function () {
       startedAt: Date.now(),
       quests: { done: [], seeded: true, collapsed: false },
       built: []
-    };
+    });
   }
 
   /** The number a new island grows from; ?seed=123 in the address asks for a certain one. */
@@ -81,6 +83,49 @@ PS.state = (function () {
   function keepSeed(n) { unusedSeed = n; }
   /** want: the island number the player asked for, if any. */
   function takeSeed(want) { const n = want > 0 ? want % 2147483645 : unusedSeed; unusedSeed = 0; if (n && current) current.worldSeed = n; }
+
+  /* ---------- Tools are things: each is an item with its weight, in the Backpack, in storage or on the ground ---------- */
+  const TOOLS = ['knife', 'lighter', 'spear', 'bow', 'canteen', 'machete', 'chiliSpray', 'axe', 'adze', 'hoe', 'pot', 'grater', 'tongs', 'hooks'];
+  /** gear.axe and the others tell whether the tool is in the Backpack, the only place it can be used from. Setting one puts it in or takes it out.
+      The kind of a tool (steel machete, obsidian spear point, iron hooks, catches left) and the sandals on your feet stay plain values. */
+  function installGear(s) {
+    const g = s.gear, inPack = id => s.inventory.reduce((n, i) => n + (i.id === id ? i.qty : 0), 0);
+    TOOLS.forEach(k => {
+      const id = 'tool_' + k, many = k === 'chiliSpray'; delete g[k];
+      Object.defineProperty(g, k, { enumerable: true, configurable: true, get: () => many ? inPack(id) : inPack(id) > 0,
+        set: v => {
+          const want = many ? Math.max(0, Number(v) || 0) : v ? 1 : 0, n = inPack(id);
+          if (want < n) { s.inventory.forEach(i => { if (i.id === id) i.qty = 0; }); s.inventory = s.inventory.filter(i => i.qty > 0); if (want) s.inventory.push({ id, qty: want, age: 0 }); }
+          else if (want > n) { if (s === current) addItem(id, want - n, 0, 'pack'); else s.inventory.push({ id, qty: want - n, age: 0 }); }
+        } });
+    });
+    return s;
+  }
+  /** Where a tool lies: 'pack', 'storage', 'pile' or null (you do not have it). */
+  function whereTool(k) {
+    const id = 'tool_' + k;
+    return countItem(id, 'pack') ? 'pack' : countItem(id, 'storage') ? 'storage' : (current.piles || []).some(p => p.items.some(i => i.id === id)) ? 'pile' : null;
+  }
+  function ownsTool(k) { return TOOLS.includes(k) ? !!whereTool(k) : !!current.gear[k]; }
+  /** Added to "you need the …" when the tool only lies somewhere else. */
+  function toolHint(k) { const w = whereTool(k); return w === 'storage' ? ' It is in your storage rack: take it into the Backpack.' : w === 'pile' ? ' It lies in a pile on the ground: take it into the Backpack.' : ''; }
+  /** A better one takes the place of the old one, wherever that lies (steel machete, iron hooks). */
+  function replaceTool(k) {
+    const id = 'tool_' + k, keep = i => i.id !== id;
+    current.inventory = current.inventory.filter(keep); current.storageInv = current.storageInv.filter(keep); (current.piles || []).forEach(p => { p.items = p.items.filter(keep); }); cleanupPiles();
+    current.gear[k] = true;
+  }
+  /** Saves from before 28 December 2026: tools were only marked as owned. They move into the Backpack; what would overload it goes to the storage rack, if there is one. */
+  function toolsToItems(m, old) {
+    const rack = (m.built || []).some(b => b.type === 'storage'), diff = PS.DATA.DIFFICULTIES[m.difficulty] || PS.DATA.DIFFICULTIES.hard, max = diff.carryKg || PS.DATA.MAX_CARRY_KG;
+    let w = m.inventory.reduce((t, i) => t + ((PS.DATA.PLANTS[i.id] || PS.DATA.EXTRA_ITEMS[i.id] || {}).weight ?? 0.3) * i.qty, 0);
+    TOOLS.forEach(k => {
+      const qty = k === 'knife' || k === 'lighter' ? 1 : k === 'chiliSpray' ? Number(old.chiliSpray) || 0 : old[k] ? 1 : 0; if (!qty) return;
+      const id = 'tool_' + k, kg = PS.DATA.EXTRA_ITEMS[k === 'spear' && old.flintSpear ? 'tool_flintSpear' : id].weight * qty, home = rack && w + kg > max && k !== 'knife' && k !== 'lighter';
+      (home ? m.storageInv : m.inventory).push({ id, qty, age: 0 }); if (!home) w += kg;
+    });
+    m.toolItems = 1;
+  }
 
   function get() { return current; }
   function set(s) { current = s; return current; }
@@ -143,6 +188,9 @@ PS.state = (function () {
   }
 
   function getItemDef(id) {
+    if (id === 'tool_machete' && current && current.gear.steelMachete) return PS.DATA.EXTRA_ITEMS.tool_steelMachete;
+    if (id === 'tool_hooks' && current && current.gear.ironHooks) return PS.DATA.EXTRA_ITEMS.tool_ironHooks;
+    if (id === 'tool_spear' && current && current.gear.flintSpear) return PS.DATA.EXTRA_ITEMS.tool_flintSpear;
     return PS.DATA.PLANTS[id] || PS.DATA.EXTRA_ITEMS[id] || { name: id, cat: 'Misc', weight: 0.3, spoilDays: 999 };
   }
 
@@ -178,7 +226,7 @@ PS.state = (function () {
   /** How many more of this item fit under the Backpack limit. */
   function roomFor(id) {
     if (getItemDef(id).dragged) return Math.max(0, 1 - draggedLogs());   // a trunk is dragged, one at a time
-    const w = getItemDef(id).weight || 0.3; return Math.max(0, Math.floor((getMaxCarry() - getCarryWeight()) / w + 1e-6)); }
+    const w = getItemDef(id).weight ?? 0.3; return Math.max(0, Math.floor((getMaxCarry() - getCarryWeight()) / w + 1e-6)); }
   function addItem(id, qty = 1, ageDays = 0, container = 'pack') {
     if (qty <= 0) return;
     if (container === 'pack' && current && current.player) {   // over the limit nothing more can be lifted: the rest stays on the ground where you stand
@@ -284,7 +332,7 @@ PS.state = (function () {
   }
 
   /* ---------- Ground piles (drop anywhere, unprotected) ---------- */
-  function getSlotsWeight(list) { return list.reduce((sum, slot) => sum + (getItemDef(slot.id).weight || 0.3) * slot.qty, 0); }
+  function getSlotsWeight(list) { return list.reduce((sum, slot) => sum + (getItemDef(slot.id).weight ?? 0.3) * slot.qty, 0); }
   function getPileDistance(pile) { return Math.hypot(pile.x - current.player.x, pile.z - current.player.z); }
   function findNearestPile(maxDist = 4.5) {
     let best = null, bd = maxDist;
@@ -329,7 +377,7 @@ PS.state = (function () {
 
   function getCarryWeight() {
     if (!current) return 0;
-    return current.inventory.reduce((sum, slot) => sum + (getItemDef(slot.id).weight || 0.3) * slot.qty, 0);
+    return current.inventory.reduce((sum, slot) => sum + (getItemDef(slot.id).weight ?? 0.3) * slot.qty, 0);
   }
 
   /** Backpack limit by difficulty: Easy 50 kg, Hard 40 kg, Extremely Hard 30 kg. */
@@ -360,7 +408,7 @@ PS.state = (function () {
   /** Fish hooks wear out by catches: rattan thorns soon grow blunt and break, the settlers' iron hooks last much longer. */
   const HOOK_CATCHES = { thorn: 10, iron: 60 };
   function hooksName() { return current.gear.ironHooks ? 'Iron Fish Hooks & Line' : 'Thorn Hooks & Line'; }
-  function giveHooks(iron) { current.gear.hooks = true; current.gear.ironHooks = !!iron; current.gear.hooksLeft = HOOK_CATCHES[iron ? 'iron' : 'thorn']; }
+  function giveHooks(iron) { replaceTool('hooks'); current.gear.ironHooks = !!iron; current.gear.hooksLeft = HOOK_CATCHES[iron ? 'iron' : 'thorn']; }
   /** One catch with the hooks. Returns the catches left; at 0 the hooks are gone. */
   function wearHooks() {
     const left = current.gear.hooksLeft = Math.max(0, current.gear.hooksLeft - 1);
@@ -370,23 +418,29 @@ PS.state = (function () {
 
   function getAvailableTools() {
     const list = [
-      { id: 'hands', name: 'Bare Hands', short: 'Hands', icon: '✋', sub: '' },
-      { id: 'knife', name: 'Survival Knife', short: 'Knife', icon: '🔪', sub: 'Sharp' },
-      { id: 'lighter', name: 'Functional Lighter', short: 'Lighter', icon: '🔥', sub: `${Math.round(current.gear.lighterFuel)}%` }
-    ];
-    if (current.gear.spear) list.push({ id: 'spear', name: current.gear.flintSpear ? 'Flint-Tipped Spear' : 'Bamboo Spear', short: 'Spear', icon: '🔱', sub: current.gear.flintSpear ? 'Flint' : 'Hunt' });
+      { id: 'hands', name: 'Bare Hands', short: 'Hands', icon: '✋', sub: '' }
+    ];   // the rest: only what is in the Backpack
+    if (current.gear.knife) list.push({ id: 'knife', name: 'Survival Knife', short: 'Knife', icon: '🔪', sub: 'Sharp' });
+    if (current.gear.lighter) list.push({ id: 'lighter', name: 'Functional Lighter', short: 'Lighter', icon: '🔥', sub: `${Math.round(current.gear.lighterFuel)}%` });
+    if (current.gear.spear) list.push({ id: 'spear', name: current.gear.flintSpear ? 'Obsidian-Tipped Spear' : 'Bamboo Spear', short: 'Spear', icon: '🔱', sub: current.gear.flintSpear ? 'Obsidian' : 'Hunt' });
     if (current.gear.bow) list.push({ id: 'bow', name: 'Peach Palm Bow', short: 'Bow', icon: '🏹', sub: 'Hunt' });
     if (current.gear.canteen) list.push({ id: 'canteen', name: 'Bamboo Canteen', short: 'Canteen', icon: '🏺', sub: 'Water' });
     if (current.gear.machete) list.push({ id: 'machete', name: current.gear.steelMachete ? 'Steel Machete' : 'Obsidian Chopper', short: current.gear.steelMachete ? 'Machete' : 'Chopper', icon: '🪓', sub: 'Chop' });
     if (current.gear.chiliSpray > 0) list.push({ id: 'chiliSpray', name: 'Chili Pest Spray', short: 'Spray', icon: '🌶️', sub: `${current.gear.chiliSpray}x` });
+    if (current.gear.axe) list.push({ id: 'axe', name: 'Basalt Axe', short: 'Axe', icon: '🪓', sub: 'Fell' });
+    if (current.gear.adze) list.push({ id: 'adze', name: 'Iron Adze', short: 'Adze', icon: '🪓', sub: 'Hollow logs' });
+    if (current.gear.hoe) list.push({ id: 'hoe', name: 'Chalcedony Hoe', short: 'Hoe', icon: '⛏️', sub: 'Till' });
     if (current.gear.hooks) list.push({ id: 'hooks', name: hooksName(), short: 'Hooks', icon: '🎣', sub: `${current.gear.hooksLeft} catches left`, badge: current.gear.hooksLeft });   // last, so the other keys keep their numbers
     return list;
   }
 
   function getEquippedTool() {
     const list = getAvailableTools();
-    if (current.equippedIdx >= list.length) current.equippedIdx = 0;
-    return list[current.equippedIdx];
+    let i = current.equippedIdx;
+    if (current.equippedAt === i && (!list[i] || list[i].id !== current.equippedId)) i = list.findIndex(t => t.id === current.equippedId);   // tools were put in or taken out: the same one stays in the hand
+    if (!list[i]) i = 0;
+    current.equippedIdx = current.equippedAt = i; current.equippedId = list[i].id;
+    return list[i];
   }
 
   /** Plant (seed, cutting, tuber) taken from the Backpack into the hand for sowing; null = hand holds the tool. */
@@ -499,7 +553,7 @@ PS.state = (function () {
     m.islandPlan = raw.islandPlan || 1;   // 1: the number only shuffled the plants on the first island; 2: it also shapes the island
     m.vitals = Object.assign(base.vitals, raw.vitals);
     m.ailments = Object.assign(base.ailments, raw.ailments || {});
-    m.gear = Object.assign(base.gear, raw.gear || {});
+    m.gear = Object.assign({ lighterFuel: 100 }, raw.gear || {});
     if (m.gear.hooks && !(m.gear.hooksLeft > 0)) { m.gear.ironHooks = !!m.gear.adze; m.gear.hooksLeft = HOOK_CATCHES[m.gear.adze ? 'iron' : 'thorn']; }   // older saves: wear starts now; the adze comes only from the crate, with the iron hooks
     m.controls = Object.assign(base.controls, raw.controls || {});
     m.fire = Object.assign(base.fire, raw.fire || {});
@@ -563,7 +617,8 @@ PS.state = (function () {
       m.inventory = (m.inventory || []).filter(i => known(i.id)); m.storageInv = (m.storageInv || []).filter(i => known(i.id));
       (m.piles || []).forEach(p => { p.items = (p.items || []).filter(i => known(i.id)); });
     }
-    return m;
+    if (!raw.toolItems) toolsToItems(m, raw.gear || {});
+    return installGear(m);
   }
 
   function saveGame() {
@@ -725,7 +780,7 @@ PS.state = (function () {
     NEAR_RANGE, getNearestBuiltDist, isNearStorage, isNearLitFire, getContainerList,
     isPileContainer, getPileById, getPileDistance, findNearestPile, cleanupPiles, dropItem, getSlotsWeight,
     getCarryWeight, getEncumbrance,
-    getAvailableTools, HOOK_CATCHES, hooksName, giveHooks, wearHooks, getEquippedTool, selectToolIndex, cycleTool, getHeldSeed, setHeldSeed, getTorchMinutes, lightTorch, dropTorch, WORLD_SCALE,
+    getAvailableTools, whereTool, ownsTool, toolHint, replaceTool, HOOK_CATCHES, hooksName, giveHooks, wearHooks, getEquippedTool, selectToolIndex, cycleTool, getHeldSeed, setHeldSeed, getTorchMinutes, lightTorch, dropTorch, WORLD_SCALE,
     getCurrentTotalDays, isNodeDepleted, getNodeDaysLeft, depleteNode, pruneRegrownNodes,
     isFireSheltered, isUnderRoof, itemName, hasElevatedStorage, computeEcologyPressure,
     keepSeed, takeSeed, getSavedSeed: () => { try { const g = JSON.parse(readLS(slotKey(activeSlot))); return `${g.worldSeed || 8423}/${g.islandPlan || 1}`; } catch (e) { return ''; } },

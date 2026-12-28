@@ -1835,40 +1835,7 @@ PS.world = (function () {
     e.visual.rotation.set(-r.slope, ry + 0.4, Math.PI);   // turned over: the web above it against the roof, the spider underneath
     if (e.glow) { e.glow.material.opacity = night ? 0.75 + Math.sin(t * 2 + e.phase) * 0.2 : 0.25; }
   }
-  /** Things worth finding: the crate, rock overhangs, obsidian and chalcedony, an unknown plant, the resin tree, driftwood logs. */
-  function spiderTargets() {
-    const s = PS.state.get(), out = [], seen = s.spiderShown || [];
-    const cp = PS.story && PS.story.cratePos && PS.story.cratePos(); if (cp) out.push({ key: 'crate', x: cp.x, z: cp.z, label: 'the settlers\' crate', pri: 0 });
-    overhangs.forEach((o, i) => out.push({ key: 'ov' + i, x: o.x, z: o.z, label: 'a rock overhang that keeps a fire dry', pri: 2 }));
-    worldEntries.forEach(w => {
-      if (w.kind === 'resource' && !PS.state.isNodeDepleted(w.nodeId) && ['obsidian', 'flint', 'resin', 'log', 'clay'].includes(w.id)) out.push({ key: w.nodeId, x: w.basePos.x, z: w.basePos.z, label: { obsidian: 'volcanic glass (obsidian)', flint: 'chalcedony for striking sparks', resin: 'an Elemi resin tree', log: 'a driftwood log', clay: 'stream clay' }[w.id], pri: 1 });
-      if (w.kind === 'plant' && !w.isHerb3D && PS.state.getBotanyStage(w.id) === 0 && !getFelledState(w.nodeId)) out.push({ key: 'sp_' + w.id, x: w.basePos.x, z: w.basePos.z, label: 'a plant you have not studied yet', pri: 1 });
-    });
-    return out.filter(o => !seen.includes(o.key) && !isOnIsland2(o.x, o.z) === !isOnIsland2(s.player.x, s.player.z));
-  }
-  let guideBeam = null;
-  function spiderGuide() {
-    const s = PS.state.get(), list = spiderTargets(); if (!list.length) return null;
-    list.forEach(o => { o.d = Math.hypot(o.x - s.player.x, o.z - s.player.z) + o.pri * 60; });
-    const o = list.sort((a, c) => a.d - c.d)[0];
-    s.spiderGuide = { key: o.key, x: o.x, z: o.z, label: o.label, until: PS.state.getCurrentTotalDays() + 1 };
-    (s.spiderShown = s.spiderShown || []).push(o.key);
-    return { label: o.label, dist: Math.round(Math.hypot(o.x - s.player.x, o.z - s.player.z)) };
-  }
-  function updateGuideBeam(s, t) {
-    const g = s.spiderGuide, now = PS.state.getCurrentTotalDays();
-    if (g && (now > g.until || Math.hypot(g.x - s.player.x, g.z - s.player.z) < 4)) {
-      if (now <= g.until && PS.ui) PS.ui.showToast(`🕷️ The violet thread ends here: ${g.label}.`, 'fauna_amethyst_spider');
-      s.spiderGuide = null;
-    }
-    if (!s.spiderGuide) { if (guideBeam) guideBeam.visible = false; return; }
-    if (!guideBeam) {   // a thin glowing violet thread rising from the place, seen from afar
-      guideBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 30, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xb070ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-      scene.add(guideBeam);
-    }
-    guideBeam.visible = true; guideBeam.position.set(s.spiderGuide.x, getTerrainHeight(s.spiderGuide.x, s.spiderGuide.z) + 15, s.spiderGuide.z);
-    guideBeam.material.opacity = 0.4 + Math.sin(t * 2) * 0.15;
-  }
+  const spiderNight = () => { const h = PS.state.get().minuteOfDay / 60; return h >= 18.5 || h < 5.5; };
 
   /* ---------- Flying foxes: the roost tree and the colony ---------- */
   let roostTree = null;
@@ -1963,7 +1930,7 @@ PS.world = (function () {
     { const wt = s.weather === 'Tropical Rainstorm' ? [1, 1] : s.weather === 'Breezy' ? [0, 0.5] : [0, 0.18], k = Math.min(1, dt * 0.25);   // eased: the sea builds up and calms down slowly
       waterWx.rain += (wt[0] - waterWx.rain) * Math.min(1, dt * 0.8); waterWx.wind += (wt[1] - waterWx.wind) * k; }
     PS.water.update(animTime, sea, waterWx.rain, waterWx.wind);
-    updateGuideBeam(s, animTime);   // waves, surf, ripples and rain rings run in the shaders
+    PS.spider.update(scene, s, animTime, spiderNight());   // waves, surf, ripples and rain rings run in the shaders
     brookFx.spray.forEach(p => PS.water.updateSpray(p, dt, p.userData.off ? 0 : (brookFx.sprayK == null ? 1 : brookFx.sprayK)));
     waterMesh.position.y = sea;
     if (Math.abs(surfRing.userData.level - sea) > 0.025) {
@@ -2221,7 +2188,7 @@ PS.world = (function () {
     getEntryByNode: id => worldEntries.find(e => e.nodeId === id),
     makeAnimalModel: id => createFauna3D(id),
     raycastFromNDC, getWorldPlantDots, getScene: () => scene, getCamera: () => camera, streamMouth,
-    spiderGuide, getOverhangs: () => overhangs, setGraphics, getGraphics: () => ({ level: gfxLevel, auto: gfxAuto, fps: Math.round(fpsAcc.fps), label: GFX[gfxLevel].label }), isOnReef, batMorningDrop, getRoost: () => { const r = getRoost(); return r ? { id: r.id, x: r.basePos.x, z: r.basePos.z } : null; },
+    getOverhangs: () => overhangs, setGraphics, getGraphics: () => ({ level: gfxLevel, auto: gfxAuto, fps: Math.round(fpsAcc.fps), label: GFX[gfxLevel].label }), isOnReef, batMorningDrop, getRoost: () => { const r = getRoost(); return r ? { id: r.id, x: r.basePos.x, z: r.basePos.z } : null; },
     nearestJungleTree: (x, z, maxR) => { let best = null; jungleGiants.forEach((p, i) => { const d = Math.hypot(p.x - x, p.z - z); if (d <= maxR && (!best || d < best.dist)) best = { i, x: p.x, z: p.z, dist: d, low: i % 3 === 0, leafy: i % 3 === 1 }; }); return best; },
     WS, VOLC, VENTS, OBSIDIAN, streamPoint, streamAt, places: PS.terrain.places, mapFrame: PS.terrain.mapFrame, HUT_SITE_OFFSET, STREAM_Z0, STREAM_Z1, isOnVolcano, isLavaField, isJungle, getStreamHalfWidth,
     getSeaLevel, getTideInfo, getFords, isNearSea, streamHasWater, HIGH_WATER, I2, isOnIsland2, landingPoint, crateSpots, island2Height,

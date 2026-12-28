@@ -18,7 +18,7 @@ PS.uiParts.inventory = function (K) {
   }
 
   /* ---------- Backpack helpers: amount, filter, sort, tooltip, drag & drop ---------- */
-  const INV_GROUPS = [['all', 'All'], ['food', 'Food'], ['drink', 'Drinks'], ['material', 'Materials'], ['medicine', 'Medicine']];
+  const INV_GROUPS = [['all', 'All'], ['food', 'Food'], ['drink', 'Drinks'], ['material', 'Materials'], ['tool', 'Tools'], ['medicine', 'Medicine']];
   const SORTS = [['name', 'Name (by noun)'], ['default', 'Order picked up'], ['cat', 'Category'], ['weight', 'Weight'], ['fresh', 'Spoils first']];
   /* Lists are alphabetical by the noun: Dry Wood and Wet Wood stand together under W. The noun is the last word of the name
      (before a bracket or "of"); NOUNS lists the names where it is another word. */
@@ -38,6 +38,7 @@ PS.uiParts.inventory = function (K) {
     if (c === 'Drink') return 'drink';
     if (c === 'Material' || c === 'Utility') return 'material';
     if (c === 'Medicine') return 'medicine';
+    if (c === 'Tool') return 'tool';
     return 'food';
   }
   function daysLeft(slot) { const d = PS.state.getItemDef(slot.id); return d.spoilDays >= 900 ? Infinity : (d.spoilDays - slot.age) / (PS.state.getDiffConfig().spoilMult || 1); }   // game days left in the pack
@@ -58,16 +59,16 @@ PS.uiParts.inventory = function (K) {
   function tipHtml(id) {
     const d = PS.state.getItemDef(id), p = PS.DATA.PLANTS[id], stage = p ? PS.state.getBotanyStage(id) : 2;
     let h = `<div class="tip-name">${esc(PS.state.itemName(id))}</div>`;
-    if (stage < 2) return h + `<div class="tip-note">Nutrition unknown — study this plant first ([I] or 🔍 Observe).</div><div class="tip-row"><span>Weight</span><b>${d.weight || 0.3} kg</b></div>`;
+    if (stage < 2) return h + `<div class="tip-note">Nutrition unknown — study this plant first ([I] or 🔍 Observe).</div><div class="tip-row"><span>Weight</span><b>${d.weight ?? 0.3} kg</b></div>`;
     h += `<div class="tip-row"><span>Category</span><b>${esc(d.cat || 'Item')}</b></div>`;
     if (d.kcal) h += `<div class="tip-row"><span>Energy</span><b>${d.kcal} kcal</b></div><div class="tip-row"><span>Carbs / Protein / Fat</span><b>${d.carbs || 0} / ${d.protein || 0} / ${d.fat || 0} g</b></div>`;
     if (d.water) h += `<div class="tip-row"><span>Hydration</span><b>+${d.water}%</b></div>`;
     if (d.vitC || d.elec) h += `<div class="tip-row"><span>Vit C / Electrolytes</span><b>${d.vitC || 0} / ${d.elec || 0}</b></div>`;
-    h += `<div class="tip-row"><span>Weight</span><b>${d.weight || 0.3} kg</b></div>`;
+    h += `<div class="tip-row"><span>Weight</span><b>${d.weight ?? 0.3} kg</b></div>`;
     h += `<div class="tip-row"><span>Keeps</span><b>${d.spoilDays >= 900 ? 'does not spoil' : `${d.spoilDays} days`}</b></div>`;
     if (d.toxicRaw) h += `<div class="tip-warn">Toxic raw: cook first</div>`;
     else if (d.rawSeafood) h += `<div class="tip-warn">Raw seafood: cook or cure</div>`;
-    else if (!d.kcal && !d.water) h += `<div class="tip-note">Not eaten directly: crafting or utility material.</div>`;
+    else if (!d.kcal && !d.water) h += `<div class="tip-note">${d.cat === 'Tool' ? 'A tool works only from the Backpack. At home you can leave it in the storage rack.' : 'Not eaten directly: crafting or utility material.'}</div>`;
     return h;
   }
   function initTooltip() {
@@ -103,13 +104,16 @@ PS.uiParts.inventory = function (K) {
     handleTransfer(src.container, el.dataset.drop, src.idx, qtyFor(slot));
   }
 
+  /** Place of a carried tool among those you can hold, or -1 (the pot, the grater and the tongs are used straight from the Backpack). */
+  const handTool = id => id.indexOf('tool_') === 0 ? PS.state.getAvailableTools().findIndex(t => 'tool_' + t.id === id) : -1;
   /** Days until a fresh log or wet wood is dry. */
   function dryTag(slot) { const n = PS.state.getItemDef(slot.id).driesDays; return n ? `dry in ${Math.max(0.1, n - slot.age).toFixed(1)} d` : ''; }
   /* The storage tab shows everything, only what you eat and drink (remedies too), or only materials; the filter covers both columns. */
-  const STORE_GROUPS = [['all', 'All'], ['food', 'Food and drinks'], ['material', 'Materials']];
-  const inStoreGroup = id => V.storeFilter === 'all' || (itemGroup(id) === 'material') === (V.storeFilter === 'material');
+  const STORE_GROUPS = [['all', 'All'], ['food', 'Food and drinks'], ['material', 'Materials'], ['tool', 'Tools']];
+  const storeGroup = id => { const g = itemGroup(id); return g === 'material' || g === 'tool' ? g : 'food'; };
+  const inStoreGroup = id => V.storeFilter === 'all' || storeGroup(id) === V.storeFilter;
   function storeFilterBar(s) {
-    const n = k => s.storageInv.filter(i => k === 'all' || (itemGroup(i.id) === 'material') === (k === 'material')).length;
+    const n = k => s.storageInv.filter(i => k === 'all' || storeGroup(i.id) === k).length;
     return `<div class="filter-bar" style="margin-bottom:8px;">${STORE_GROUPS.map(([k, l]) => `<button class="btn btn-xs ${V.storeFilter === k ? 'btn-active' : ''}" onclick="PS.ui.setStoreFilter('${k}')">${l} (${n(k)})</button>`).join('')}</div>`;
   }
 
@@ -151,7 +155,7 @@ PS.uiParts.inventory = function (K) {
         html += `<div class="inv-tools"><div class="filter-bar">${INV_GROUPS.map(([k, l]) => `<button class="btn btn-xs ${V.invFilter === k ? 'btn-active' : ''}" onclick="PS.ui.setInvFilter('${k}')">${l} (${k === 'all' ? s.inventory.length : (counts[k] || 0)})</button>`).join('')}</div>
           <label class="sort-lbl">Sort <select class="field-input" onchange="PS.ui.setInvSort(this.value)">${SORTS.map(([k, l]) => `<option value="${k}" ${V.invSort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${amountBar()}</div>`;
         let rows = s.inventory.map((slot, sIdx) => ({ slot, sIdx })).filter(r => V.invFilter === 'all' || itemGroup(r.slot.id) === V.invFilter);
-        const wOf = r => (PS.state.getItemDef(r.slot.id).weight || 0.3) * r.slot.qty;
+        const wOf = r => (PS.state.getItemDef(r.slot.id).weight ?? 0.3) * r.slot.qty;
         if (V.invSort === 'name') rows.sort((x, y) => byNoun(x.slot, y.slot));
         else if (V.invSort === 'weight') rows.sort((x, y) => wOf(y) - wOf(x));
         else if (V.invSort === 'fresh') rows.sort((x, y) => daysLeft(x.slot) - daysLeft(y.slot) || x.sIdx - y.sIdx);   // what spoils soonest first; what keeps for ever last
@@ -160,7 +164,7 @@ PS.uiParts.inventory = function (K) {
         html += `<div class="card-grid">` + rows.map(({ slot, sIdx }) => {
           const d = PS.state.getItemDef(slot.id), stage = PS.DATA.PLANTS[slot.id] ? PS.state.getBotanyStage(slot.id) : 2;
           const freshPct = freshOf(slot), n = qtyFor(slot);
-          const wt = ((d.weight || 0.3) * slot.qty).toFixed(1);
+          const wt = ((d.weight ?? 0.3) * slot.qty).toFixed(1);
           const study = stage < 2 ? ` style="cursor:pointer" title="Click to identify it" onclick="PS.ui.inspectTargetInSight('${slot.id}')"` : '';   // an unknown fruit: click it to open the identification
           return `<div class="card"><div class="inv-head"${study}>${tipTile(slot.id, 34)}<div class="inv-info"><div class="card-title"><span>${PS.state.itemName(slot.id)}</span><span class="tag">×${slot.qty} • ${wt}kg</span></div>
             <div class="row" style="margin-top:4px;"><span class="tag tag-gold">${d.state || d.cat || 'Item'}</span>
@@ -173,6 +177,7 @@ PS.uiParts.inventory = function (K) {
               ${d.edibleRaw ? `<button class="btn btn-sm btn-active" onclick="PS.ui.handleConsume(${sIdx},'pack')">Consume</button>` : ''}
               ${slot.id === 'firewood' ? `<button class="btn btn-sm ${PS.state.getHeldSeed() === 'firewood' ? 'btn-active' : ''}" onclick="PS.ui.holdSeed('firewood')" title="Take one branch in hand: E over a volcano vent lights it (torch, 30 min)">✋ ${PS.state.getHeldSeed() === 'firewood' ? 'In hand' : 'Take branch in hand'}</button>` : ''}
               ${PS.DATA.PLANTS[slot.id] && PS.state.canPlant(slot.id) ? `<button class="btn btn-sm ${PS.state.getHeldSeed() === slot.id ? 'btn-active' : ''}" onclick="PS.ui.holdSeed('${slot.id}')" title="Take one into your hand, then aim at an empty garden bed and press E">🌱 ${PS.state.getHeldSeed() === slot.id ? 'In hand' : 'Take in hand to sow'}</button>` : ''}
+              ${handTool(slot.id) >= 0 ? `<button class="btn btn-sm ${PS.state.getEquippedTool().id === slot.id.slice(5) ? 'btn-active' : ''}" onclick="PS.ui.holdTool(${handTool(slot.id)})" title="Or turn the mouse wheel, or press key ${handTool(slot.id) + 1}">✋ ${PS.state.getEquippedTool().id === slot.id.slice(5) ? 'In hand' : 'Take in hand'}</button>` : ''}
               ${slot.id === 'aloe' ? `<button class="btn btn-sm btn-active" onclick="PS.ui.handleAloe(${sIdx},'pack')">🩹 Apply Gel</button>` : ''}
               ${hasStorage ? `<button class="btn btn-sm" ${nearStore ? '' : 'disabled'} title="${nearStore ? 'Put into the Elevated Storage Rack' : `Storage rack is ${Math.round(stDist)} m away — walk within ${PS.state.NEAR_RANGE} m`}" onclick="PS.ui.handleTransfer('pack','storage',${sIdx},${n})">→ Store ${n}</button>` : ''}
               <button class="btn btn-sm btn-drop" onclick="PS.ui.handleDrop(${sIdx},${n})" title="Drop onto a ground pile in front of you (no storage needed)">⬇ Drop ${n}</button>
@@ -181,7 +186,7 @@ PS.uiParts.inventory = function (K) {
       }
     } else if (V.invTab === 'storage') {
       if (!hasStorage) {
-        html += `<div class="card"><div class="card-title">📦 No Elevated Food Storage Rack yet</div><div class="card-desc">Build an <strong>Elevated Food Storage Rack</strong> from the Homestead menu (<code>H</code>). Storing surplus food and timber sheds carry weight, cuts spoilage by 45%, and protects rations from crab &amp; rodent raids.</div></div>`;
+        html += `<div class="card"><div class="card-title">📦 No Elevated Food Storage Rack yet</div><div class="card-desc">Build an <strong>Elevated Food Storage Rack</strong> from the Homestead menu (<code>H</code>). Storing surplus food, timber and tools sheds carry weight, cuts spoilage by 45%, and protects rations from crab &amp; rodent raids.</div></div>`;
       } else {
         html += `<p class="card-desc" style="margin-bottom:10px;">Items in your <strong>Elevated Storage Rack</strong> weigh 0 kg on you, spoil 45% slower, and are completely immune to overnight crab &amp; rodent raids.</p>${storeFilterBar(s)}`;
         if (!nearStore) html += `<div class="pile-strip">${PS.icons.html('struct_storage', 26)}<span>The storage rack is <strong>${Math.round(stDist)} m</strong> away. Walk within <strong>${PS.state.NEAR_RANGE} m</strong> to store or take items. You can still see what is inside.</span></div>
@@ -200,8 +205,8 @@ PS.uiParts.inventory = function (K) {
       }
     } else if (V.invTab === 'tools') {
       const toolOk = r => !PS.sim.recipeProblem(r);   // the same check as the craft itself
-      html += `<div class="card-grid">` + byPossibility(PS.DATA.TOOL_RECIPES, r => ({ done: !!(r.tool && s.gear[r.tool]), ok: toolOk(r) })).map(({ r, i }) => {
-        const owned = r.tool && s.gear[r.tool], ok = toolOk(r);
+      html += `<div class="card-grid">` + byPossibility(PS.DATA.TOOL_RECIPES, r => ({ done: !!(r.tool && PS.state.ownsTool(r.tool)), ok: toolOk(r) })).map(({ r, i }) => {
+        const owned = r.tool && PS.state.ownsTool(r.tool), ok = toolOk(r);
         const icKey = r.tool ? 'tool_' + r.tool : (r.addSpray ? 'tool_chiliSpray' : Object.keys(r.out || {})[0]);
         return `<div class="card"><div class="inv-head">${PS.icons.tile(icKey, 34, !r.tool && !r.addSpray)}<div class="inv-info"><div class="card-title"><span>${r.name}</span>${owned ? (r.tool === 'sandals' && s.gear.sandalsUntil ? `<span class="tag tag-good">Worn: ${Math.max(0, Math.ceil(s.gear.sandalsUntil - PS.state.getCurrentTotalDays()))} d left</span>` : r.tool === 'hooks' ? `<span class="tag tag-good">${s.gear.ironHooks ? 'Iron hooks: ' : ''}${s.gear.hooksLeft} catches left</span>` : '<span class="tag tag-good">Owned</span>') : `<span class="tag">${r.mins}m</span>`}</div><div class="card-desc">${r.desc}</div></div></div><div class="cost-row">${costChips(r.cost)}${r.needItems ? costChips(r.needItems).replace(/<b>×/g, '<b>kept ×') : ''}${r.needFire ? reqChip(nearFire, 'struct_campfire', 'Lit Fire nearby') : ''}${r.needGear ? reqChip(s.gear[r.needGear], 'tool_' + r.needGear, GEAR_LABEL[r.needGear]) : ''}</div>${whyNot(r, ok)}<button class="btn btn-sm ${ok ? 'btn-gold' : ''}" ${!ok ? 'disabled' : ''} onclick="PS.ui.handleRecipe('tool',${i})">${owned ? 'Crafted' : 'Craft'}</button></div>`;
       }).join('') + `</div>`;

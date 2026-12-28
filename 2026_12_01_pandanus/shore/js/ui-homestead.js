@@ -86,7 +86,7 @@ PS.uiParts.homestead = function (K) {
       <div class="row" style="margin-top:8px;"><button class="btn ${canBring ? 'btn-gold' : ''}" ${canBring ? '' : 'disabled'} onclick="PS.ui.siteAction('bring',${idx})">📦 Bring what I carry</button>
       ${done ? `<button class="btn btn-active" ${gearOk ? '' : 'disabled'} onclick="PS.ui.siteAction('build',${idx})">${stg ? `${stg.icon} Build: ${stg.name}` : '🔨 Build it'} (${mins} min)</button>` : ''}
       <button class="btn btn-sm btn-coral" onclick="PS.ui.siteAction('dismantle',${idx})">✖ Give up the site</button></div>
-      ${done && !gearOk ? `<div class="card-desc" style="margin-top:6px;color:#8a2a17;">Needs the ${GEAR_LABEL[sp.needGear] || sp.needGear} to build.</div>` : ''}
+      ${done && !gearOk ? `<div class="card-desc" style="margin-top:6px;color:#8a2a17;">Needs the ${GEAR_LABEL[sp.needGear] || sp.needGear} in the Backpack to build.${PS.state.toolHint(sp.needGear)}</div>` : ''}
       <div class="card-desc" style="margin-top:6px;">Materials come from your Backpack and from ground piles within 5 m. Come back with more any time: aim at the site and press H (or LMB).</div></div>`;
   }
   function siteAction(act, idx) {
@@ -310,7 +310,7 @@ PS.uiParts.homestead = function (K) {
     if (!fs) return { hint: s.gear.axe ? ` • L: Fell with the axe (${fi.fell}m)` : ' • L: fell (needs Basalt Axe)' };
     if (fs === 'stump') { const sp = PS.world.getStumpSprout(d.nodeId, d.id); return { action: !sp ? 'Dead stump • it will not sprout again' : sp.leafy ? `Stump with leafy shoots • E: cut ${PS.state.getDisplayName(fi.sproutLeaf)} (10m)` : `Stump • leafy shoots in ~${sp.days.toFixed(1)}d (no fruit ever again)` }; }
     const leaves = fs === 'down' || fs === 'nobranches', branches = fi.fw > 0 && (fs === 'down' || fs === 'noleaves');
-    return { action: `🪵 Felled • L ${[leaves && `+ knife: strip leaves (${fi.leafMins}m)`, branches && `+ machete: cut branches (${fi.branchMins}m)`, PS.input.trunkLogs(d) > 0 && `T: chop the trunk into ${fi.greenFuel ? 'firewood' : 'Wet Wood'} (${PS.input.CHOP_MINS}m, axe)`].filter(Boolean).join(' • ')}` };
+    return { action: `🪵 Felled • L ${[leaves && `+ knife: strip leaves (${fi.leafMins}m)`, branches && `+ axe or machete: cut branches (${fi.branchMins}m)`, PS.input.canDragLog(d) && `E: drag a log away (${PS.input.trunkLogs(d)} left)`, PS.input.trunkLogs(d) > 0 && `T: chop the trunk into ${fi.greenFuel ? 'firewood' : 'Wet Wood'} (${PS.input.CHOP_MINS}m, axe)`].filter(Boolean).join(' • ')}` };
   }
 
   /** Plant matter in the pack that can go on the compost heap (palm leaves, green leaves, any plant item). */
