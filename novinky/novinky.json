@@ -1,6 +1,105 @@
 {
- "updated": "2026-12-28",
+ "updated": "2027-01-01",
  "items": [
+  {
+   "date": "2027-01-01",
+   "section": "Týden v kostce",
+   "title": "Lepší výsledek s AI ještě neznamená lepší učení. Naznačují to tři studie: studijní režim Gemini pomohl v pracovním listu, ale ne v testu bez pomoci; u esejí studentů angličtiny přibylo s AI klauzí bez chyby, úpravy však byly hlavně povrchové; v pokusu se sokratovským chatbotem měly lepší hodnocení texty, do kterých studenti přebírali formulace AI.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2027-01-01",
+   "section": "Týden v kostce",
+   "title": "Doklad o porozumění se hledá v rozhovoru o práci. Ukazuje se to ve studii dvou kurzů programování, v rozboru modulů strojového učení v Německu i v rozhovoru s Annou Marklovou, která navrhuje pojmout obhajobu bakalářské práce víc jako ústní zkoušku.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2027-01-01",
+   "section": "Týden v kostce",
+   "title": "Co je poctivé, chápou studenti po svém. Podle dvou dotazníkových studií část japonských studentů jazyků odevzdala neupravený výstup AI mimo jiné proto, že to nebylo výslovně zakázáno, a část studentů fyziky si často nechává vypracovat celé řešení, i když to aspoň polovina dotázaných považuje za závažné porušení akademické integrity.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2027-01-01",
+   "section": "Pro tvoji práci",
+   "title": "Chat titles and location data erroneously shared with our fraud prevention provider",
+   "url": "https://support.claude.com/en/articles/19350237-chat-titles-and-location-data-erroneously-shared-with-our-fraud-prevention-provider",
+   "source": "",
+   "description": "Anthropic oznámil (e-mail z 1. 1.), že firmě Sift, která mu pomáhá odhalovat falešné účty a podvody, neúmyslně posílal názvy chatů, projektů a artefaktů. U Claudu na webu a v aplikaci Claude Desktop se to týká všech tarifů včetně Team, a to od června 2024 do prosince 2026. Název obvykle vytváří Claude jako krátké shrnutí, může ale doslova citovat zadání. Celé konverzace podle firmy předány nebyly; v omezeném počtu případů šlo i o polohu z mobilní aplikace. Sift podle Anthropicu názvy nepoužívá k trénování svých modelů a spolupracuje na jejich smazání. Aby se oprava projevila, je potřeba obnovit otevřené karty v prohlížeči, restartovat Claude Desktop a mít mobilní aplikaci ve verzi 1.260709 nebo novější. Šetření pokračuje.",
+   "why": "Proč tě to zajímá: UJEP má Claude Team a v názvu chatu se mohlo objevit i jméno studenta nebo téma posudku; studentům a kolegům to připomíná, že osobní údaje do zadání nepatří."
+  },
+  {
+   "date": "2027-01-01",
+   "section": "Pro tvoji práci",
+   "title": "Socratic Conversational AI for Critical Thinking: When Challenge Feels Productive or Adversarial",
+   "url": "https://arxiv.org/abs/2612.50525",
+   "source": "",
+   "description": "Preprint na arXivu (31. 12., podmíněně přijatý na konferenci CHI 2027) porovnal tři druhy pomoci při psaní argumentu o etickém problému: chatbota, který se jen ptá, chatbota, který dává odpovědi, a vzorový text od AI bez konverzace. Zúčastnilo se 165 vysokoškolských studentů z USA s angličtinou jako prvním jazykem. Argumenty se zlepšily ve všech skupinách, nejméně u sokratovského chatbota; náskok ostatních se ale zřejmě soustředil u studentů, kteří ve velké míře převzali formulace AI. Skupina s otázkami uměla podrobněji popsat, jaké strategie uvažování si odnesla, zároveň byla frustrovanější. Autoři upozorňují, že šlo o jeden krátký úkol a že výsledky nedokládají lepší osvojení dovedností.",
+   "why": "Proč tě to zajímá: když budoucí učitelky a učitelé nastavují chatbota, aby se žáků jen ptal, vyplatí se žákům předem vysvětlit, proč to dělá; otázky, jejichž účel nebyl jasný, mohly na účastníky působit nepřátelsky."
+  },
+  {
+   "date": "2027-01-01",
+   "section": "PRAKTIK-AI",
+   "title": "Can Submitted Code Tell Whether Its Author Can Explain It?",
+   "url": "https://arxiv.org/abs/2612.43630",
+   "source": "",
+   "description": "Preprint na arXivu (27. 12.) popisuje dva kurzy programování, v nichž jazykový model kladl studentům písemné otázky ke konkrétním řádkům jejich vlastního kódu (597 zkoušení, 378 studentů). V jednom kurzu byla AI povolená, v druhém zakázaná; ani v jednom nesouviselo lepší hodnocení kódu s lepším vysvětlením. Mezi dobře hodnocenými pracemi byla slabá vysvětlení víc než dvakrát častější u kódu, který nejvíc připomínal výstup AI, než u toho, který ho připomínal nejméně. Odpovědi hodnotil také jazykový model a závěry platí pro skupiny studentů, ne pro posouzení jednotlivce. (načten abstrakt, úvod a část omezení) Co z toho plyne: metodika – po odevzdání výstupu kurzu může AI tutor položit pár otázek k tomu, co účastník sám napsal; pro větší váhu ve známce by podle autorů bylo potřeba otázek víc, orientačně 12 místo tří.",
+   "why": ""
+  },
+  {
+   "date": "2027-01-01",
+   "section": "PRAKTIK-AI",
+   "title": "gpt-4o-mini – výchozí model asistenta, který odpovídá na otázky z projektové wiki. Doporučená náhrada: gpt-6-luna.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2027-01-01",
+   "section": "PRAKTIK-AI",
+   "title": "gpt-4o – popisuje obrázky při převodu nahraných souborů na text. Doporučená náhrada: gpt-6-luna.",
+   "url": "",
+   "source": "",
+   "description": ""
+  },
+  {
+   "date": "2027-01-01",
+   "section": "Z oboru krátce",
+   "title": "Zakázat AI generované texty už nejde a systém se brzy zhroutí",
+   "url": "https://www.universitas.cz/tema/14237-zakazat-ai-generovane-texty-uz-nejde-a-system-se-brzy-zhrouti-je-potreba-prenastavit-pravidla-vedeckych-praci",
+   "source": "Universitas, 8. 12.; upozornil AI Newsletter UK 29. 12.",
+   "description": "lingvistka Anna Marklová z FF UK, spoluzakladatelka laboratoře AILL, soudí, že publikování vědeckých článků v dnešní podobě je neudržitelné. O detektoru AI textů Českého národního korpusu říká, že je poměrně spolehlivý u starších textů, u novějších spolehlivost klesá."
+  },
+  {
+   "date": "2027-01-01",
+   "section": "Z oboru krátce",
+   "title": "Deskilling a upskilling",
+   "url": "https://newsletter.cuni.cz/NEWSLETTER-7223.html",
+   "source": "AI Newsletter UK, 29. 12.",
+   "description": "záznam semináře z 19. 11. na FHS UK o tom, zda užívání generativní AI souvisí s růstem, nebo poklesem kompetencí; hosty byli Jiří Zlatuška a David Jiří Šlosar. (jen z e-mailového shrnutí)"
+  },
+  {
+   "date": "2027-01-01",
+   "section": "Z oboru krátce",
+   "title": "Removing a fraud prevention test from Claude",
+   "url": "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude",
+   "source": "Anthropic",
+   "description": "od 15. do 27. 12. běžel v Claude Desktop test proti zneužívání účtů, který u méně než 10 % účtů Free, Pro, Max a Ultra sbíral údaje o zařízení. Tarifů Team a Enterprise se netýkal a chaty ani dokumenty podle firmy nečetl. Test skončil, kód odstraní aktualizace aplikace a firma uvádí, že sebraná data maže."
+  },
+  {
+   "date": "2027-01-01",
+   "section": "Stojí za pořádné přečtení",
+   "title": "Socratic Conversational AI for Critical Thinking",
+   "url": "https://arxiv.org/pdf/2612.50525v1",
+   "source": "PDF, 29 stran, volně dostupné",
+   "description": "v příloze jsou pokyny pro účastníky i kritéria hodnocení argumentů, obojí použitelné jako předloha pro diplomové práce."
+  },
   {
    "date": "2026-12-28",
    "section": "Pro tvoji práci",
